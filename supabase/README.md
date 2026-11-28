@@ -1,6 +1,19 @@
-# Supabase Phase A setup
+# Supabase Phase A
 
-The migration in `migrations/` creates the UNIVERY identity and campus foundation. The `univery-production` project exists, and the Supabase dashboard most recently showed 10 Auth users. The migration has not been applied. Verify the current public schema and existing Auth users before applying it; the signup trigger does not backfill profiles for accounts that predate the migration. The workspace has not yet been linked to this project through the Supabase CLI.
+The local Supabase CLI project is linked to the production project `UNIVERY` (`xjdxzwwbltifrzxwvmhj`). The production database was checked read-only before activation: it had no public application tables and zero Auth users. The dashboard's estimated user count differed from that exact query, so verify the Auth user count again if the dashboard shows existing accounts before a future schema change. The Phase A migration creates the identity and campus foundation and seeds University of Port Harcourt / Choba. The migration remains pending: the Supabase CLI requires explicit user consent before applying production changes.
+
+Use the CLI from the repository root. The pinned CLI dependency and lockfile make `npx supabase` reproducible:
+
+```powershell
+$env:SUPABASE_TELEMETRY_DISABLED = '1'
+npx supabase projects list
+npx supabase link xjdxzwwbltifrzxwvmhj
+npx supabase migration list --remote
+npx supabase db push --dry-run --remote
+npx supabase db push --remote
+```
+
+The last command changes the linked production database. Review its target and migration list before confirming. Never use `db reset --remote` on production. Supabase CLI v3 requires `--remote` for hosted database actions.
 
 ## First administrator
 
@@ -15,7 +28,7 @@ on conflict (user_id, role) do update
 set status = 'approved', approved_by = null, approved_at = now();
 ```
 
-The placeholder is a database user ID, not a key. Never run this statement from browser code. After the first operator is established, role applications should be reviewed through `public.review_role_application`; each decision writes an audit record.
+The placeholder is a database user ID, not a key. Never run this statement from browser code. Record the initial privilege grant in `audit_logs` in the same trusted SQL session. After the first operator is established, role applications should be reviewed through `public.review_role_application`; each decision writes an audit record and administrators cannot approve their own applications.
 
 ## Staging RLS checks
 
@@ -30,4 +43,4 @@ These checks require a staging project and two separately registered accounts. T
 - Direct profile campus changes fail for ordinary users, including moves to another active campus. Campus switching must wait for a reviewed workflow.
 - Attempts to access inactive campuses or use a mismatched university/campus pair fail.
 
-Run these checks against staging accounts after applying the migration. Do not use real customer accounts for permission tests.
+Run these checks against separate ordinary accounts after applying the migration. Do not use real customer accounts for permission tests. These account-isolation checks are still required; they were not performed by the preflight query.

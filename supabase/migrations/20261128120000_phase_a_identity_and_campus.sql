@@ -235,6 +235,9 @@ begin
   if not found or v_application.status <> 'pending' then
     raise exception 'Pending role application not found';
   end if;
+  if v_application.user_id = (select auth.uid()) then
+    raise exception 'Administrators cannot review their own role applications' using errcode = '42501';
+  end if;
 
   update public.role_applications
   set status = p_decision,

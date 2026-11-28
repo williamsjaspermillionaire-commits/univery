@@ -8,7 +8,7 @@ Use Node.js 20.19+ or 22.12+ and run `npm install`, then `npm run dev`. Vite pri
 
 The project uses the Supabase JavaScript client from Vite. Local development reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from `.env.local`; copy `.env.example` as a template. The publishable key is intended for browser use and must be paired with restrictive Row Level Security. Never put a service-role key or secret key in a `VITE_` variable. Configure the app URL and email redirect URLs in Supabase Auth before inviting users.
 
-The Phase A schema is in `supabase/migrations/20261128120000_phase_a_identity_and_campus.sql`. Review it against the intended Supabase project before applying it. A first administrator must be provisioned by an authorized operator through a trusted Supabase SQL session; there is no public admin registration.
+The Phase A schema is in `supabase/migrations/20261128120000_phase_a_identity_and_campus.sql`. The repository is linked to Supabase production project `UNIVERY` (`xjdxzwwbltifrzxwvmhj`). The migration has been reviewed and dry-run against that project but remains pending explicit confirmation before applying. A first administrator must be provisioned by an authorized operator through a trusted Supabase SQL session; there is no public admin registration.
 
 ## Local preview workflow
 
@@ -39,6 +39,6 @@ The product is not yet ready for production commerce. Catalog, cart, checkout, p
 
 ## Deployment and next phases
 
-Vercel is configured to build the Vite app into `dist`. Add the Supabase URL and anon key to the Vercel project environment before deploying. The `univery-production` database is empty and was not migrated; the Vercel account currently has no project, so no hosted migration or deployment was run.
+Vercel is configured to build the Vite app into `dist`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the Vercel project environment before deploying. The production database was confirmed to have zero Auth users and no app tables before activation. No migration has been applied yet.
 
-Next, move merchants, products, inventory and checkout into database-backed services; then implement server-validated order lifecycle and rider verification before realtime, storage, operations, payments, and production security testing. The exact GitHub repository supplied for this project is currently empty and the available GitHub connection has read-only permission, so local changes have not been pushed.
+The GitHub origin is `williamsjaspermillionaire-commits/univery`. Phase A changes add the Supabase CLI configuration and reviewed migration. Before activating the database migration, confirm the CLI's production mutation prompt, then provision the first operator and test RLS with separate ordinary accounts. After Phase A is active and security-tested, move merchants, products, inventory and checkout into database-backed services; then implement the server-validated order lifecycle and rider verification before realtime, storage, operations, payments, and production security testing.
