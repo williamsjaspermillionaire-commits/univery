@@ -39,7 +39,7 @@ export async function getCampusOptions(supabase) {
 export async function getIdentity(supabase, user) {
   const [profileResult, rolesResult, applicationsResult] = await Promise.all([
     supabase.from("profiles")
-      .select("id,full_name,phone,university_id,campus_id,avatar_path,suspended_at,onboarding_step,onboarding_preferences,onboarding_completed_at,terms_version,privacy_version")
+      .select("id,full_name,phone,university_id,campus_id,avatar_path,suspended_at,onboarding_step,onboarding_preferences,onboarding_completed_at,terms_version,privacy_version,affiliation_type,matric_number,faculty,department,academic_level")
       .eq("id", user.id)
       .maybeSingle(),
     supabase.from("user_roles")
@@ -86,7 +86,7 @@ export async function getIdentity(supabase, user) {
   };
 }
 
-export async function saveOnboardingProgress(supabase, { step, fullName, phone, campusId, preferences, acceptPolicies }) {
+export async function saveOnboardingProgress(supabase, { step, fullName, phone, campusId, preferences, acceptPolicies, affiliationType, matricNumber, faculty, department, academicLevel }) {
   const normalizedPhone = normalizeNigerianPhone(phone);
   if (!normalizedPhone) throw new Error("Enter a valid Nigerian mobile number, such as 0801 234 5678.");
   const { data: authData, error: authError } = await supabase.auth.getUser();
