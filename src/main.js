@@ -3,9 +3,12 @@ import { renderMissingConfiguration, startAuthentication } from "./auth.js";
 import { createCatalogService } from "./services/catalog.mjs";
 import { createCustomerCommerceService } from "./services/customer-commerce.mjs";
 
-if (!isSupabaseConfigured) renderMissingConfiguration();
-else {
+if (isSupabaseConfigured) {
   window.UNIVERY_CATALOG = createCatalogService(supabase);
   window.UNIVERY_CUSTOMER_COMMERCE = createCustomerCommerceService(supabase);
   void startAuthentication(supabase);
+} else {
+  // Keep the account-access UI visible even if deployment environment variables
+  // are missing. Authentication actions remain unavailable until configured.
+  renderMissingConfiguration();
 }
