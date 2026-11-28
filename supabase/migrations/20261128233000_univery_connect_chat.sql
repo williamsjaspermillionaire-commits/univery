@@ -111,3 +111,55 @@ do $$ begin
  alter publication supabase_realtime add table public.chat_messages;
 exception when duplicate_object then null; when undefined_object then null;
 end $$;
+
+-- Customer-to-merchant direct conversations (campus-scoped and created from an approved store page).
+alter table public.chat_conversations alter column order_id drop not null;
+alter table public.chat_conversations add column if not exists business_id uuid references public.merchant_businesses(id) on delete cascade;
+alter table public.chat_conversations add column if not exists created_by uuid references auth.users(id) on delete cascade;
+do $$ begin
+ alter table public.chat_conversations add constraint chat_conversations_context_check
+ check ((order_id is not null and business_id is null and created_by is null) or (order_id is null and business_id is not null and created_by is not null));
+exception when duplicate_object then null;
+end $$;
+create unique index if not exists chat_direct_business_customer_unique on public.chat_conversations(created_by,business_id) where order_id is null;
+grant insert on public.chat_conversations to authenticated;
+create or replace function private.can_start_merchant_chat(p_business_id uuid,p_campus_id uuid)
+returns boolean language sql stable security definer
+set search_path=pg_catalog,public,private
+as $$
+ select exists(
+  select 1 from public.profiles p
+  join public.merchant_businesses b on b.campus_id=p.campus_id
+  where p.id=(select auth.uid()) and p.campus_id=p_campus_id
+    and b.id=p_business_id and b.campus_id=p_campus_id and b.status='approved'
+    and (select private.is_current_user_active())
+    and (select private.has_approved_role('customer'::public.univery_role))
+ );
+$$;
+revoke all on function private.can_start_merchant_chat(uuid,uuid) from public,anon;
+grant execute on function private.can_start_merchant_chat(uuid,uuid) to authenticated;
+drop policy if exists chat_customer_start_merchant on public.chat_conversations;
+create policy chat_customer_start_merchant on public.chat_conversations for insert to authenticated
+with check (order_id is null and created_by=(select auth.uid()) and business_id is not null
+ and (select private.can_start_merchant_chat(business_id,campus_id)));
+create or replace function private.ensure_direct_chat_participants()
+returns trigger language plpgsql security definer
+set search_path=pg_catalog,public,private
+as $$
+declare v_owner_id uuid;
+begin
+ if new.order_id is null and new.business_id is not null then
+  select owner_id into v_owner_id from public.merchant_businesses where id=new.business_id;
+  insert into public.chat_participants(conversation_id,user_id,participant_role)
+  values(new.id,new.created_by,'customer') on conflict do nothing;
+  if v_owner_id is not null then
+   insert into public.chat_participants(conversation_id,user_id,participant_role)
+   values(new.id,v_owner_id,'merchant') on conflict do nothing;
+  end if;
+ end if;
+ return new;
+end;
+$$;
+revoke all on function private.ensure_direct_chat_participants() from public,anon,authenticated;
+drop trigger if exists ensure_direct_chat_participants_after_insert on public.chat_conversations;
+create trigger ensure_direct_chat_participants_after_insert after insert on public.chat_conversations for each row execute function private.ensure_direct_chat_participants();
