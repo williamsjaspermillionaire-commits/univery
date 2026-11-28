@@ -1,6 +1,6 @@
 # Supabase Phase A setup
 
-The migration in `migrations/` creates the UNIVERY identity and campus foundation. The existing `univery-production` Supabase project was checked read-only: the public schema currently has no tables or views, and Auth reports no registered users. The migration has not been applied; the workspace is not linked to that project through the CLI, and the Vercel account has no project to receive its environment variables yet.
+The migration in `migrations/` creates the UNIVERY identity and campus foundation. The `univery-production` project exists, and the Supabase dashboard most recently showed 10 Auth users. The migration has not been applied. Verify the current public schema and existing Auth users before applying it; the signup trigger does not backfill profiles for accounts that predate the migration. The workspace has not yet been linked to this project through the Supabase CLI.
 
 ## First administrator
 

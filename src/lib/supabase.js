@@ -2,14 +2,14 @@ import { createClient } from "@supabase/supabase-js";
 
 const env = import.meta.env;
 const url = (env.VITE_SUPABASE_URL || "").trim();
-const anonKey = (env.VITE_SUPABASE_ANON_KEY || "").trim();
+const publicKey = (env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || "").trim();
 
 export const isSupabaseConfigured = Boolean(
-  url.startsWith("https://") && anonKey && !/your-|placeholder|example/i.test(anonKey)
+  url.startsWith("https://") && publicKey && !/your-|placeholder|example/i.test(publicKey)
 );
 
 export const supabase = isSupabaseConfigured
-  ? createClient(url, anonKey, {
+  ? createClient(url, publicKey, {
       auth: {
         autoRefreshToken: true,
         detectSessionInUrl: true,

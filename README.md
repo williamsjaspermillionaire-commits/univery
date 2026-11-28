@@ -6,7 +6,7 @@ A mobile-first, browser-runnable MVP built from the product brief. The workspace
 
 Use Node.js 20.19+ or 22.12+ and run `npm install`, then `npm run dev`. Vite prints the local URL. Run the automated domain and workflow checks with `npm test`; create a production bundle with `npm run build`.
 
-To connect a Supabase project, copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The anon key is intended for browser use with restrictive RLS. Never put a service-role key in a `VITE_` variable. Configure the app URL and email redirect URLs in Supabase Auth before inviting users.
+The project uses the Supabase JavaScript client from Vite. Local development reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from `.env.local`; copy `.env.example` as a template. The publishable key is intended for browser use and must be paired with restrictive Row Level Security. Never put a service-role key or secret key in a `VITE_` variable. Configure the app URL and email redirect URLs in Supabase Auth before inviting users.
 
 The Phase A schema is in `supabase/migrations/20261128120000_phase_a_identity_and_campus.sql`. Review it against the intended Supabase project before applying it. A first administrator must be provisioned by an authorized operator through a trusted Supabase SQL session; there is no public admin registration.
 
