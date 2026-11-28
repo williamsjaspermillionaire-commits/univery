@@ -69,4 +69,4 @@ async function renderDashboard(){
  await loadModule(selected);
 }
 
-export function startAdminPortal(){const path=location.pathname.replace(/\\/+$/,"")||"/admin/login";if(path==="/admin/login"||path==="/admin")renderAuth();else if(path.startsWith("/admin/"))void renderDashboard();else renderAuth()}
+export function startAdminPortal(){const path=location.pathname.replace(/\/+$/,"")||"/admin/login";if(path==="/admin/login"||path==="/admin")renderAuth();else if(path.startsWith("/admin/"))void renderDashboard();else renderAuth()}
