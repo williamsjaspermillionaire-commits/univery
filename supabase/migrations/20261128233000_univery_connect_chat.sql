@@ -78,11 +78,16 @@ begin
    end if;
    return new;
  end if;
- if new.assigned_rider_id is distinct from old.assigned_rider_id and new.assigned_rider_id is not null then
+ if new.assigned_rider_id is distinct from old.assigned_rider_id then
    select id into v_conversation_id from public.chat_conversations where order_id=new.id;
    if v_conversation_id is not null then
-     insert into public.chat_participants(conversation_id,user_id,participant_role)
-     values(v_conversation_id,new.assigned_rider_id,'rider') on conflict do nothing;
+     if old.assigned_rider_id is not null then
+       delete from public.chat_participants where conversation_id=v_conversation_id and user_id=old.assigned_rider_id and participant_role='rider';
+     end if;
+     if new.assigned_rider_id is not null then
+       insert into public.chat_participants(conversation_id,user_id,participant_role)
+       values(v_conversation_id,new.assigned_rider_id,'rider') on conflict do nothing;
+     end if;
    end if;
  end if;
  return new;
