@@ -53,8 +53,17 @@ function brand() {
 }
 
 function renderMissingConfiguration() {
-  shell(brand() + '<span class="auth-eyebrow">CAMPUS LIFE, MADE EASIER</span><h1>Your campus,<br>within reach.</h1><p class="auth-copy">UNIVERY account access is ready. Add the Supabase URL and publishable key to <code>.env.local</code> to enable sign-in.</p><div class="auth-config-note"><strong>Production authentication is not configured.</strong><span>No account, order or payment data is being stored by this screen.</span></div><button class="btn btn-lime auth-submit" type="button" data-action="preview">Explore the local preview <span aria-hidden="true">→</span></button><small class="auth-footnote">Preview uses this browser’s local demo data. Checkout, delivery and role approvals are not live.</small>', "configuration");
-  host.querySelector('[data-action="preview"]').addEventListener("click", startPreview);
+  state.screen = "login";
+  renderMainAuth();
+  const card = host.querySelector(".auth-card-inner");
+  if (card) {
+    const notice = document.createElement("div");
+    notice.className = "auth-config-note";
+    notice.setAttribute("role", "status");
+    notice.innerHTML = "<strong>Account services are not connected yet.</strong><span>Login and registration are shown, but authentication is disabled until the deployment is configured with its Supabase URL and publishable key.</span>";
+    card.insertBefore(notice, card.querySelector(".auth-form"));
+    card.querySelectorAll("#auth-form input, #auth-form button[type=submit], [data-action=google]").forEach((control) => { control.disabled = true; });
+  }
 }
 
 function statusMessage(message = state.message, kind = state.messageKind) {
