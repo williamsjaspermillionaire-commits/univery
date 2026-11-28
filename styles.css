@@ -1054,3 +1054,6 @@ button { cursor: pointer; }
  .chat-bubble{max-width:88%}
  .chat-compose{padding:9px}
 }
+
+.store-chat-cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0;padding:14px 16px;border:1px solid #e5e9dc;border-radius:10px;background:#fbfcf8}
+.store-chat-cta>span{color:#77796f;font-size:11px}
