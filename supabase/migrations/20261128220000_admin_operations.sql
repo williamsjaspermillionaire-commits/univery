@@ -10,14 +10,17 @@ create table if not exists public.rider_live_locations (
 );
 alter table public.rider_live_locations enable row level security;
 grant select,insert,update on public.rider_live_locations to authenticated;
+drop policy if exists rider_locations_rider_write on public.rider_live_locations;
 create policy rider_locations_rider_write on public.rider_live_locations for all to authenticated
 using(user_id=(select auth.uid()) and (select private.is_current_user_active()) and (select private.has_approved_role('rider'::public.univery_role)))
 with check(user_id=(select auth.uid()) and (select private.is_current_user_active()) and (select private.has_approved_role('rider'::public.univery_role)));
+drop policy if exists rider_locations_admin_read on public.rider_live_locations;
 create policy rider_locations_admin_read on public.rider_live_locations for select to authenticated
 using((select private.has_admin_permission('live_deliveries')));
 
 alter table public.orders add column if not exists assigned_rider_id uuid references auth.users(id) on delete set null;
 create index if not exists orders_assigned_rider_idx on public.orders(assigned_rider_id);
+drop policy if exists orders_admin_update on public.orders;
 create policy orders_admin_update on public.orders for update to authenticated
 using((select private.has_admin_permission('orders'))) with check((select private.has_admin_permission('orders')));
 
@@ -64,39 +67,61 @@ and ((select private.is_univery_owner()) or exists(select 1 from public.admin_st
 revoke all on function private.has_admin_permission(text) from public;
 grant execute on function private.has_admin_permission(text) to authenticated;
 
+drop policy if exists admin_payouts_access on public.admin_payouts;
 create policy admin_payouts_access on public.admin_payouts for all to authenticated using((select private.has_admin_permission('finance'))) with check((select private.has_admin_permission('finance')));
+drop policy if exists admin_support_access on public.admin_support_tickets;
 create policy admin_support_access on public.admin_support_tickets for all to authenticated using((select private.has_admin_permission('support'))) with check((select private.has_admin_permission('support')));
+drop policy if exists admin_fraud_access on public.admin_fraud_flags;
 create policy admin_fraud_access on public.admin_fraud_flags for all to authenticated using((select private.has_admin_permission('fraud'))) with check((select private.has_admin_permission('fraud')));
+drop policy if exists admin_staff_permissions_owner on public.admin_staff_permissions;
 create policy admin_staff_permissions_owner on public.admin_staff_permissions for all to authenticated
 using((select private.is_univery_owner()) and (select private.is_current_user_active()) and (select private.has_approved_role('admin'::public.univery_role)))
 with check((select private.is_univery_owner()) and (select private.is_current_user_active()) and (select private.has_approved_role('admin'::public.univery_role)));
 
 drop policy if exists orders_admin_read on public.orders;
-create policy orders_admin_read on public.orders for select to authenticated using((select private.has_admin_permission('orders')));
+drop policy if exists orders_admin_read on public.orders;
+create policy orders_admin_read on public.orders for select to authenticated using((select private.has_admin_permission('orders')) or (select private.has_admin_permission('analytics')) or (select private.has_admin_permission('fraud')));
+drop policy if exists order_events_admin_read on public.order_events;
 drop policy if exists order_events_admin_read on public.order_events;
 create policy order_events_admin_read on public.order_events for select to authenticated using((select private.has_admin_permission('orders')));
 drop policy if exists order_items_admin_read on public.order_items;
+drop policy if exists order_items_admin_read on public.order_items;
 create policy order_items_admin_read on public.order_items for select to authenticated using((select private.has_admin_permission('orders')));
 drop policy if exists merchant_businesses_admin_read on public.merchant_businesses;
+drop policy if exists merchant_businesses_admin_read on public.merchant_businesses;
 create policy merchant_businesses_admin_read on public.merchant_businesses for select to authenticated using((select private.has_admin_permission('merchants')));
+drop policy if exists merchant_businesses_admin_update on public.merchant_businesses;
 create policy merchant_businesses_admin_update on public.merchant_businesses for update to authenticated using((select private.has_admin_permission('merchants'))) with check((select private.has_admin_permission('merchants')));
+drop policy if exists products_admin_read on public.products;
 drop policy if exists products_admin_read on public.products;
 create policy products_admin_read on public.products for select to authenticated using((select private.has_admin_permission('products')));
 drop policy if exists product_categories_admin_read on public.product_categories;
+drop policy if exists product_categories_admin_read on public.product_categories;
 create policy product_categories_admin_read on public.product_categories for select to authenticated using((select private.has_admin_permission('products')));
+drop policy if exists product_inventory_admin_read on public.product_inventory;
 drop policy if exists product_inventory_admin_read on public.product_inventory;
 create policy product_inventory_admin_read on public.product_inventory for select to authenticated using((select private.has_admin_permission('products')));
 drop policy if exists audit_logs_admin_read on public.audit_logs;
+drop policy if exists audit_logs_admin_read on public.audit_logs;
 create policy audit_logs_admin_read on public.audit_logs for select to authenticated using((select private.has_admin_permission('audit')));
+drop policy if exists audit_logs_admin_insert on public.audit_logs;
 create policy audit_logs_admin_insert on public.audit_logs for insert to authenticated with check((select private.has_admin_permission('audit')) and actor_id=(select auth.uid()));
+drop policy if exists profiles_read_self_or_admin on public.profiles;
 drop policy if exists profiles_read_self_or_admin on public.profiles;
 create policy profiles_read_self_or_admin on public.profiles for select to authenticated using(((select private.is_current_user_not_suspended()) and id=(select auth.uid())) or (select private.has_admin_permission('customers')));
 drop policy if exists role_applications_read_self_or_admin on public.role_applications;
+drop policy if exists role_applications_read_self_or_admin on public.role_applications;
 create policy role_applications_read_self_or_admin on public.role_applications for select to authenticated using(((select private.is_current_user_not_suspended()) and user_id=(select auth.uid())) or (select private.has_admin_permission('applications')));
+drop policy if exists role_applications_admin_update on public.role_applications;
 create policy role_applications_admin_update on public.role_applications for update to authenticated using((select private.has_admin_permission('applications'))) with check((select private.has_admin_permission('applications')));
 drop policy if exists user_roles_read_self_or_admin on public.user_roles;
-create policy user_roles_read_self_or_admin on public.user_roles for select to authenticated using(((select private.is_current_user_not_suspended()) and user_id=(select auth.uid())) or (select private.has_admin_permission('staff')));
+drop policy if exists user_roles_read_self_or_admin on public.user_roles;
+create policy user_roles_read_self_or_admin on public.user_roles for select to authenticated using(((select private.is_current_user_not_suspended()) and user_id=(select auth.uid())) or (select private.has_admin_permission('staff')) or ((select private.has_admin_permission('applications')) and role <> 'admin'::public.univery_role) or ((select private.has_admin_permission('orders')) and role='rider'::public.univery_role) or ((select private.has_admin_permission('live_deliveries')) and role='rider'::public.univery_role));
+drop policy if exists user_roles_owner_manage on public.user_roles;
+create policy user_roles_admin_activate on public.user_roles for insert to authenticated with check((select private.has_admin_permission('applications')) and role <> 'admin'::public.univery_role);
+create policy user_roles_admin_update_activate on public.user_roles for update to authenticated using((select private.has_admin_permission('applications')) and role <> 'admin'::public.univery_role) with check((select private.has_admin_permission('applications')) and role <> 'admin'::public.univery_role);
 create policy user_roles_owner_manage on public.user_roles for all to authenticated using((select private.is_univery_owner())) with check((select private.is_univery_owner()));
+drop policy if exists audit_logs_admin_insert on public.audit_logs;
 drop policy if exists audit_logs_admin_insert on public.audit_logs;
 create policy audit_logs_admin_insert on public.audit_logs for insert to authenticated with check((select private.has_admin_permission('audit')) and actor_id=(select auth.uid()));
 
@@ -104,3 +129,13 @@ create index if not exists admin_payouts_status_idx on public.admin_payouts(stat
 create index if not exists admin_support_status_idx on public.admin_support_tickets(status,priority,created_at desc);
 create index if not exists admin_fraud_status_idx on public.admin_fraud_flags(status,severity,created_at desc);
 create index if not exists rider_live_locations_updated_idx on public.rider_live_locations(updated_at desc);
+
+drop policy if exists admin_staff_permissions_self_read on public.admin_staff_permissions;
+create policy admin_staff_permissions_self_read on public.admin_staff_permissions for select to authenticated
+using(user_id=(select auth.uid()) and (select private.is_current_user_active()) and (select private.has_approved_role('admin'::public.univery_role)));
+drop policy if exists campuses_admin_read on public.campuses;
+create policy campuses_admin_read on public.campuses for select to authenticated using((select private.has_admin_permission('campuses')));
+drop policy if exists universities_admin_read on public.universities;
+create policy universities_admin_read on public.universities for select to authenticated using((select private.has_admin_permission('universities')));
+drop policy if exists admin_payouts_analytics_read on public.admin_payouts;
+create policy admin_payouts_analytics_read on public.admin_payouts for select to authenticated using((select private.has_admin_permission('analytics')));
