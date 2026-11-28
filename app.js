@@ -629,7 +629,7 @@
       '<label>What happened?<select name="topic"><option>Missing or incorrect item</option><option>Delivery issue</option><option>Payment question</option><option>Something else</option></select></label>' +
       '<label>Tell us a little more<textarea name="message" required rows="4" placeholder="Include the details that will help us look into it."></textarea></label>' +
       '<button class="btn btn-lime btn-full">Send support request</button></form>' +
-      '<small class="demo-disclaimer">Requests are saved in this demo on this device only.</small></aside>';
+      '<small class="demo-disclaimer">" + (runtime.preview ? "Requests are saved in this demo on this device only." : "Your request is sent securely to UNIVERY support.") + "</small></aside>';
   }  function render() {
     const activeId = document.activeElement && document.activeElement.id;
     const start = activeId && document.activeElement.selectionStart;
@@ -902,16 +902,37 @@
   }
   function clearNotifications() { data.notifications = []; persist(); render(); }
   function openSupport(orderId) {
-    if (!runtime.preview) return showToast("Support requests are not connected yet. No ticket was sent.");
     data.supportOrder = orderId || null;
     data.drawer = "support";
     render();
   }
-  function submitSupport(event) {
-    if (!runtime.preview) { event.preventDefault(); return showToast("Support requests are not connected yet. No ticket was sent."); }
+  async function submitSupport(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const fd = new FormData(form);
+    if (!runtime.preview) {
+      const client = window.UNIVERY_SUPABASE;
+      if (!client || !runtime.user?.id || !(runtime.roles || []).includes("customer")) return showToast("Sign in with an approved customer account to contact support.");
+      try {
+        const topic = String(fd.get("topic") || "general");
+        const { data: ticket, error } = await client.from("admin_support_tickets").insert({
+          user_id: runtime.user.id,
+          order_id: data.supportOrder || null,
+          category: topic.toLowerCase().includes("payment") ? "payment" : topic.toLowerCase().includes("delivery") ? "delivery" : "general",
+          subject: topic,
+          message: String(fd.get("message") || "").trim() + (fd.get("contact") ? "\\nContact: " + String(fd.get("contact")).trim() : ""),
+          priority: "normal"
+        }).select("id").single();
+        if (error) throw error;
+        data.drawer = "";
+        data.notifications.unshift({ icon: "help", title: "Support request received", body: "Ticket " + ticket.id + " has been sent to UNIVERY support.", at: now() });
+        persist();
+        render();
+        return showToast("Your support request has been sent.");
+      } catch (error) {
+        return showToast(error?.message || "We could not send your support request.");
+      }
+    }
     const ticket = { id: "SUP-" + Date.now().toString().slice(-6), topic: fd.get("topic"), contact: fd.get("contact"), message: fd.get("message"), order: data.supportOrder || null, at: now() };
     const tickets = JSON.parse(localStorage.getItem("univery.support.v1") || "[]");
     tickets.push(ticket);
