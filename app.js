@@ -287,7 +287,7 @@
     const business = liveCatalog.businesses.find((item) => item.id === data.activeMerchant);
     if (!business) return liveCatalogView();
     const products = liveCatalog.products.filter((item) => item.businessId === business.id);
-    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'explore\')">← Back to explore</button><div class="store-hero live-store-hero"><div class="store-hero-mark">' + esc(String(business.name).split(/\s+/u).slice(0, 2).map((word) => word[0]).join("").toUpperCase()) + '</div><div><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + products.length + (products.length === 1 ? " available item" : " available items") + '</span></div></div><span class="store-open"><i></i> Open now</span></div><section class="content-section"><div class="store-menu-heading"><div><h2>Available products</h2><p>Currently available from this store.</p></div><span>' + products.length + " items</span></div>" + (products.length ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>' : '<div class="empty-state"><h3>No available products</h3><p>This store has no available products right now.</p></div>') + '</section><p class="catalog-readonly-note">Ordering and payments are not available yet.</p></main>';
+    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'explore\')">← Back to explore</button><div class="store-hero live-store-hero"><div class="store-hero-mark">' + esc(String(business.name).split(/\s+/u).slice(0, 2).map((word) => word[0]).join("").toUpperCase()) + '</div><div><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + products.length + (products.length === 1 ? " available item" : " available items") + '</span></div></div><span class="store-open"><i></i> Open now</span></div>' + (data.mode === "customer" && (runtime.roles || []).includes("customer") ? '<div class="store-chat-cta"><button class="btn btn-secondary" onclick="App.startMerchantChat(\'' + business.id + '\')">Message this store</button><span>Ask the merchant about items before ordering.</span></div>' : '') + '<section class="content-section"><div class="store-menu-heading"><div><h2>Available products</h2><p>Currently available from this store.</p></div><span>' + products.length + " items</span></div>" + (products.length ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>' : '<div class="empty-state"><h3>No available products</h3><p>This store has no available products right now.</p></div>') + '</section><p class="catalog-readonly-note">Ordering and payments are not available yet.</p></main>';
   }
   function connectedFeatureNotice(title, description) {
     return '<main class="page-content"><section class="notice-card"><span class="eyebrow">' + esc(runtime.campusLabel || "UNIVERY") + '</span><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></section></main>';
@@ -543,6 +543,11 @@
     const referred = data.orders.filter((o) => o.referralCode === data.ambassadorCode);
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">AMBASSADOR MODE</span><h1>Referrals</h1><p>Orders attributed to your referral code.</p></div></div>' + (referred.length ? '<div class="order-list">' + referred.map(orderCard).join("") + "</div>" : '<div class="empty-state"><span class="empty-illustration">↗</span><h3>Your first referral is still out there</h3><p>Share your code. Eligible orders will show here after referral tracking is connected.</p></div>') + "</main>";
   }
+  function chatContextLabel(conversation) {
+    return conversation.order_id
+      ? "Order " + String(conversation.order_id).slice(0, 8).toUpperCase()
+      : "Store conversation";
+  }
   function chatRoleLabel(conversation) {
     const other = (conversation.participants || []).find((p) => p.user_id !== runtime.user?.id);
     return other ? ({ customer: "Customer", merchant: "Merchant", rider: "Rider" }[other.participant_role] || "UNIVERY user") : "Your order chat";
@@ -563,6 +568,35 @@
       ? '<section class="chat-thread"><header class="chat-thread-head"><button class="chat-back" onclick="App.backToChats()" aria-label="Back to chats">←</button><span class="chat-avatar">' + esc(chatRoleLabel(active)[0]) + '</span><span><strong>' + esc(chatRoleLabel(active)) + '</strong><small>Order ' + esc(String(active.order_id).slice(0,8).toUpperCase()) + ' · Secure order chat</small></span><span class="chat-live-label"><i></i> Live</span></header><div class="chat-order-note">Keep delivery details and updates in this order conversation. Never share passwords or payment PINs.</div><div class="chat-messages" id="chat-messages">' + (messages || '<div class="chat-empty compact">Say hello to start this conversation.</div>') + '</div><form class="chat-compose" onsubmit="App.sendChatMessage(event)"><input id="chat-message-input" name="message" maxlength="4000" autocomplete="off" placeholder="Type a message…" required><button type="submit" aria-label="Send message">➤</button></form></section>'
       : '<section class="chat-thread chat-thread-placeholder"><div class="chat-empty"><span>💬</span><strong>Your UNIVERY conversations</strong><p>Select an order chat to message the customer, merchant or rider. Messages update live.</p></div></section>';
     return '<main class="page-content chat-page"><div class="page-heading"><div><span class="eyebrow">UNIVERY CONNECT</span><h1>Messages</h1><p>Customers, merchants and riders — together in one conversation.</p></div><span class="chat-secure-pill">🔒 Private order chats</span></div><div class="chat-layout ' + (active ? "has-active" : "") + '"><aside class="chat-sidebar"><div class="chat-sidebar-head"><strong>Conversations</strong><span>' + chatState.conversations.length + '</span></div>' + (chatState.status === "loading" ? '<div class="chat-loading">Loading your conversations…</div>' : list) + (chatState.error ? '<div class="chat-error">' + esc(chatState.error) + '</div>' : '') + '</aside>' + thread + '</div></main>';
+  }
+  async function startMerchantChat(businessId) {
+    const client = window.UNIVERY_SUPABASE;
+    const userId = runtime.user?.id;
+    if (!client || !userId || !(runtime.roles || []).includes("customer")) return showToast("Sign in with an approved customer account to message a store.");
+    const business = liveCatalog.businesses.find((item) => item.id === businessId);
+    if (!business) return showToast("This store is no longer available.");
+    try {
+      let { data: existing, error } = await client.from("chat_conversations").select("id").eq("created_by", userId).eq("business_id", businessId).is("order_id", null).maybeSingle();
+      if (error) throw error;
+      let conversationId = existing?.id;
+      if (!conversationId) {
+        const created = await client.from("chat_conversations").insert({
+          order_id: null, business_id: businessId, created_by: userId, campus_id: business.campusId
+        }).select("id").single();
+        if (created.error && created.error.code === "23505") {
+          const retry = await client.from("chat_conversations").select("id").eq("created_by", userId).eq("business_id", businessId).is("order_id", null).single();
+          if (retry.error) throw retry.error;
+          conversationId = retry.data.id;
+        } else if (created.error) throw created.error;
+        else conversationId = created.data.id;
+      }
+      data.page = "messages";
+      chatState.status = "idle";
+      await loadChatConversations();
+      await openChat(conversationId);
+    } catch (error) {
+      showToast(error?.message || "Could not start a conversation with this store.");
+    }
   }
   async function loadChatConversations() {
     const client = window.UNIVERY_SUPABASE;
@@ -1115,7 +1149,7 @@
     setMode, setPage, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
-    copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, openChat, backToChats, sendChatMessage, refreshCatalog: refreshLiveCatalog
+    copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }
