@@ -98,6 +98,9 @@
   let liveAddressState = { status: "idle", addresses: [], error: "" };
   let commerceLoadKey = "";
   let editingAddressId = null;
+  let riderLocationWatchId = null;
+  let riderLocationSharing = false;
+  let riderLastPosition = null;
 
   const money = (value) => "₦" + Number(value || 0).toLocaleString("en-NG");
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -290,6 +293,9 @@
   function connectedRoleNotice() {
     const role = roleLabels[data.mode] || "Partner";
     const application = (runtime.applications || []).find((item) => item.role === (data.mode === "ambassador" ? "influencer" : data.mode));
+    if (data.mode === "rider") {
+      return '<main class="page-content"><section class="notice-card"><span class="eyebrow">RIDER ACCESS</span><h1>Your rider workspace is being connected.</h1><p>Your account has an approved rider role. You can optionally share live GPS while this screen is open so operations can see your latest location. Your location is not shared until you tap the button and grant browser permission.</p><div class="toolbar"><button class="btn btn-lime" onclick="App.toggleRiderLocationSharing()">' + (riderLocationSharing ? "Stop location sharing" : "Share my live location") + '</button><span class="muted">' + (riderLocationSharing ? "Location sharing is active in this open session." : "Location sharing is off.") + '</span></div><p class="muted">Live rider orders, pickup verification and earnings are still being connected.</p><button class="btn btn-secondary" onclick="App.setMode(\'customer\')">Return to customer browse</button></section></main>';
+    }
     return '<main class="page-content"><section class="notice-card"><span class="eyebrow">' + esc(role.toUpperCase()) + " ACCESS" + '</span><h1>' + esc(role) + ' workspace is being connected.</h1><p>Your account has this approved role' + (application ? ". Application status: " + esc(application.status) + "." : ".") + ' Live ' + esc(role.toLowerCase()) + ' orders, inventory and earnings are not enabled yet.</p><button class="btn btn-secondary" onclick="App.setMode(\'customer\')">Return to customer browse</button></section></main>';
   }
   async function refreshLiveCatalog() {
@@ -926,6 +932,54 @@
     try { await window.UNIVERY_APPLY_ROLE(role); showToast("Application submitted for operations review."); }
     catch (_) { /* The auth service already showed the returned error. */ }
   }
+  async function writeRiderLocation(position, availability = "available") {
+    const client = window.UNIVERY_SUPABASE;
+    const userId = runtime.user?.id;
+    if (!client || !userId || !(runtime.roles || []).includes("rider")) throw new Error("Approved rider access is required.");
+    const coords = position.coords;
+    const payload = {
+      user_id: userId,
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      accuracy_m: Number.isFinite(coords.accuracy) ? coords.accuracy : null,
+      availability,
+      updated_at: now()
+    };
+    const { error } = await client.from("rider_live_locations").upsert(payload, { onConflict: "user_id" });
+    if (error) throw error;
+    riderLastPosition = position;
+  }
+  function toggleRiderLocationSharing() {
+    if (riderLocationSharing) {
+      if (riderLocationWatchId !== null) navigator.geolocation.clearWatch(riderLocationWatchId);
+      riderLocationWatchId = null;
+      riderLocationSharing = false;
+      if (riderLastPosition) void writeRiderLocation(riderLastPosition, "offline").catch(() => {});
+      showToast("Live location sharing stopped.");
+      return;
+    }
+    if (!(runtime.roles || []).includes("rider") || !navigator.geolocation || !window.UNIVERY_SUPABASE) {
+      showToast("Live location sharing is not available on this device.");
+      return;
+    }
+    riderLocationSharing = true;
+    riderLocationWatchId = navigator.geolocation.watchPosition(
+      (position) => { void writeRiderLocation(position, "available").catch((error) => showToast(error.message || "Could not update your location.")); },
+      (error) => {
+        if (riderLocationWatchId !== null) navigator.geolocation.clearWatch(riderLocationWatchId);
+        riderLocationWatchId = null;
+        riderLocationSharing = false;
+        showToast(error.message || "Location permission was not granted.");
+      },
+      { enableHighAccuracy: true, maximumAge: 12000, timeout: 20000 }
+    );
+    showToast("Location sharing requested. Keep this screen open while on duty.");
+  }
+  window.addEventListener("pagehide", () => {
+    if (riderLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(riderLocationWatchId);
+    riderLocationWatchId = null;
+    riderLocationSharing = false;
+  });
   async function signOut() {
     if (!window.UNIVERY_SIGN_OUT) { showToast("Sign out is unavailable right now."); return; }
     try { await window.UNIVERY_SIGN_OUT(); }
@@ -944,7 +998,7 @@
     setMode, setPage, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
-    copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, refreshCatalog: refreshLiveCatalog
+    copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }
