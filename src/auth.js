@@ -761,6 +761,17 @@ function wireOnboardingForm() {
       state.onboarding.campusId = target.value;
       delete state.onboardingErrors.campus_id;
     }
+    if (target.name === "affiliation_type") {
+      state.onboarding.affiliationType = target.value;
+      if (target.value !== "student") {
+        state.onboarding.matricNumber = "";
+        state.onboarding.faculty = "";
+        state.onboarding.academicLevel = "";
+      }
+      if (!["student", "staff"].includes(target.value)) state.onboarding.department = "";
+      state.onboardingErrors = {};
+      renderOnboarding();
+    }
   });
   host.querySelector('[data-onboarding-action="back"]')?.addEventListener("click", () => {
     state.onboarding.step = Math.max(1, state.onboarding.step - 1);
@@ -832,6 +843,11 @@ async function persistOnboarding(step, afterSave, acceptPolicies = state.onboard
       fullName: String(state.onboarding.fullName || "").trim(),
       phone: state.onboarding.phone,
       campusId: state.onboarding.campusId,
+      affiliationType: state.onboarding.affiliationType,
+      matricNumber: String(state.onboarding.matricNumber || "").trim().toUpperCase(),
+      faculty: state.onboarding.faculty,
+      department: state.onboarding.department,
+      academicLevel: state.onboarding.academicLevel,
       preferences: state.onboarding.preferences,
       acceptPolicies: Boolean(acceptPolicies)
     });
