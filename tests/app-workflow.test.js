@@ -12,6 +12,7 @@ test("customer order flows through merchant, rider verification, and operations 
   const host = { innerHTML: "" };
   const fakeWindow = {
     UniveryDomain: domain,
+    UNIVERY_CONTEXT: { preview: true, roles: ["customer", "merchant", "rider", "admin", "influencer"] },
     addEventListener() {},
     clearTimeout() {},
     setTimeout() { return 1; },
