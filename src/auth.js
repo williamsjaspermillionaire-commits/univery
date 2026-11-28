@@ -451,7 +451,7 @@ function mapAuthError(error) {
   if (/email not confirmed/i.test(message)) return "Verify your email before signing in. Use the verification link we sent.";
   if (/unsupported provider|provider.*not enabled|oauth.*not enabled/i.test(message)) return "Google sign-in is not enabled for this Supabase project yet. Email sign-in is available.";
   if (/banned|disabled|suspended/i.test(message)) return "This account is currently unavailable. Contact UNIVERY support for help.";
-  if (/weak password|password.*weak/i.test(message)) return "Choose a stronger password that meets each requirement.";
+  if (/profiles_matric_unique_per_university|duplicate key.*matric_number/i.test(message)) return "That matriculation number is already registered for this university. Check it or sign in to your existing account.";\n  if (/weak password|password.*weak/i.test(message)) return "Choose a stronger password that meets each requirement.";
   return errorMessage(error);
 }
 
@@ -659,7 +659,7 @@ async function activate(user) {
       if (!identity.onboarding.completed || !identity.onboarding.policiesAccepted) {
         const selected = state.campuses.find((campus) => campus.id === identity.profile.campus_id);
         state.onboarding = {
-          step: identity.onboarding.completed ? 3 : Math.min(3, Math.max(1, identity.onboarding.step || 1)),
+          step: missingCampusIdentity ? 1 : identity.onboarding.completed ? 3 : Math.min(3, Math.max(1, identity.onboarding.step || 1)),
           fullName: identity.profile.full_name || data.user.user_metadata?.name || "",
           phone: identity.profile.phone || data.user.user_metadata?.phone || "",
           universityId: identity.profile.university_id || selected?.university_id || "",
