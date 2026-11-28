@@ -138,3 +138,10 @@ using((select private.has_admin_permission('live_deliveries')));
 drop policy if exists orders_admin_update on public.orders;
 create policy orders_admin_update on public.orders for update to authenticated
 using((select private.has_admin_permission('orders'))) with check((select private.has_admin_permission('orders')));
+
+drop policy if exists admin_support_customer_insert on public.admin_support_tickets;
+create policy admin_support_customer_insert on public.admin_support_tickets for insert to authenticated
+with check(user_id=(select auth.uid()) and (select private.is_current_user_active()) and (select private.has_approved_role('customer'::public.univery_role)));
+drop policy if exists admin_support_customer_read on public.admin_support_tickets;
+create policy admin_support_customer_read on public.admin_support_tickets for select to authenticated
+using(user_id=(select auth.uid()) and (select private.is_current_user_active()) and (select private.has_approved_role('customer'::public.univery_role)));
