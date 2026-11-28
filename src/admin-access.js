@@ -60,7 +60,7 @@ async function loadModule(key){
 async function renderDashboard(){
  const {data:{user},error}=await supabase.auth.getUser();if(error||!user){renderAuth("Please sign in.");return}
  const {data:roles,error:re}=await supabase.from("user_roles").select("role,status").eq("user_id",user.id).eq("role","admin").eq("status","approved");if(re||!roles?.length){await supabase.auth.signOut();renderAuth("Owner access required.");return}
- const current=location.pathname.split("/").filter(Boolean)[2]||"overview";
+ const current=location.pathname.split("/").filter(Boolean)[1]||"overview";
  const selected=MODULES[current]?current:"overview";
  const links=Object.entries(MODULES).map(([k,v])=>'<a href="/admin/'+(k==="overview"?"dashboard":k)+'" class="'+(selected===k?"active":"")+'"><span class="nav-dot"></span>'+esc(v.title)+'</a>').join("");
  frame('<div class="admin-shell"><aside class="admin-sidebar"><div class="side-brand"><div class="brand"><span class="brand-mark">u</span>UNIVERY</div><div class="page-kicker">OWNER CONSOLE</div></div><div class="side-label">WORKSPACE</div><nav class="side-nav">'+links+'</nav><div class="side-foot">Private operations<br>'+esc(OWNER_EMAIL)+'</div></aside><main class="admin-main"><header class="dash-head"><div><div class="eyebrow">UNIVERY · OPERATIONS</div><h1>'+esc(MODULES[selected].title)+'</h1><p class="page-kicker">Manage your campus marketplace from one place.</p></div><div class="head-actions"><button class="ghost" id="refresh">↻ Refresh</button><button class="ghost" id="logout">Sign out</button></div></header><div id="admin-content"><div class="loading">Loading workspace…</div></div></main><nav class="mobile-nav">'+links+'</nav></div>');
