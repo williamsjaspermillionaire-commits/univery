@@ -95,3 +95,20 @@ $function$;
 
 revoke all on function public.save_onboarding_progress(smallint,text,uuid,jsonb,boolean,text,text,text,text,text) from public, anon;
 grant execute on function public.save_onboarding_progress(smallint,text,uuid,jsonb,boolean,text,text,text,text,text) to authenticated;
+
+-- Existing profiles missing required campus/student identity details must complete the updated flow.
+update public.profiles
+set onboarding_step=1, onboarding_completed_at=null
+where onboarding_completed_at is not null
+  and (
+    university_id is null or campus_id is null
+    or (affiliation_type='student' and (
+      nullif(pg_catalog.btrim(coalesce(matric_number,'')),'') is null
+      or nullif(pg_catalog.btrim(coalesce(faculty,'')),'') is null
+      or nullif(pg_catalog.btrim(coalesce(department,'')),'') is null
+      or nullif(pg_catalog.btrim(coalesce(academic_level,'')),'') is null
+    ))
+    or (affiliation_type='staff' and nullif(pg_catalog.btrim(coalesce(department,'')),'') is null)
+    or terms_version is distinct from '2026-11-28'
+    or privacy_version is distinct from '2026-11-28'
+  );
