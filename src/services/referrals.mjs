@@ -1,0 +1,14 @@
+const ROLE_OPTIONS = Object.freeze(["customer","merchant","rider"]);
+const cleanCode = (value) => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,20);
+export class ReferralServiceError extends Error { constructor(message,code="REFERRAL_ERROR",cause){super(message,cause?{cause}:undefined);this.name="ReferralServiceError";this.code=code;} }
+export function createReferralService(supabase){
+ if(!supabase?.auth?.getUser) throw new ReferralServiceError("Supabase client is required","CONFIG");
+ async function requireUser(){const {data,error}=await supabase.auth.getUser();if(error||!data?.user)throw new ReferralServiceError("Sign in to use referrals","AUTH_REQUIRED",error);return data.user;}
+ return {
+  async createOrGetCode(){await requireUser();const {data,error}=await supabase.rpc("get_or_create_ambassador_code");if(error)throw new ReferralServiceError(error.message||"Ambassador code unavailable","CODE_UNAVAILABLE",error);return String(data||"");},
+  async submitSignupReferral(code,role){await requireUser();if(!ROLE_OPTIONS.includes(role))throw new ReferralServiceError("Choose customer, merchant or rider","INVALID_ROLE");const {error}=await supabase.rpc("submit_signup_referral",{p_code:cleanCode(code)||null,p_role:role});if(error)throw new ReferralServiceError(error.message||"Could not save referral","CLAIM_FAILED",error);},
+  async dashboard(){const user=await requireUser();const [{data:code,error:codeError},{data:rows,error:rowsError}]=await Promise.all([supabase.from("ambassador_referral_codes").select("code,is_active,created_at").eq("user_id",user.id).maybeSingle(),supabase.from("referral_attributions").select("id,referred_role,status,reward_kobo,created_at,qualified_at,paid_at").eq("referrer_id",user.id).order("created_at",{ascending:false})]);if(codeError)throw codeError;if(rowsError)throw rowsError;const referrals=rows||[];return {code:code?.code||null,active:Boolean(code?.is_active),referrals,total:referrals.length,qualified:referrals.filter(r=>["qualified","paid"].includes(r.status)).length,pending:referrals.filter(r=>r.status==="pending").length,paidKobo:referrals.filter(r=>r.status==="paid").reduce((n,r)=>n+Number(r.reward_kobo||0),0),qualifiedKobo:referrals.filter(r=>r.status==="qualified").reduce((n,r)=>n+Number(r.reward_kobo||0),0),byRole:Object.fromEntries(ROLE_OPTIONS.map(role=>[role,referrals.filter(r=>r.referred_role===role).length]))};},
+  invitationUrl(code,role="customer"){if(!ROLE_OPTIONS.includes(role))throw new ReferralServiceError("Invalid signup type","INVALID_ROLE");const url=new URL("/register",window.location.origin);url.searchParams.set("ref",cleanCode(code));url.searchParams.set("role",role);return url.toString();},
+  shareText(code,role="customer"){return "Join UNIVERY on your campus! Use my referral code "+cleanCode(code)+" when you sign up: "+this.invitationUrl(code,role);}
+ };
+}
