@@ -629,7 +629,7 @@
       '<label>What happened?<select name="topic"><option>Missing or incorrect item</option><option>Delivery issue</option><option>Payment question</option><option>Something else</option></select></label>' +
       '<label>Tell us a little more<textarea name="message" required rows="4" placeholder="Include the details that will help us look into it."></textarea></label>' +
       '<button class="btn btn-lime btn-full">Send support request</button></form>' +
-      '<small class="demo-disclaimer">" + (runtime.preview ? "Requests are saved in this demo on this device only." : "Your request is sent securely to UNIVERY support.") + "</small></aside>';
+      '<small class="demo-disclaimer">' + (runtime.preview ? 'Requests are saved in this demo on this device only.' : 'Your request is sent securely to UNIVERY support.') + '</small></aside>';
   }  function render() {
     const activeId = document.activeElement && document.activeElement.id;
     const start = activeId && document.activeElement.selectionStart;
