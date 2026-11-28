@@ -658,6 +658,12 @@ async function activate(user) {
           phone: identity.profile.phone || data.user.user_metadata?.phone || "",
           universityId: identity.profile.university_id || selected?.university_id || "",
           campusId: identity.profile.campus_id || "",
+          campusType: selected?.campus_type || "",
+          affiliationType: identity.profile.affiliation_type || "student",
+          matricNumber: identity.profile.matric_number || "",
+          faculty: identity.profile.faculty || "",
+          department: identity.profile.department || "",
+          academicLevel: identity.profile.academic_level || "",
           preferences: [...identity.onboarding.preferences],
           acceptPolicies: false,
           busy: false
