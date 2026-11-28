@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "univery.mvp.v1";
-  let runtime = window.UNIVERY_CONTEXT || { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"] };
+  let runtime = window.UNIVERY_CONTEXT || { preview: false, roles: [] }; // Never launch demo data implicitly; preview must be explicitly selected.
   const accountStorageKey = runtime.preview || !runtime.user?.id ? STORAGE_KEY : STORAGE_KEY + ".account." + runtime.user.id;
   const campusList = ["University of Port Harcourt · Choba"];
   const liveServiceKeys = ["food", "groceries", "drinks", "snacks", "essentials"];
