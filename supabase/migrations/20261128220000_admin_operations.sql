@@ -14,16 +14,8 @@ drop policy if exists rider_locations_rider_write on public.rider_live_locations
 create policy rider_locations_rider_write on public.rider_live_locations for all to authenticated
 using(user_id=(select auth.uid()) and (select private.is_current_user_active()) and (select private.has_approved_role('rider'::public.univery_role)))
 with check(user_id=(select auth.uid()) and (select private.is_current_user_active()) and (select private.has_approved_role('rider'::public.univery_role)));
-drop policy if exists rider_locations_admin_read on public.rider_live_locations;
-create policy rider_locations_admin_read on public.rider_live_locations for select to authenticated
-using((select private.has_admin_permission('live_deliveries')));
-
 alter table public.orders add column if not exists assigned_rider_id uuid references auth.users(id) on delete set null;
 create index if not exists orders_assigned_rider_idx on public.orders(assigned_rider_id);
-drop policy if exists orders_admin_update on public.orders;
-create policy orders_admin_update on public.orders for update to authenticated
-using((select private.has_admin_permission('orders'))) with check((select private.has_admin_permission('orders')));
-
 create table if not exists public.admin_payouts (
  id uuid primary key default gen_random_uuid(), payee_id uuid not null references auth.users(id),
  payee_role text not null check(payee_role in ('merchant','rider','influencer')),
@@ -139,3 +131,10 @@ drop policy if exists universities_admin_read on public.universities;
 create policy universities_admin_read on public.universities for select to authenticated using((select private.has_admin_permission('universities')));
 drop policy if exists admin_payouts_analytics_read on public.admin_payouts;
 create policy admin_payouts_analytics_read on public.admin_payouts for select to authenticated using((select private.has_admin_permission('analytics')));
+
+drop policy if exists rider_locations_admin_read on public.rider_live_locations;
+create policy rider_locations_admin_read on public.rider_live_locations for select to authenticated
+using((select private.has_admin_permission('live_deliveries')));
+drop policy if exists orders_admin_update on public.orders;
+create policy orders_admin_update on public.orders for update to authenticated
+using((select private.has_admin_permission('orders'))) with check((select private.has_admin_permission('orders')));
