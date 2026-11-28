@@ -16,39 +16,50 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const msg=s=>s?'<div class="message" role="status">'+esc(s)+'</div>':"";
 function frame(content){app.innerHTML='<div class="top"><button class="ghost" id="theme">◐ Theme</button></div>'+content;document.getElementById("theme").onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==="light"?"dark":"light"}}
 function renderAuth(message=""){
- if(!isSupabaseConfigured){frame('<main class="admin-wrap"><section class="admin-card"><h1>Admin access unavailable</h1><p class="sub">Supabase is not configured in this deployment.</p></section></main>');return}
- const registering=mode==="register";
- frame('<main class="admin-wrap"><section class="admin-card"><div class="brand"><span class="brand-mark">u</span>univery <span style="color:var(--muted);font-weight:600">/ owner</span></div><p class="eyebrow">PRIVATE OPERATIONS · UNIPORT</p><h1>'+(registering?"Claim your owner access.":"Welcome back.")+'</h1><p class="sub">'+(registering?"One-time owner registration. Only the pre-authorized owner email can complete this step.":"Sign in to your separate UNIVERY control centre.")+'</p><div class="tabs"><button data-mode="login" aria-selected="'+(!registering)+'">Sign in</button><button data-mode="register" aria-selected="'+registering+'">One-time registration</button></div>'+msg(message)+'<form id="admin-form">'+(registering?'<div class="field"><label for="name">Owner name</label><input id="name" name="name" autocomplete="name" required maxlength="100"></div>':"")+'<div class="field"><label for="email">Owner email</label><input id="email" name="email" type="email" value="'+OWNER_EMAIL+'" readonly></div><div class="field"><label for="password">Password</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="'+(registering?"new-password":"current-password")+'" required></div>'+(registering?'<div class="field"><label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>':"")+'<button class="primary" type="submit" '+(busy?"disabled":"")+'>'+(busy?"Please wait…":registering?"Create owner account":"Sign in securely")+'</button></form><div class="note">Protected by Supabase Auth. Email confirmation is required. Owner privileges are granted once by a database-enforced, one-time claim; this page cannot grant admin access to another email.</div><p style="text-align:center;color:var(--muted);font-size:12px">UNIVERY · PRIVATE ADMIN PORTAL</p></section></main>');
- app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;renderAuth()});
+ if(!isSupabaseConfigured){frame('<main class="admin-wrap"><section class="admin-card"><h1>Admin access unavailable</h1><p class="sub">Authentication is not configured.</p></section></main>');return}
+ frame('<main class="admin-wrap"><section class="admin-card"><div class="brand"><span class="brand-mark">u</span>univery / owner</div><p class="eyebrow">PRIVATE OWNER ACCESS</p><h1>Welcome back.</h1><p class="sub">Sign in to the UNIVERY operations centre.</p>'+msg(message)+'<form id="admin-form"><div class="field"><label for="username">Admin username</label><input id="username" name="username" autocomplete="username" value="univery@adminuser" required></div><div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><button class="primary" type="submit">Sign in securely</button></form><div class="note">Private owner access. Account creation is disabled. Authentication and permissions are enforced by Supabase.</div></section></main>');
  document.getElementById("admin-form").onsubmit=submitAuth;
 }
 async function submitAuth(e){
- e.preventDefault();if(busy)return;const fd=new FormData(e.currentTarget),email=OWNER_EMAIL,password=String(fd.get("password")||"");busy=true;renderAuth();
+ e.preventDefault();if(busy)return;busy=true;const fd=new FormData(e.currentTarget);const username=String(fd.get("username")||"").trim().toLowerCase();const password=String(fd.get("password")||"");renderAuth();
  try{
-  if(mode==="register"){
-   if(password!==fd.get("confirm"))throw new Error("Your passwords do not match.");
-   if(password.length<12)throw new Error("Use a unique password with at least 12 characters.");
-   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:String(fd.get("name")||"UNIVERY Owner").trim()},emailRedirectTo:location.origin+"/admin/login"}});
-   if(error)throw error;
-   if(data.session){const claim=await supabase.rpc("claim_univery_owner_admin");if(claim.error)throw claim.error;location.assign("/admin/dashboard");return}
-   busy=false;renderAuth("Registration received. Check the owner email inbox, verify the address, then return here and sign in to finish the one-time owner claim.");return;
-  }
-  const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;
-  const user=data.user;if(user?.email?.toLowerCase()!==OWNER_EMAIL)throw new Error("This account is not the designated owner.");
-  const {data:roles,error:roleError}=await supabase.from("user_roles").select("role,status").eq("user_id",user.id).eq("role","admin").eq("status","approved");
-  if(roleError)throw roleError;
-  if(!roles?.length){const claim=await supabase.rpc("claim_univery_owner_admin");if(claim.error)throw claim.error}
+  if(username!=="univery@adminuser")throw new Error("Invalid admin credentials.");
+  const {data,error}=await supabase.auth.signInWithPassword({email:OWNER_EMAIL,password});if(error)throw error;
+  if(data.user?.email?.toLowerCase()!==OWNER_EMAIL)throw new Error("This account is not authorized.");
+  const {data:roles,error:re}=await supabase.from("user_roles").select("role,status").eq("user_id",data.user.id).eq("role","admin").eq("status","approved");
+  if(re)throw re;if(!roles?.length){await supabase.auth.signOut();throw new Error("Owner access has not been activated. Contact the system owner.");}
   location.assign("/admin/dashboard");
- }catch(err){busy=false;renderAuth(err.message||"Could not complete admin authentication.")}
+ }catch(err){busy=false;renderAuth(err.message||"Sign-in failed.");}
+}
+const MODULES={
+ overview:{title:"Overview",table:null},
+ orders:{title:"Orders",table:"orders",cols:["id","customer_id","business_id","campus_id","status","payment_status","total_kobo","created_at"]},
+ customers:{title:"Customers",table:"profiles",cols:["id","full_name","phone","campus_id","suspended_at","created_at"]},
+ merchants:{title:"Merchants",table:"merchant_businesses",cols:["id","name","business_type","campus_id","status","is_open","delivery_fee_kobo"]},
+ riders:{title:"Riders",table:"user_roles",cols:["user_id","role","status","approved_by","approved_at"],filter:["role","rider"]},
+ applications:{title:"Role applications",table:"role_applications",cols:["id","user_id","role","campus_id","status","applicant_note","created_at"]},
+ products:{title:"Products",table:"products",cols:["id","business_id","name","price_kobo","is_available","category_id"]},
+ campuses:{title:"Campuses",table:"campuses",cols:["id","name","slug","campus_type","is_active","university_id"]},
+ universities:{title:"Universities",table:"universities",cols:["id","name","city","state","is_active"]},
+ referrals:{title:"Referrals",table:"referral_attributions",cols:["id","referrer_id","referred_user_id","referred_role","status","reward_kobo","created_at"]},
+ audit:{title:"Audit log",table:"audit_logs",cols:["id","actor_id","action","entity_type","entity_id","created_at"]}
+};
+let activeModule="overview";
+async function loadModule(key){
+ activeModule=key;const m=MODULES[key];const content=document.getElementById("admin-content");if(!m.table){content.innerHTML='<section class="section"><h2>Owner overview</h2><p class="sub">Live operational metrics</p><div class="grid" id="metrics"><div class="metric">Loading…</div></div></section>';const specs=[["profiles","Customers"],["orders","Orders"],["merchant_businesses","Merchants"],["role_applications","Applications"]];const vals=await Promise.all(specs.map(async([t,n])=>{const {count,error}=await supabase.from(t).select("*",{count:"exact",head:true});return {n,count:error?"—":count??0}}));document.getElementById("metrics").innerHTML=vals.map(v=>'<article class="metric"><small>'+v.n+'</small><strong>'+v.count+'</strong><small>Live database count</small></article>').join("");return}
+ content.innerHTML='<section class="section"><h2>'+m.title+'</h2><p class="sub">Live records · changes are subject to database permissions.</p><div id="table-status">Loading records…</div><div style="overflow:auto"><table id="records" style="width:100%;border-collapse:collapse;text-align:left"></table></div></section>';
+ let q=supabase.from(m.table).select(m.cols.join(",")).limit(100).order(m.cols.includes("created_at")?"created_at":m.cols[0],{ascending:false});if(m.filter)q=q.eq(m.filter[0],m.filter[1]);const {data,error}=await q;
+ if(error){document.getElementById("table-status").textContent=error.message;return}
+ const table=document.getElementById("records");table.innerHTML='<thead><tr>'+m.cols.map(c=>'<th style="padding:10px;border-bottom:1px solid var(--line)">'+c+'</th>').join("")+'<th>Actions</th></tr></thead><tbody>'+ (data||[]).map((row,i)=>'<tr>'+m.cols.map(c=>'<td style="padding:10px;border-bottom:1px solid var(--line);max-width:220px;overflow-wrap:anywhere">'+esc(typeof row[c]==="object"?JSON.stringify(row[c]):row[c])+'</td>').join("")+'<td style="padding:10px"><button class="ghost" data-edit="'+i+'">Edit</button> <button class="ghost" data-delete="'+i+'">Delete</button></td></tr>').join("")+'</tbody>';
+ table.querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{const row=data[Number(b.dataset.edit)];const keycol=m.cols.includes("id")?"id":m.cols[0];const col=prompt("Column to update (editable fields only): "+m.cols.filter(c=>!["id","created_at","user_id","approved_by","actor_id"].includes(c)).join(", "));if(!col||!m.cols.includes(col)||["id","created_at","user_id","approved_by","actor_id"].includes(col))return;const value=prompt("New value for "+col,row[col]??"");if(value===null)return;let parsed=value;if(value==="true")parsed=true;else if(value==="false")parsed=false;else if(value!==""&&!isNaN(Number(value)))parsed=Number(value);const {error}=await supabase.from(m.table).update({[col]:parsed}).eq(keycol,row[keycol]);if(error)alert(error.message);else loadModule(key)});
+ table.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this record? This may be irreversible."))return;const row=data[Number(b.dataset.delete)];const keycol=m.cols.includes("id")?"id":m.cols[0];const {error}=await supabase.from(m.table).delete().eq(keycol,row[keycol]);if(error)alert(error.message);else loadModule(key)});
 }
 async function renderDashboard(){
- const {data:{user},error}=await supabase.auth.getUser();if(error||!user){mode="login";renderAuth("Sign in to continue.");return}
- if(user.email?.toLowerCase()!==OWNER_EMAIL){await supabase.auth.signOut();renderAuth("This account is not authorized for the owner dashboard.");return}
- const {data:roles,error:roleError}=await supabase.from("user_roles").select("role,status").eq("user_id",user.id).eq("role","admin").eq("status","approved");
- if(roleError||!roles?.length){renderAuth("Owner authorization is not active. Complete the one-time registration first.");return}
- const {count:users}=await supabase.from("profiles").select("id",{count:"exact",head:true});
- const {count:campuses}=await supabase.from("campuses").select("id",{count:"exact",head:true});
- frame('<main class="dashboard"><div class="brand"><span class="brand-mark">u</span>univery <span style="color:var(--muted);font-weight:600">/ operations</span></div><header class="dash-head"><div><p class="eyebrow" style="margin:25px 0 4px">OWNER CONTROL CENTRE</p><h1>Good evening.</h1><p class="sub" style="margin:0">Your campus operations, in one place.</p></div><button class="ghost" id="logout">Sign out ↗</button></header><div class="grid"><article class="metric"><small>Registered profiles</small><strong>'+(users??"—")+'</strong><small>Live count from Supabase</small></article><article class="metric"><small>Active campuses</small><strong>'+(campuses??"—")+'</strong><small>Campus directory</small></article><article class="metric"><small>Admin access</small><strong style="color:var(--brand)">OWNER</strong><small>Verified session</small></article></div><section class="section"><p class="eyebrow" style="margin:0 0 8px">OPERATIONS</p><h2 style="margin:0 0 8px">Your control centre is connected.</h2><p class="sub" style="margin:0">This first release establishes the private owner login and secure dashboard shell. Orders, partner approvals, finance, live delivery monitoring and audit views will be connected in the next build stages.</p></section><nav class="bottom" aria-label="Admin navigation"><button class="active">⌂ Overview</button><button disabled>▣ Orders</button><button disabled>♙ People</button><button disabled>⌖ Campus</button></nav></main>');
+ const {data:{user},error}=await supabase.auth.getUser();if(error||!user){renderAuth("Please sign in.");return}
+ const {data:roles,error:re}=await supabase.from("user_roles").select("role,status").eq("user_id",user.id).eq("role","admin").eq("status","approved");if(re||!roles?.length){await supabase.auth.signOut();renderAuth("Owner access required.");return}
+ frame('<main class="dashboard" style="max-width:1440px"><header class="dash-head"><div><div class="brand"><span class="brand-mark">u</span>univery / owner console</div><p class="eyebrow">PRIVATE OPERATIONS</p><h1>Control everything.</h1><p class="sub">Signed in as '+esc(OWNER_EMAIL)+'</p></div><button class="ghost" id="logout">Sign out</button></header><nav class="bottom" style="max-width:96vw;overflow:auto" id="admin-nav">'+Object.entries(MODULES).map(([k,v])=>'<button data-module="'+k+'">'+v.title+'</button>').join("")+'</nav><div id="admin-content"></div></main>');
  document.getElementById("logout").onclick=async()=>{await supabase.auth.signOut();location.assign("/admin/login")};
+ document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-module]").forEach(x=>x.classList.toggle("active",x===b));loadModule(b.dataset.module)});
+ document.querySelector('[data-module="overview"]').classList.add("active");loadModule("overview");
 }
 export function startAdminPortal(){if(location.pathname.startsWith("/admin/dashboard"))void renderDashboard();else renderAuth()}
