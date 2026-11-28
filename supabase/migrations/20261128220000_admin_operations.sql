@@ -114,7 +114,7 @@ drop policy if exists user_roles_admin_activate on public.user_roles;
 create policy user_roles_admin_activate on public.user_roles for insert to authenticated with check(((select private.has_admin_permission('applications')) or (select private.has_admin_permission('influencers'))) and role <> 'admin'::public.univery_role);
 drop policy if exists user_roles_admin_update_activate on public.user_roles;
 create policy user_roles_admin_update_activate on public.user_roles for update to authenticated using(((select private.has_admin_permission('applications')) or (select private.has_admin_permission('influencers'))) and role <> 'admin'::public.univery_role) with check(((select private.has_admin_permission('applications')) or (select private.has_admin_permission('influencers'))) and role <> 'admin'::public.univery_role);
-create policy user_roles_owner_manage on public.user_roles for all to authenticated using((select private.is_univery_owner())) with check((select private.is_univery_owner()));
+create policy user_roles_owner_manage on public.user_roles for all to authenticated using((select private.is_univery_owner()) and (select private.is_current_user_active()) and (select private.has_approved_role('admin'::public.univery_role))) with check((select private.is_univery_owner()) and (select private.is_current_user_active()) and (select private.has_approved_role('admin'::public.univery_role)));
 drop policy if exists audit_logs_admin_insert on public.audit_logs;
 drop policy if exists audit_logs_admin_insert on public.audit_logs;
 create policy audit_logs_admin_insert on public.audit_logs for insert to authenticated with check((select private.has_admin_permission('audit')) and actor_id=(select auth.uid()));
