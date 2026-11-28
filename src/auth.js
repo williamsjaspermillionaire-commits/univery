@@ -143,6 +143,7 @@ function renderMainAuth() {
   }
 
   const submitLabel = state.busy ? "Please wait…" : register ? "Create account" : login ? "Sign in" : recovery ? "Send reset link" : "Update password";
+  const authUnavailable = !supabaseClient;
   const secondary = login
     ? '<button class="auth-link" type="button" data-screen="recovery">Forgot password?</button>'
     : '<button class="auth-link" type="button" data-screen="login">Back to sign in</button>';
@@ -151,10 +152,10 @@ function renderMainAuth() {
     + (!recovery && !passwordReset ? tabMarkup() : "")
     + '<form id="auth-form" class="auth-form" novalidate>' + fields + statusMessage()
     + (state.campusError ? '<div class="auth-inline-error" role="alert">' + escapeHtml(state.campusError) + '<button type="button" class="auth-link" data-action="retry-campuses">Try again</button></div>' : "")
-    + '<button class="btn btn-lime auth-submit" type="submit" ' + (state.busy ? "disabled" : "") + '>' + submitLabel + '<span aria-hidden="true">→</span></button></form>'
+    + '<button class="btn btn-lime auth-submit" type="submit" ' + (state.busy || authUnavailable ? "disabled" : "") + '>' + submitLabel + '<span aria-hidden="true">→</span></button></form>'
     + (!recovery && !passwordReset ? '<div class="auth-divider"><span>or</span></div>' + googleButton() : "")
     + secondary
-    + '<small class="auth-footnote">' + (register ? 'Demo commerce features are not live orders or payments.' : 'Sign-in sessions stay on this device according to your session preference.') + '</small>'
+    + '<small class="auth-footnote">' + (register ? 'Your account is protected and your data stays private.' : 'Sign-in sessions stay on this device according to your session preference.') + '</small>'
     + policiesDialogMarkup(), state.screen);
   wireAuthForm();
 }
@@ -450,6 +451,7 @@ function mapAuthError(error) {
 
 async function handleSubmit(event) {
   event.preventDefault();
+  if (!supabaseClient) { state.message = "UNIVERY account services are not connected. Please refresh shortly."; state.messageKind = "error"; renderAuth(); return; }
   if (state.busy) return;
   const values = Object.fromEntries(new FormData(event.currentTarget).entries());
   values.remember_session = event.currentTarget.querySelector('[name="remember_session"]')?.checked ?? state.values.remember_session;
@@ -548,6 +550,7 @@ async function handleSubmit(event) {
 }
 
 async function startGoogleSignIn() {
+  if (!supabaseClient) { state.message = "UNIVERY account services are not connected. Please refresh shortly."; state.messageKind = "error"; renderAuth(); return; }
   if (state.busy) return;
   state.busy = true;
   state.message = "";
@@ -568,7 +571,7 @@ async function startGoogleSignIn() {
 }
 
 async function resendVerification() {
-  if (state.busy || Date.now() < state.verification.resendAt) return;
+  if (!supabaseClient || state.busy || Date.now() < state.verification.resendAt) return;
   state.busy = true;
   state.message = "";
   renderVerification();
