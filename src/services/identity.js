@@ -24,7 +24,7 @@ export function safeRedirectTarget(candidate, origin) {
 export async function getCampusOptions(supabase) {
   const [universitiesResult, campusesResult] = await Promise.all([
     supabase.from("universities").select("id,name").eq("is_active", true).order("name"),
-    supabase.from("campuses").select("id,university_id,name").eq("is_active", true).order("name")
+    supabase.from("campuses").select("id,university_id,name,campus_type").eq("is_active", true).order("name")
   ]);
   if (universitiesResult.error) throw universitiesResult.error;
   if (campusesResult.error) throw campusesResult.error;
