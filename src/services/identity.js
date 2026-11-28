@@ -101,7 +101,12 @@ export async function saveOnboardingProgress(supabase, { step, fullName, phone, 
     p_full_name: fullName,
     p_campus_id: campusId,
     p_preferences: preferences,
-    p_accept_policies: acceptPolicies
+    p_accept_policies: acceptPolicies,
+    p_affiliation_type: affiliationType,
+    p_matric_number: matricNumber,
+    p_faculty: faculty,
+    p_department: department,
+    p_academic_level: academicLevel
   });
   if (error) throw error;
 }
