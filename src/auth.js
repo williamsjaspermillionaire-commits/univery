@@ -257,7 +257,7 @@ function renderOnboarding() {
       + '<div class="auth-field"><label for="onboarding-phone">Nigerian phone number</label><input id="onboarding-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="0801 234 5678" value="' + escapeHtml(onboarding.phone || "") + '" required aria-invalid="' + Boolean(errors.phone) + '" aria-describedby="error-phone">' + fieldError("phone", errors) + '</div>'
       + '<div class="auth-field"><label for="onboarding-university">University</label><select id="onboarding-university" name="university_id" required aria-invalid="' + Boolean(errors.university_id) + '"><option value="">Choose your university</option>' + universities.map(([id, name]) => '<option value="' + escapeHtml(id) + '" ' + (selectedUniversityId === id ? "selected" : "") + '>' + escapeHtml(name) + '</option>').join("") + '</select>' + fieldError("university_id", errors) + '</div>'
       + '<div class="auth-field"><label for="onboarding-campus">Campus / location</label><select id="onboarding-campus" name="campus_id" required ' + (selectedUniversityId ? "" : "disabled") + ' aria-invalid="' + Boolean(errors.campus_id) + '><option value="">' + (selectedUniversityId ? "Choose your campus" : "Choose university first") + '</option>' + campusChoices.map((campus) => '<option value="' + escapeHtml(campus.id) + '" ' + (onboarding.campusId === campus.id ? "selected" : "") + '>' + escapeHtml(campus.name) + '</option>').join("") + '</select>' + fieldError("campus_id", errors) + '</div>'
-      + '<div class="auth-field"><label for="onboarding-campus">Campus / location</label><select id="onboarding-campus" name="campus_id" required ' + (selectedUniversityId && onboarding.campusType ? "" : "disabled") + ' aria-invalid="' + Boolean(errors.campus_id) + '><option value="">' + (selectedUniversityId && onboarding.campusType ? "Choose your campus" : "Choose university and campus type first") + '</option>' + campusChoices.map((campus) => '<option value="' + escapeHtml(campus.id) + '" ' + (onboarding.campusId === campus.id ? "selected" : "") + '>' + escapeHtml(campus.name) + '</option>').join("") + '</select>' + fieldError("campus_id", errors) + '</div>'
+'
       + '<div class="auth-field"><label for="onboarding-affiliation">Campus affiliation</label><select id="onboarding-affiliation" name="affiliation_type"><option value="student" ' + (onboarding.affiliationType === "student" ? "selected" : "") + '>Student</option><option value="staff" ' + (onboarding.affiliationType === "staff" ? "selected" : "") + '>Staff</option><option value="visitor" ' + (onboarding.affiliationType === "visitor" ? "selected" : "") + '>Visitor</option><option value="other" ' + (onboarding.affiliationType === "other" ? "selected" : "") + '>Other</option></select></div>'
       + regularField({name:"matric_number",label:"Matriculation number",placeholder:"e.g. 21/123456",required:onboarding.affiliationType === "student",maxlength:80,value:onboarding.matricNumber})
       + '<div class="auth-field"><label for="onboarding-faculty">Faculty / School</label><select id="onboarding-faculty" name="faculty" ' + (onboarding.affiliationType === "student" ? "required" : "") + '><option value="">Choose your faculty</option>' + UNIPORT_FACULTIES.map((faculty) => '<option value="' + escapeHtml(faculty) + '" ' + (onboarding.faculty === faculty ? "selected" : "") + '>' + escapeHtml(faculty) + '</option>').join("") + '</select>' + fieldError("faculty", errors) + '</div>'
@@ -728,7 +728,7 @@ function wireOnboardingForm() {
     const target = event.target;
     if (target.name === "full_name") state.onboarding.fullName = target.value;
     if (target.name === "phone") state.onboarding.phone = target.value;
-    if (target.name === "matric_number") state.onboarding.matricNumber = target.value;
+    if (target.name === "matric_number") state.onboarding.matricNumber = String(target.value || "").toUpperCase().replace(/\s+/gu, "");
     if (target.name === "department") state.onboarding.department = target.value;
     if (target.name === "faculty") {
       state.onboarding.faculty = target.value;
@@ -786,7 +786,7 @@ async function handleOnboardingSubmit(event) {
     if (!campus) errors.campus_id = "Choose an active campus.";
     const affiliation = state.onboarding.affiliationType || "student";
     if (!["student","staff","visitor","other"].includes(affiliation)) errors.affiliation_type = "Choose your campus affiliation.";
-    if (affiliation === "student" && !String(state.onboarding.matricNumber || "").trim()) errors.matric_number = "Enter your matriculation number.";
+    if (affiliation === "student" && !/^[A-Z]{1,3}\d{4}\/\d{6,10}$/u.test(String(state.onboarding.matricNumber || "").trim().toUpperCase())) errors.matric_number = "Use the format U2025/5720076.";
     if (affiliation === "student" && !String(state.onboarding.faculty || "").trim()) errors.faculty = "Enter your faculty.";
     if (["student","staff"].includes(affiliation) && !String(state.onboarding.department || "").trim()) errors.department = "Enter your department.";
     if (affiliation === "student" && !String(state.onboarding.academicLevel || "").trim()) errors.academic_level = "Choose your current level.";
