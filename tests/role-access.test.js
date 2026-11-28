@@ -70,3 +70,43 @@ test("approved roles are available and saved under the signed-in account", () =>
   assert.equal(saved.mode, "merchant");
   assert.match(host.innerHTML, /Overview/);
 });
+
+test("administrator access is separate from ordinary role switching", () => {
+  const { app, host } = loadApp(["customer", "admin"]);
+  assert.match(host.innerHTML, /Customer mode/);
+  assert.doesNotMatch(host.innerHTML, /Operations mode|ADMIN CONSOLE/);
+
+  app.setMode("admin");
+  assert.match(host.innerHTML, /This mode is not approved for your account/);
+
+  app.openAdminConsole();
+  assert.match(host.innerHTML, /ADMIN CONSOLE/);
+  assert.match(host.innerHTML, /Operations tools are not connected yet/);
+  assert.doesNotMatch(host.innerHTML, /LOCAL DEMO DATA|Order value/);
+
+  app.exitAdminConsole();
+  assert.match(host.innerHTML, /Customer mode/);
+  assert.doesNotMatch(host.innerHTML, /ADMIN CONSOLE/);
+});
+
+test("an ordinary account cannot open the administrator console", () => {
+  const { app, host } = loadApp(["customer"]);
+  app.openAdminConsole();
+  assert.match(host.innerHTML, /Administrator access is required/);
+  assert.doesNotMatch(host.innerHTML, /ADMIN CONSOLE|Operations tools are not connected yet/);
+});
+
+test("authenticated customer pages hide preview commerce and block local order creation", () => {
+  const { app, host, values } = loadApp(["customer"]);
+
+  assert.match(host.innerHTML, /Supabase connected/);
+  assert.match(host.innerHTML, /We could not load stores/);
+  assert.doesNotMatch(host.innerHTML, /The Trench Kitchen|Jollof rice|LOCAL PREVIEW|demo order/i);
+
+  app.addToCart("p1");
+  app.checkout();
+  const saved = JSON.parse(values.get("univery.mvp.v1.account.user-test-1"));
+  assert.deepEqual(saved.cart, []);
+  assert.deepEqual(saved.orders, []);
+  assert.match(host.innerHTML, /Checkout and payment are not available yet/);
+});

@@ -1,19 +1,17 @@
-# Supabase Phase A
+# UNIVERY Supabase database
 
-The local Supabase CLI project is linked to the production project `UNIVERY` (`xjdxzwwbltifrzxwvmhj`). The production database was checked read-only before activation: it had no public application tables and zero Auth users. The dashboard's estimated user count differed from that exact query, so verify the Auth user count again if the dashboard shows existing accounts before a future schema change. The Phase A migration creates the identity and campus foundation and seeds University of Port Harcourt / Choba. The migration remains pending: the Supabase CLI requires explicit user consent before applying production changes.
+The local Supabase CLI project is linked to the production project `UNIVERY` (`xjdxzwwbltifrzxwvmhj`). Four reviewed migrations are applied and verified in remote migration history: Phase A identity/campus, onboarding/OAuth, merchant catalog/carts/orders, and account security controls. The public schema has 16 RLS-enabled tables. University of Port Harcourt / Choba is seeded. No Auth users, profiles, stores, or orders were created by these migrations.
 
-Use the CLI from the repository root. The pinned CLI dependency and lockfile make `npx supabase` reproducible:
+Use the CLI from the repository root. The pinned CLI dependency and lockfile make `npm exec -- supabase` reproducible:
 
 ```powershell
-$env:SUPABASE_TELEMETRY_DISABLED = '1'
-npx supabase projects list
-npx supabase link xjdxzwwbltifrzxwvmhj
-npx supabase migration list --remote
-npx supabase db push --dry-run --remote
-npx supabase db push --remote
+npm exec -- supabase projects list
+npm exec -- supabase migration list --remote
+npm exec -- supabase db push --remote --dry-run
+npm exec -- supabase db push --remote --yes
 ```
 
-The last command changes the linked production database. Review its target and migration list before confirming. Never use `db reset --remote` on production. Supabase CLI v3 requires `--remote` for hosted database actions.
+The last command applies all pending migrations to the linked production database. Review the target and each migration before running it. Never use `db reset --remote` on production. Supabase CLI v3 requires `--remote` for hosted database actions.
 
 ## First administrator
 
@@ -32,7 +30,7 @@ The placeholder is a database user ID, not a key. Never run this statement from 
 
 ## Staging RLS checks
 
-These checks require a staging project and two separately registered accounts. They have not been run from this workspace because no Supabase project reference, credentials, or database connection is configured.
+These account-isolation checks still require a dedicated staging project and separately registered accounts. They have not been run; do not use real customer accounts for permission tests. Static SQL review and live catalog read checks are not substitutes for separate authenticated roles.
 
 - Account A can read and update its own profile; Account B cannot read or update A's profile.
 - Both accounts can read active university/campus choices, but neither can modify them through the Data API.
@@ -42,5 +40,10 @@ These checks require a staging project and two separately registered accounts. T
 - A non-admin call to `review_role_application` fails; an approved admin can review a pending application once, and that decision creates exactly one audit row and the approved role.
 - Direct profile campus changes fail for ordinary users, including moves to another active campus. Campus switching must wait for a reviewed workflow.
 - Attempts to access inactive campuses or use a mismatched university/campus pair fail.
+- Unverified, incomplete-onboarding, or suspended accounts cannot use authenticated commerce or partner RPCs.
+- A customer cannot read another customer's addresses, carts, orders, order items, or order events.
+- A merchant cannot read another merchant's inventory or orders, and cannot progress an unpaid order.
+- An anon caller can read only the active campus choices and approved, open public catalog; it cannot mutate tables or execute privileged RPCs.
+- Unpaid orders expire server-side; no browser client can mark an order paid.
 
 Run these checks against separate ordinary accounts after applying the migration. Do not use real customer accounts for permission tests. These account-isolation checks are still required; they were not performed by the preflight query.

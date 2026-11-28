@@ -1,0 +1,287 @@
+const ADDRESS_LIMITS = Object.freeze({ label: 80, line1: 300, line2: 300, instructions: 1000 });
+
+export class CustomerCommerceError extends Error {
+  constructor(message, code = "CUSTOMER_COMMERCE_ERROR", cause) {
+    super(message, cause ? { cause } : undefined);
+    this.name = "CustomerCommerceError";
+    this.code = code;
+  }
+}
+
+function requiredText(value, label, maxLength, minLength = 1) {
+  if (typeof value !== "string") throw new CustomerCommerceError(`${label} is required.`, "INVALID_INPUT");
+  const text = value.trim();
+  if (text.length < minLength || text.length > maxLength) {
+    throw new CustomerCommerceError(`${label} must be between ${minLength} and ${maxLength} characters.`, "INVALID_INPUT");
+  }
+  return text;
+}
+
+function optionalText(value, label, maxLength) {
+  if (value == null || value === "") return null;
+  return requiredText(value, label, maxLength);
+}
+
+function clientUserId(client, expectedUserId) {
+  if (!client?.auth?.getUser) {
+    throw new CustomerCommerceError("A signed-in Supabase session is required.", "AUTH_REQUIRED");
+  }
+  return client.auth.getUser().then(({ data, error }) => {
+    if (error) throw new CustomerCommerceError("Could not verify your signed-in account.", "AUTH_REQUIRED", error);
+    const actualUserId = data?.user?.id;
+    if (!actualUserId) throw new CustomerCommerceError("Sign in before continuing.", "AUTH_REQUIRED");
+    if (expectedUserId && actualUserId !== expectedUserId) {
+      throw new CustomerCommerceError("The active account changed. Refresh and try again.", "AUTH_MISMATCH");
+    }
+    return actualUserId;
+  });
+}
+
+function queryError(error, fallback) {
+  return new CustomerCommerceError(error?.message || fallback, error?.code || "DATABASE_ERROR", error);
+}
+
+function requireId(value, label) {
+  if (typeof value !== "string" || !value.trim() || value.length > 128) {
+    throw new CustomerCommerceError(`${label} is invalid.`, "INVALID_INPUT");
+  }
+  return value.trim();
+}
+
+function mapAddress(row) {
+  return {
+    id: row.id,
+    campusId: row.campus_id,
+    label: row.label,
+    addressLine1: row.address_line1,
+    addressLine2: row.address_line2 || "",
+    deliveryInstructions: row.delivery_instructions || "",
+    isDefault: row.is_default === true,
+    createdAt: row.created_at
+  };
+}
+
+/**
+ * Customer-only address and cart operations. RLS is the access boundary;
+ * this service additionally verifies the current Supabase user and never
+ * accepts a caller-supplied owner id for writes.
+ */
+export function createCustomerCommerceService(client) {
+  if (!client || typeof client.from !== "function") {
+    throw new TypeError("A Supabase client is required.");
+  }
+
+  async function listAddresses({ userId, campusId } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    const selectedCampusId = campusId ? requireId(campusId, "Campus") : null;
+    let query = client.from("customer_addresses")
+      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,is_default,created_at")
+      .eq("customer_id", ownerId);
+    if (selectedCampusId) query = query.eq("campus_id", selectedCampusId);
+    const { data, error } = await query.order("is_default", { ascending: false }).order("created_at", { ascending: false });
+    if (error) throw queryError(error, "Could not load your saved delivery locations.");
+    return (data || []).map(mapAddress);
+  }
+
+  async function addAddress({ userId, campusId, label, addressLine1, addressLine2, deliveryInstructions } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    const selectedCampusId = requireId(campusId, "Campus");
+    const payload = {
+      customer_id: ownerId,
+      campus_id: selectedCampusId,
+      label: requiredText(label, "Location name", ADDRESS_LIMITS.label, 2),
+      address_line1: requiredText(addressLine1, "Address", ADDRESS_LIMITS.line1, 2),
+      address_line2: optionalText(addressLine2, "Address details", ADDRESS_LIMITS.line2),
+      delivery_instructions: optionalText(deliveryInstructions, "Delivery instructions", ADDRESS_LIMITS.instructions),
+      is_default: false
+    };
+    const { data, error } = await client.from("customer_addresses")
+      .insert(payload)
+      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,is_default,created_at")
+      .single();
+    if (error) throw queryError(error, "Could not save this delivery location.");
+    return mapAddress(data);
+  }
+
+  async function updateAddress({ userId, campusId, addressId, label, addressLine1, addressLine2, deliveryInstructions } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    const selectedCampusId = requireId(campusId, "Campus");
+    const selectedAddressId = requireId(addressId, "Address");
+    const payload = {
+      label: requiredText(label, "Location name", ADDRESS_LIMITS.label, 2),
+      address_line1: requiredText(addressLine1, "Address", ADDRESS_LIMITS.line1, 2),
+      address_line2: optionalText(addressLine2, "Address details", ADDRESS_LIMITS.line2),
+      delivery_instructions: optionalText(deliveryInstructions, "Delivery instructions", ADDRESS_LIMITS.instructions)
+    };
+    const { data, error } = await client.from("customer_addresses")
+      .update(payload)
+      .eq("id", selectedAddressId)
+      .eq("customer_id", ownerId)
+      .eq("campus_id", selectedCampusId)
+      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,is_default,created_at")
+      .maybeSingle();
+    if (error) throw queryError(error, "Could not update this delivery location.");
+    if (!data) throw new CustomerCommerceError("This delivery location was not found for your account.", "NOT_FOUND");
+    return mapAddress(data);
+  }
+
+  async function deleteAddress({ userId, campusId, addressId } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    const selectedCampusId = requireId(campusId, "Campus");
+    const selectedAddressId = requireId(addressId, "Address");
+    const { data, error } = await client.from("customer_addresses")
+      .delete()
+      .eq("id", selectedAddressId)
+      .eq("customer_id", ownerId)
+      .eq("campus_id", selectedCampusId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw queryError(error, "Could not remove this delivery location.");
+    if (!data) throw new CustomerCommerceError("This delivery location was not found for your account.", "NOT_FOUND");
+    return data.id;
+  }
+
+  async function listCarts({ userId, businessIds = [] } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    const allowedBusinessIds = [...new Set((businessIds || []).map((id) => requireId(id, "Store")))];
+    if (!allowedBusinessIds.length) return [];
+    const { data: cartRows, error: cartError } = await client.from("shopping_carts")
+      .select("id,business_id,created_at,updated_at")
+      .eq("customer_id", ownerId)
+      .in("business_id", allowedBusinessIds)
+      .order("updated_at", { ascending: false });
+    if (cartError) throw queryError(cartError, "Could not load your bag.");
+    const carts = cartRows || [];
+    const itemsByCart = await Promise.all(carts.map(async (cart) => {
+      const { data, error } = await client.from("shopping_cart_items")
+        .select("id,cart_id,business_id,product_id,quantity,note,created_at,updated_at")
+        .eq("cart_id", cart.id)
+        .eq("business_id", cart.business_id)
+        .order("created_at", { ascending: true });
+      if (error) throw queryError(error, "Could not load items in your bag.");
+      return [cart.id, (data || []).map((row) => ({
+        id: row.id,
+        cartId: row.cart_id,
+        businessId: row.business_id,
+        productId: row.product_id,
+        quantity: row.quantity,
+        note: row.note || ""
+      }))];
+    }));
+    const itemsMap = new Map(itemsByCart);
+    return carts.map((cart) => ({
+      id: cart.id,
+      businessId: cart.business_id,
+      updatedAt: cart.updated_at,
+      items: itemsMap.get(cart.id) || []
+    }));
+  }
+
+  async function getOrCreateCart(ownerId, businessId) {
+    let { data: cart, error } = await client.from("shopping_carts")
+      .select("id,business_id")
+      .eq("customer_id", ownerId)
+      .eq("business_id", businessId)
+      .maybeSingle();
+    if (error) throw queryError(error, "Could not open your store bag.");
+    if (cart) return cart;
+
+    const inserted = await client.from("shopping_carts")
+      .insert({ customer_id: ownerId, business_id: businessId })
+      .select("id,business_id")
+      .single();
+    if (!inserted.error) return inserted.data;
+    // A parallel add may have created this user's unique store cart first.
+    if (inserted.error.code === "23505") {
+      const retry = await client.from("shopping_carts")
+        .select("id,business_id")
+        .eq("customer_id", ownerId)
+        .eq("business_id", businessId)
+        .maybeSingle();
+      if (!retry.error && retry.data) return retry.data;
+    }
+    throw queryError(inserted.error, "Could not open your store bag.");
+  }
+
+  async function addCartItem({ userId, businessId, productId, quantity = 1 } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    const selectedBusinessId = requireId(businessId, "Store");
+    const selectedProductId = requireId(productId, "Product");
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      throw new CustomerCommerceError("Quantity must be between 1 and 99.", "INVALID_INPUT");
+    }
+    const cart = await getOrCreateCart(ownerId, selectedBusinessId);
+    const { data: current, error: readError } = await client.from("shopping_cart_items")
+      .select("id,quantity")
+      .eq("cart_id", cart.id)
+      .eq("business_id", selectedBusinessId)
+      .eq("product_id", selectedProductId)
+      .maybeSingle();
+    if (readError) throw queryError(readError, "Could not check your current bag.");
+    if (current) {
+      const nextQuantity = current.quantity + quantity;
+      if (nextQuantity > 99) throw new CustomerCommerceError("A product limit of 99 items per bag applies.", "QUANTITY_LIMIT");
+      const { data, error } = await client.from("shopping_cart_items")
+        .update({ quantity: nextQuantity })
+        .eq("id", current.id)
+        .select("id,quantity")
+        .single();
+      if (error) throw queryError(error, "Could not update the product quantity.");
+      return { cartId: cart.id, itemId: data.id, quantity: data.quantity };
+    }
+    const { data, error } = await client.from("shopping_cart_items")
+      .insert({ cart_id: cart.id, business_id: selectedBusinessId, product_id: selectedProductId, quantity })
+      .select("id,quantity")
+      .single();
+    if (error?.code === "23505") {
+      const retry = await client.from("shopping_cart_items")
+        .select("id,quantity")
+        .eq("cart_id", cart.id)
+        .eq("business_id", selectedBusinessId)
+        .eq("product_id", selectedProductId)
+        .maybeSingle();
+      if (!retry.error && retry.data) {
+        const nextQuantity = retry.data.quantity + quantity;
+        if (nextQuantity > 99) throw new CustomerCommerceError("A product limit of 99 items per bag applies.", "QUANTITY_LIMIT");
+        const update = await client.from("shopping_cart_items")
+          .update({ quantity: nextQuantity })
+          .eq("id", retry.data.id)
+          .select("id,quantity")
+          .single();
+        if (!update.error) return { cartId: cart.id, itemId: update.data.id, quantity: update.data.quantity };
+      }
+    }
+    if (error) throw queryError(error, "This product may no longer be available.");
+    return { cartId: cart.id, itemId: data.id, quantity: data.quantity };
+  }
+
+  async function setCartItemQuantity({ userId, cartId, itemId, quantity } = {}) {
+    await clientUserId(client, userId);
+    const selectedCartId = requireId(cartId, "Bag");
+    const selectedItemId = requireId(itemId, "Bag item");
+    if (!Number.isInteger(quantity) || quantity < 0 || quantity > 99) {
+      throw new CustomerCommerceError("Quantity must be between 0 and 99.", "INVALID_INPUT");
+    }
+    let query = client.from("shopping_cart_items");
+    if (quantity === 0) {
+      const { data, error } = await query.delete()
+        .eq("id", selectedItemId)
+        .eq("cart_id", selectedCartId)
+        .select("id")
+        .maybeSingle();
+      if (error) throw queryError(error, "Could not remove this product.");
+      if (!data) throw new CustomerCommerceError("This bag item was not found.", "NOT_FOUND");
+      return { removed: true, quantity: 0 };
+    }
+    const { data, error } = await query.update({ quantity })
+      .eq("id", selectedItemId)
+      .eq("cart_id", selectedCartId)
+      .select("id,quantity")
+      .maybeSingle();
+    if (error) throw queryError(error, "Could not update this product quantity.");
+    if (!data) throw new CustomerCommerceError("This bag item was not found.", "NOT_FOUND");
+    return { removed: false, quantity: data.quantity };
+  }
+
+  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity });
+}

@@ -1,3 +1,26 @@
+export function normalizeNigerianPhone(value) {
+  const compact = String(value || "").trim().replace(/[\s().-]/gu, "");
+  let national;
+  if (/^\+234[789]\d{9}$/u.test(compact)) national = compact.slice(4);
+  else if (/^234[789]\d{9}$/u.test(compact)) national = compact.slice(3);
+  else if (/^0[789]\d{9}$/u.test(compact)) national = compact.slice(1);
+  else if (/^[789]\d{9}$/u.test(compact)) national = compact;
+  else return "";
+  return "+234" + national;
+}
+
+export function safeRedirectTarget(candidate, origin) {
+  if (typeof candidate !== "string" || !candidate.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) return "";
+  try {
+    const base = new URL(origin);
+    const destination = new URL(candidate, base);
+    if (destination.origin !== base.origin || destination.username || destination.password) return "";
+    return destination.pathname + destination.search + destination.hash;
+  } catch {
+    return "";
+  }
+}
+
 export async function getCampusOptions(supabase) {
   const [universitiesResult, campusesResult] = await Promise.all([
     supabase.from("universities").select("id,name").eq("is_active", true).order("name"),
@@ -16,7 +39,7 @@ export async function getCampusOptions(supabase) {
 export async function getIdentity(supabase, user) {
   const [profileResult, rolesResult, applicationsResult] = await Promise.all([
     supabase.from("profiles")
-      .select("id,full_name,phone,university_id,campus_id,avatar_path")
+      .select("id,full_name,phone,university_id,campus_id,avatar_path,suspended_at,onboarding_step,onboarding_preferences,onboarding_completed_at,terms_version,privacy_version")
       .eq("id", user.id)
       .maybeSingle(),
     supabase.from("user_roles")
@@ -31,12 +54,16 @@ export async function getIdentity(supabase, user) {
   if (profileResult.error) throw profileResult.error;
   if (rolesResult.error) throw rolesResult.error;
   if (applicationsResult.error) throw applicationsResult.error;
-  if (!profileResult.data) throw new Error("Your profile is not ready yet. The Phase A Supabase migration must be applied first.");
+  if (!profileResult.data) throw new Error("Your profile is not ready yet. Apply the UNIVERY identity and onboarding migrations, then sign in again.");
 
   const profile = profileResult.data;
   const [universityResult, campusResult] = await Promise.all([
-    supabase.from("universities").select("name").eq("id", profile.university_id).maybeSingle(),
-    supabase.from("campuses").select("name").eq("id", profile.campus_id).maybeSingle()
+    profile.university_id
+      ? supabase.from("universities").select("name").eq("id", profile.university_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    profile.campus_id
+      ? supabase.from("campuses").select("name").eq("id", profile.campus_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null })
   ]);
   if (universityResult.error) throw universityResult.error;
   if (campusResult.error) throw campusResult.error;
@@ -44,12 +71,39 @@ export async function getIdentity(supabase, user) {
   return {
     user,
     profile,
+    suspendedAt: profile.suspended_at || null,
     roles: rolesResult.data.map((item) => item.role),
     applications: applicationsResult.data,
+    onboarding: {
+      completed: Boolean(profile.onboarding_completed_at),
+      step: profile.onboarding_step || 1,
+      preferences: profile.onboarding_preferences || [],
+      policiesAccepted: profile.terms_version === "2026-11-28" && profile.privacy_version === "2026-11-28"
+    },
     campusLabel: universityResult.data && campusResult.data
       ? universityResult.data.name + " · " + campusResult.data.name
-      : "Campus not available"
+      : "Choose your campus"
   };
+}
+
+export async function saveOnboardingProgress(supabase, { step, fullName, phone, campusId, preferences, acceptPolicies }) {
+  const normalizedPhone = normalizeNigerianPhone(phone);
+  if (!normalizedPhone) throw new Error("Enter a valid Nigerian mobile number, such as 0801 234 5678.");
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!authData.user?.id) throw new Error("Sign in again to save your profile.");
+  const { error: phoneError } = await supabase.from("profiles")
+    .update({ phone: normalizedPhone })
+    .eq("id", authData.user.id);
+  if (phoneError) throw phoneError;
+  const { error } = await supabase.rpc("save_onboarding_progress", {
+    p_step: step,
+    p_full_name: fullName,
+    p_campus_id: campusId,
+    p_preferences: preferences,
+    p_accept_policies: acceptPolicies
+  });
+  if (error) throw error;
 }
 
 export async function applyForRole(supabase, role, identity) {

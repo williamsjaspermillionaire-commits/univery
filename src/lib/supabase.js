@@ -1,8 +1,19 @@
 import { createClient } from "@supabase/supabase-js";
+import { createAuthStorage } from "./auth-storage.mjs";
 
 const env = import.meta.env;
 const url = (env.VITE_SUPABASE_URL || "").trim();
 const publicKey = (env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || "").trim();
+const browserStorage = (name) => {
+  try { return globalThis[name]; } catch { return undefined; }
+};
+const authStorage = createAuthStorage({
+  localStorage: browserStorage("localStorage"),
+  sessionStorage: browserStorage("sessionStorage"),
+  storageKey: "univery-auth-v1"
+});
+
+export { authStorage };
 
 export const isSupabaseConfigured = Boolean(
   url.startsWith("https://") && publicKey && !/your-|placeholder|example/i.test(publicKey)
@@ -13,7 +24,10 @@ export const supabase = isSupabaseConfigured
       auth: {
         autoRefreshToken: true,
         detectSessionInUrl: true,
-        persistSession: true
+        persistSession: true,
+        flowType: "pkce",
+        storageKey: "univery-auth-v1",
+        storage: authStorage
       }
     })
   : null;

@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  getIdentity,
+  normalizeNigerianPhone,
+  safeRedirectTarget,
+  saveOnboardingProgress
+} from "../src/services/identity.js";
+
+test("Nigerian mobile phone numbers normalize to E.164", () => {
+  assert.equal(normalizeNigerianPhone("0801 234 5678"), "+2348012345678");
+  assert.equal(normalizeNigerianPhone("801-234-5678"), "+2348012345678");
+  assert.equal(normalizeNigerianPhone("+234 (801) 234 5678"), "+2348012345678");
+  assert.equal(normalizeNigerianPhone("2348012345678"), "+2348012345678");
+  assert.equal(normalizeNigerianPhone("+14155550123"), "");
+  assert.equal(normalizeNigerianPhone("0801 234 567"), "");
+});
+
+test("safe redirect accepts only same-origin absolute paths", () => {
+  assert.equal(safeRedirectTarget("/orders?filter=open#latest", "https://univery.example"), "/orders?filter=open#latest");
+  assert.equal(safeRedirectTarget("//attacker.example/path", "https://univery.example"), "");
+  assert.equal(safeRedirectTarget("https://attacker.example/path", "https://univery.example"), "");
+  assert.equal(safeRedirectTarget("/\\attacker.example", "https://univery.example"), "");
+  assert.equal(safeRedirectTarget("javascript:alert(1)", "https://univery.example"), "");
+});
+
+function query(result) {
+  const builder = {
+    select() { return builder; },
+    eq() { return builder; },
+    order() { return Promise.resolve(result); },
+    maybeSingle() { return Promise.resolve(result); },
+    then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); }
+  };
+  return builder;
+}
+
+test("identity includes the server-side suspension marker", async () => {
+  const profile = {
+    id: "user-1", full_name: "Member", phone: null, university_id: null, campus_id: null,
+    avatar_path: null, suspended_at: "2026-11-28T12:00:00Z", onboarding_step: 1,
+    onboarding_preferences: [], onboarding_completed_at: null, terms_version: null, privacy_version: null
+  };
+  const supabase = {
+    from(table) {
+      if (table === "profiles") return query({ data: profile, error: null });
+      if (table === "user_roles") return query({ data: [{ role: "customer", status: "approved" }], error: null });
+      if (table === "role_applications") return query({ data: [], error: null });
+      throw new Error("Unexpected table " + table);
+    }
+  };
+  const identity = await getIdentity(supabase, { id: "user-1" });
+  assert.equal(identity.suspendedAt, profile.suspended_at);
+  assert.deepEqual(identity.roles, ["customer"]);
+});
+
+test("onboarding saves a normalized phone only for the authenticated user's profile", async () => {
+  const calls = [];
+  const profileQuery = {
+    update(values) { calls.push(["update", values]); return profileQuery; },
+    eq(column, value) { calls.push(["eq", column, value]); return Promise.resolve({ error: null }); }
+  };
+  const supabase = {
+    auth: { async getUser() { return { data: { user: { id: "authenticated-user" } }, error: null }; } },
+    from(table) { calls.push(["from", table]); return profileQuery; },
+    async rpc(name, values) { calls.push(["rpc", name, values]); return { error: null }; }
+  };
+
+  await saveOnboardingProgress(supabase, {
+    step: 1, fullName: "Member", phone: "0801 234 5678", campusId: "campus-1", preferences: [], acceptPolicies: false
+  });
+
+  assert.deepEqual(calls[0], ["from", "profiles"]);
+  assert.deepEqual(calls[1], ["update", { phone: "+2348012345678" }]);
+  assert.deepEqual(calls[2], ["eq", "id", "authenticated-user"]);
+  assert.equal(calls[3][0], "rpc");
+  assert.equal(calls[3][1], "save_onboarding_progress");
+});
+
+test("onboarding rejects an invalid phone before making network calls", async () => {
+  let called = false;
+  const supabase = {
+    auth: { async getUser() { called = true; return { data: { user: { id: "user-1" } }, error: null }; } },
+    from() { called = true; throw new Error("unexpected profile access"); },
+    async rpc() { called = true; return { error: null }; }
+  };
+  await assert.rejects(
+    saveOnboardingProgress(supabase, { step: 1, fullName: "Member", phone: "bad", campusId: "campus-1", preferences: [], acceptPolicies: false }),
+    /valid Nigerian mobile number/
+  );
+  assert.equal(called, false);
+});

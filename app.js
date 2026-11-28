@@ -46,8 +46,11 @@
   const roleLabels = { customer: "Customer", merchant: "Merchant", rider: "Rider", ambassador: "Ambassador", admin: "Operations" };
   const modeForRole = (role) => role === "influencer" ? "ambassador" : role;
   function availableModes() {
-    return runtime.preview ? Object.keys(roleLabels) : (runtime.roles || []).map(modeForRole).filter((mode) => Object.hasOwn(roleLabels, mode));
+    return runtime.preview
+      ? Object.keys(roleLabels)
+      : (runtime.roles || []).filter((role) => role !== "admin").map(modeForRole).filter((mode) => Object.hasOwn(roleLabels, mode));
   }
+  function hasAdminRole() { return !runtime.preview && (runtime.roles || []).includes("admin"); }
   function defaultMode() { return availableModes().includes("customer") ? "customer" : (availableModes()[0] || "customer"); }
 
   function initialData() {
@@ -81,7 +84,20 @@
   if (!Array.isArray(data.orders)) data.orders = [];
   if (!Array.isArray(data.cart)) data.cart = [];
   if (!availableModes().includes(data.mode)) data.mode = defaultMode();
-  if (!runtime.preview) data.campus = runtime.campusLabel || data.campus;
+  if (!runtime.preview) {
+    data.campus = runtime.campusLabel || data.campus;
+    data.orders = [];
+    data.cart = [];
+    data.addresses = [];
+    data.selectedAddress = null;
+    data.notifications = [];
+    data.drawer = "";
+  }
+  let liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" };
+  let liveCartState = { status: "idle", carts: [], error: "" };
+  let liveAddressState = { status: "idle", addresses: [], error: "" };
+  let commerceLoadKey = "";
+  let editingAddressId = null;
 
   const money = (value) => "₦" + Number(value || 0).toLocaleString("en-NG");
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -137,6 +153,19 @@
     persist();
     render();
   }
+  function openAdminConsole() {
+    if (!hasAdminRole()) { showToast("Administrator access is required."); return; }
+    data.mode = "admin";
+    data.page = "overview";
+    data.drawer = "";
+    render();
+  }
+  function exitAdminConsole() {
+    if (data.mode !== "admin") return;
+    data.mode = availableModes().includes("customer") ? "customer" : defaultMode();
+    data.page = data.mode === "customer" ? "home" : "overview";
+    render();
+  }
   function setPage(page) {
     data.page = page;
     data.drawer = "";
@@ -160,6 +189,7 @@
     return byId(data.orders, data.selectedOrder) || data.orders.find((o) => !["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status));
   }
   function cartCount() {
+    if (!runtime.preview) return liveCartState.carts.reduce((total, cart) => total + cart.items.reduce((sum, item) => sum + item.quantity, 0), 0);
     return data.cart.reduce((total, row) => total + row.qty, 0);
   }
   function cartTotals() {
@@ -168,20 +198,23 @@
   function renderHeader() {
     const selected = currentOrder();
     const notifCount = data.notifications.length;
-    const cart = '<button class="icon-btn cart-trigger" onclick="App.openCart()" aria-label="Open cart">' + icon("bag", 19) + (cartCount() ? '<span class="count-dot">' + cartCount() + "</span>" : "") + "</button>";
+    const cart = data.mode === "customer" ? '<button class="icon-btn cart-trigger" onclick="App.openCart()" aria-label="Open cart">' + icon("bag", 19) + (cartCount() ? '<span class="count-dot">' + cartCount() + "</span>" : "") + "</button>" : "";
     return '<header class="topbar"><div class="topbar-inner">' +
       '<button class="brand" onclick="App.setPage(\'home\')" aria-label="UNIVERY home"><span class="brand-mark"><span></span><span></span><span></span></span><span>univery</span></button>' +
       '<button class="campus-select" onclick="App.toggleCampus()" aria-label="Change campus">' + icon("pin", 16) + '<span><small>DELIVERING TO</small><strong>' + esc(data.campus.replace("University of Port Harcourt · ", "")) + '</strong></span>' + icon("chevron", 15) + "</button>" +
       '<div class="header-search">' + icon("search", 18) + '<input id="global-search" aria-label="Search campus" placeholder="Food, groceries, errands…" value="' + esc(data.search) + '" oninput="App.searchFor(this.value)"></div>' +
       '<div class="top-actions"><button class="icon-btn notification-btn" onclick="App.setPage(\'activity\')" aria-label="Notifications">' + icon("bell", 19) + (notifCount ? '<span class="count-dot">' + notifCount + "</span>" : "") + "</button>" + cart +
-      '<label class="mode-label"><span class="mode-initial" aria-hidden="true">' + esc(roleLabels[data.mode][0]) + '</span><span class="sr-only">Switch role</span><select aria-label="Switch role" onchange="App.setMode(this.value)">' + availableModes().map((role) => '<option value="' + role + '"' + (data.mode === role ? " selected" : "") + ">" + roleLabels[role] + " mode</option>").join("") + "</select>" + icon("chevron", 14) + "</label>" + (runtime.preview ? '<span class="session-chip preview-chip">LOCAL PREVIEW</span>' : '<button class="session-chip signout-chip" onclick="App.signOut()">Sign out</button>') + "</div></div></header>" +
+      (data.mode === "admin"
+        ? '<span class="session-chip">ADMIN CONSOLE</span><button class="session-chip" onclick="App.exitAdminConsole()">Back to account</button>'
+        : '<label class="mode-label"><span class="mode-initial" aria-hidden="true">' + esc(roleLabels[data.mode][0]) + '</span><span class="sr-only">Switch role</span><select aria-label="Switch role" onchange="App.setMode(this.value)">' + availableModes().map((role) => '<option value="' + role + '"' + (data.mode === role ? " selected" : "") + ">" + roleLabels[role] + " mode</option>").join("") + "</select>" + icon("chevron", 14) + "</label>") +
+      (hasAdminRole() && data.mode !== "admin" ? '<button class="session-chip" onclick="App.openAdminConsole()">Admin console</button>' : "") + (runtime.preview ? '<span class="session-chip preview-chip">LOCAL PREVIEW</span>' : '<button class="session-chip signout-chip" onclick="App.signOut()">Sign out</button>') + "</div></div></header>" +
       '<div class="mobile-search">' + icon("search", 18) + '<input id="global-search-mobile" aria-label="Search campus" placeholder="Find food, shops and more" value="' + esc(data.search) + '" oninput="App.searchFor(this.value)"></div>' +
       (selected && data.mode === "customer" && !["COMPLETED", "CANCELLED", "REJECTED"].includes(selected.status) ? '<button class="live-order-strip" onclick="App.openOrder(\'' + selected.id + '\')"><span class="live-pulse"></span><span>Your order · ' + esc(statusLabel(selected.status)) + '</span><strong>Track ' + icon("arrow", 16) + "</strong></button>" : "");
   }
   function renderNav() {
     const items = navItems[data.mode] || navItems.customer;
     return '<nav class="side-nav" aria-label="Main navigation">' + items.map((item) => '<button class="nav-item ' + (data.page === item[0] ? "active" : "") + '" onclick="App.setPage(\'' + item[0] + '\')">' + icon(item[2], 19) + "<span>" + item[1] + "</span>" + (item[0] === "orders" && data.orders.length ? '<small class="nav-count">' + data.orders.length + "</small>" : "") + "</button>").join("") +
-      '<div class="nav-spacer"></div><button class="nav-item support-nav" onclick="App.openSupport()">' + icon("help", 19) + "<span>Help & support</span></button><div class=\"nav-campus\"><div class=\"nav-campus-mark\">U</div><div><small>YOUR CAMPUS</small><strong>UNIPORT · Choba</strong></div></div></nav>";
+      '<div class="nav-spacer"></div><button class="nav-item support-nav" onclick="App.openSupport()">' + icon("help", 19) + "<span>Help & support</span></button><div class=\"nav-campus\"><div class=\"nav-campus-mark\">U</div><div><small>YOUR CAMPUS</small><strong>" + esc(runtime.campusLabel || "Choose your campus") + "</strong></div></div></nav>";
   }
   function renderBottomNav() {
     const items = navItems[data.mode] || navItems.customer;
@@ -204,6 +237,110 @@
   }
   function sectionTitle(title, action, label) {
     return '<div class="section-heading"><h2>' + title + "</h2>" + (action ? '<button class="text-link" onclick="' + action + '">' + (label || "See all") + icon("arrow", 16) + "</button>" : "") + "</div>";
+  }
+  function catalogLoading() {
+    return '<main class="page-content"><section class="notice-card catalog-state" role="status"><span class="loading-mark" aria-hidden="true"></span><h1>Opening your campus</h1><p>Loading approved stores and available products.</p></section></main>';
+  }
+  function catalogFailure() {
+    return '<main class="page-content"><section class="notice-card catalog-state" role="alert"><span class="eyebrow">CAMPUS CATALOG</span><h1>We could not load stores.</h1><p>' + esc(liveCatalog.error || "Try again in a moment.") + '</p><button class="btn btn-secondary" onclick="App.refreshCatalog()">Try again</button></section></main>';
+  }
+  function catalogEmpty() {
+    return '<main class="page-content"><section class="empty-state catalog-state"><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>Campus stores are getting ready.</h1><p>There are no approved, open stores with available products for this campus yet.</p></section></main>';
+  }
+  function liveBusinessCard(business) {
+    const count = liveCatalog.products.filter((product) => product.businessId === business.id).length;
+    const mark = String(business.name || "U").trim().split(/\s+/u).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+    return '<button class="merchant-card live-merchant-card" onclick="App.openMerchant(\'' + esc(business.id) + '\')"><div class="merchant-art live-merchant-art"><span class="merchant-monogram">' + esc(mark) + '</span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(business.name) + '</h3><p>' + esc(business.description || business.type || "Campus store") + '</p></div></div><div class="merchant-foot"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + count + (count === 1 ? " item" : " items") + '</span></div></button>';
+  }
+  function liveProductCard(product) {
+    const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
+    return '<article class="product-card live-product-card"><div class="product-art live-product-art" aria-hidden="true"><span>' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span></div><div class="product-info"><strong class="product-name-text">' + esc(product.name) + '</strong><span class="product-merchant">' + esc(product.businessName) + (category ? " · " + esc(category.name) : "") + '</span><p class="live-product-description">' + esc(product.description || "") + '</p><div class="product-price-row"><strong>' + esc(product.price) + '</strong><button class="add-mini" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')" aria-label="Add ' + esc(product.name) + ' to bag" title="Add to your saved bag">' + icon("plus", 16) + '</button></div></div></article>';
+  }
+  function liveCatalogView() {
+    if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
+    if (liveCatalog.status === "error") return catalogFailure();
+    const query = data.search.trim().toLocaleLowerCase();
+    const businesses = liveCatalog.businesses.filter((business) => !query || (business.name + " " + business.description + " " + business.type).toLocaleLowerCase().includes(query));
+    const products = liveCatalog.products.filter((product) => {
+      const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
+      const queryMatch = !query || (product.name + " " + product.description + " " + product.businessName + " " + (category?.name || "")).toLocaleLowerCase().includes(query);
+      const categoryMatch = data.category === "All" || category?.name.toLocaleLowerCase() === data.category.toLocaleLowerCase();
+      return queryMatch && categoryMatch;
+    });
+    if (!liveCatalog.businesses.length) return catalogEmpty();
+    const categoryNames = [...new Set(liveCatalog.categories.map((item) => item.name))];
+    const filters = ["All", ...categoryNames].map((name) => pill(name, data.category === name, "App.chooseCategory(" + JSON.stringify(name) + ")")).join("");
+    const businessSection = businesses.length
+      ? '<section class="content-section">' + sectionTitle(query ? "Stores matching your search" : "Open on your campus") + '<div class="merchant-grid">' + businesses.map(liveBusinessCard).join("") + '</div></section>'
+      : "";
+    const productSection = '<section class="content-section">' + sectionTitle(query ? "Products matching your search" : "Available now") + (products.length ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>' : '<div class="empty-state"><span>⌕</span><h3>No matching products</h3><p>Try a different search or category.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear filters</button></div>') + '</section>';
+     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h1>' + (data.page === "home" ? "Good things, close by." : "Explore campus") + '</h1><p>Stores and products approved for ' + esc(runtime.campusLabel || "your campus") + '.</p></div><span class="intro-location">' + icon("pin", 16) + " " + esc(runtime.campusLabel || "Your campus") + '</span></div><div class="filter-row">' + filters + '</div>' + businessSection + productSection + '<p class="catalog-readonly-note">Browse live products and save them to your Supabase bag. Checkout remains unavailable until payment is connected.</p></main>';
+  }
+  function liveMerchantView() {
+    if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
+    if (liveCatalog.status === "error") return catalogFailure();
+    const business = liveCatalog.businesses.find((item) => item.id === data.activeMerchant);
+    if (!business) return liveCatalogView();
+    const products = liveCatalog.products.filter((item) => item.businessId === business.id);
+    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'explore\')">← Back to explore</button><div class="store-hero live-store-hero"><div class="store-hero-mark">' + esc(String(business.name).split(/\s+/u).slice(0, 2).map((word) => word[0]).join("").toUpperCase()) + '</div><div><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + products.length + (products.length === 1 ? " available item" : " available items") + '</span></div></div><span class="store-open"><i></i> Open now</span></div><section class="content-section"><div class="store-menu-heading"><div><h2>Available products</h2><p>Currently available from this store.</p></div><span>' + products.length + " items</span></div>" + (products.length ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>' : '<div class="empty-state"><h3>No available products</h3><p>This store has no available products right now.</p></div>') + '</section><p class="catalog-readonly-note">Ordering and payments are not available yet.</p></main>';
+  }
+  function connectedFeatureNotice(title, description) {
+    return '<main class="page-content"><section class="notice-card"><span class="eyebrow">' + esc(runtime.campusLabel || "UNIVERY") + '</span><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></section></main>';
+  }
+  function connectedRoleNotice() {
+    const role = roleLabels[data.mode] || "Partner";
+    const application = (runtime.applications || []).find((item) => item.role === (data.mode === "ambassador" ? "influencer" : data.mode));
+    return '<main class="page-content"><section class="notice-card"><span class="eyebrow">' + esc(role.toUpperCase()) + " ACCESS" + '</span><h1>' + esc(role) + ' workspace is being connected.</h1><p>Your account has this approved role' + (application ? ". Application status: " + esc(application.status) + "." : ".") + ' Live ' + esc(role.toLowerCase()) + ' orders, inventory and earnings are not enabled yet.</p><button class="btn btn-secondary" onclick="App.setMode(\'customer\')">Return to customer browse</button></section></main>';
+  }
+  async function refreshLiveCatalog() {
+    if (runtime.preview) return;
+    const campusId = runtime.profile?.campus_id;
+    if (!campusId || !window.UNIVERY_CATALOG?.listCampusCatalog) {
+      liveCatalog = { ...liveCatalog, status: "error", error: "Your campus catalog is not available for this account." };
+      render();
+      return;
+    }
+    const userId = runtime.user?.id;
+    liveCatalog = { ...liveCatalog, status: "loading", error: "" };
+    render();
+    try {
+      const result = await window.UNIVERY_CATALOG.listCampusCatalog(campusId);
+      if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId) return;
+      liveCatalog = { ...result, status: "ready", error: "" };
+      void refreshCustomerData();
+    } catch (error) {
+      if (runtime.preview || runtime.user?.id !== userId) return;
+      liveCatalog = { ...liveCatalog, status: "error", error: error?.message || "We could not load the campus catalog." };
+    }
+    render();
+  }
+  async function refreshCustomerData(force = false) {
+    if (runtime.preview || !(runtime.roles || []).includes("customer")) return;
+    const service = window.UNIVERY_CUSTOMER_COMMERCE;
+    const userId = runtime.user?.id;
+    const campusId = runtime.profile?.campus_id;
+    if (!service || !userId || !campusId) return;
+    const loadKey = userId + ":" + campusId;
+    if (!force && commerceLoadKey === loadKey && liveAddressState.status !== "idle" && liveCartState.status !== "idle") return;
+    commerceLoadKey = loadKey;
+    if (liveAddressState.status === "idle" || force) liveAddressState = { ...liveAddressState, status: "loading", error: "" };
+    if (liveCartState.status === "idle" || force) liveCartState = { ...liveCartState, status: "loading", error: "" };
+    render();
+    const [addressesResult, cartsResult] = await Promise.allSettled([
+      service.listAddresses({ userId, campusId }),
+      service.listCarts({ userId, businessIds: liveCatalog.businesses.map((business) => business.id) })
+    ]);
+    if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey) return;
+    liveAddressState = addressesResult.status === "fulfilled"
+      ? { status: "ready", addresses: addressesResult.value, error: "" }
+      : { status: "error", addresses: [], error: addressesResult.reason?.message || "Could not load your saved delivery locations." };
+    liveCartState = cartsResult.status === "fulfilled"
+      ? { status: "ready", carts: cartsResult.value, error: "" }
+      : { status: "error", carts: [], error: cartsResult.reason?.message || "Could not load your bag." };
+    if (!data.selectedAddress || !liveAddressState.addresses.some((address) => address.id === data.selectedAddress)) {
+      data.selectedAddress = liveAddressState.addresses.find((address) => address.isDefault)?.id || liveAddressState.addresses[0]?.id || null;
+    }
+    render();
   }
   function pageHome() {
     const topPicks = [products[0], products[3], products[9], products[6]];
@@ -281,7 +418,9 @@
       '<aside class="detail-side"><div class="detail-panel delivery-address"><div class="panel-title"><h2>Delivery to</h2>' + icon("pin", 18) + '</div><strong>' + esc(o.addressLabel) + '</strong><p>' + esc(o.addressDetail) + '</p><small>' + esc(o.phone) + '</small></div><div class="detail-panel help-panel"><span class="help-mark">' + icon("help", 20) + '</span><h3>Need a hand?</h3><p>Tell us what happened and we’ll look into it.</p><button class="text-link" onclick="App.openSupport(\'' + o.id + '\')">Get help with this order ' + icon("arrow", 15) + "</button></div></aside></div></main>";
   }
   function pageProfile() {
-    const address = byId(data.addresses, data.selectedAddress);
+    const address = runtime.preview
+      ? byId(data.addresses, data.selectedAddress)
+      : liveAddressState.addresses.find((item) => item.id === data.selectedAddress);
     const profile = runtime.profile || {};
     const name = profile.full_name || (runtime.user?.email ? runtime.user.email.split("@")[0] : "Preview account");
     const approvedModes = availableModes().map((mode) => roleLabels[mode]).join(" · ");
@@ -293,7 +432,8 @@
       return '<div class="role-application-row"><span><strong>' + role.name + '</strong><small>' + (pending ? "Under review" : "Request access to this mode") + '</small></span>' + (pending ? '<span class="status-pill">PENDING</span>' : '<button class="btn btn-secondary" onclick="' + action + '">Apply</button>') + '</div>';
     }).join("") + '</section>';
     const profileCard = '<section class="profile-card"><div class="profile-avatar">' + esc(name.charAt(0).toUpperCase()) + '</div><div><h2>' + esc(name) + '</h2><p>' + esc(approvedModes || "Customer") + (runtime.user?.email ? " · " + esc(runtime.user.email) : "") + '</p></div>' + (runtime.preview ? '<span class="session-chip preview-chip">PREVIEW</span>' : "") + '</section>';
-    const settings = '<section class="settings-list"><div class="settings-section"><h3>Campus & delivery</h3><button onclick="App.toggleCampus()">' + icon("pin", 18) + '<span><strong>University and campus</strong><small>' + esc(data.campus) + '</small></span>' + icon("chevron", 16) + '</button><button onclick="App.addAddress()">' + icon("store", 18) + '<span><strong>Saved addresses</strong><small>' + (address ? esc(address.detail) : "Add a delivery point") + '</small></span>' + icon("plus", 17) + '</button></div>' +
+    const addressLabel = address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a delivery point";
+    const settings = '<section class="settings-list"><div class="settings-section"><h3>Campus & delivery</h3><button onclick="App.toggleCampus()">' + icon("pin", 18) + '<span><strong>University and campus</strong><small>' + esc(data.campus) + '</small></span>' + icon("chevron", 16) + '</button><button onclick="App.addAddress()">' + icon("store", 18) + '<span><strong>Saved addresses</strong><small>' + esc(addressLabel) + '</small></span>' + icon("plus", 17) + '</button></div>' +
       '<div class="settings-section"><h3>Preferences</h3><button onclick="App.showToast(\'Notifications are a local preview preference in this release.\')">' + icon("bell", 18) + '<span><strong>Notifications</strong><small>Order updates are on</small></span><span class="toggle-on"></span></button><button onclick="App.showToast(\'Security controls beyond sign-in are not connected yet.\')">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
       '<div class="settings-section"><h3>More</h3><button onclick="App.openSupport()">' + icon("help", 18) + '<span><strong>Help & support</strong><small>We’re here when you need us</small></span>' + icon("chevron", 16) + '</button><button onclick="App.showToast(\'This release connects account identity and campus roles.\')">' + icon("logout", 18) + '<span><strong>About this release</strong><small>' + (runtime.preview ? "UNIVERY · Local preview" : "Phase A · Authentication connected") + '</small></span>' + icon("chevron", 16) + '</button></div></section>';
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ACCOUNT</span><h1>Profile</h1><p>Personal details and preferences.</p></div></div><div class="profile-layout">' + profileCard + settings + applicationPanel + '</div></main>';
@@ -396,6 +536,16 @@
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">AMBASSADOR MODE</span><h1>Referrals</h1><p>Orders attributed to your referral code.</p></div></div>' + (referred.length ? '<div class="order-list">' + referred.map(orderCard).join("") + "</div>" : '<div class="empty-state"><span class="empty-illustration">↗</span><h3>Your first referral is still out there</h3><p>Share your code. Eligible orders will show here after referral tracking is connected.</p></div>') + "</main>";
   }
   function renderPage() {
+    if (!runtime.preview && data.mode === "admin") return pageAdminUnavailable();
+    if (!runtime.preview && data.mode !== "customer") return connectedRoleNotice();
+    if (!runtime.preview && data.mode === "customer") {
+      if (data.page === "merchant") return liveMerchantView();
+      if (data.page === "orders" || data.page === "order") return connectedFeatureNotice("Orders are not connected yet.", "Checkout, payment confirmation and order tracking will appear here once the secure order workflow is enabled.");
+      if (data.page === "activity") return connectedFeatureNotice("Notifications are not connected yet.", "Live order updates and account notifications are not enabled in this release.");
+      if (data.page === "profile") return pageProfile();
+      return liveCatalogView();
+    }
+    if (data.mode === "admin" && !runtime.preview) return pageAdminUnavailable();
     if (data.mode === "customer") {
       return ({ home: pageHome, explore: pageExplore, merchant: pageMerchant, orders: pageOrders, order: pageOrderDetail, activity: pageActivity, profile: pageProfile })[data.page]?.() || pageHome();
     }
@@ -404,13 +554,18 @@
     if (data.mode === "admin") return ({ overview: pageAdminOverview, orders: pageAdminOrders, campus: pageAdminCampus, people: pageAdminPeople })[data.page]?.() || pageAdminOverview();
     return ({ overview: pageAmbassador, campaigns: pageAmbassadorCampaigns, referrals: pageAmbassadorReferrals, earnings: pageEarnings, profile: pageProfile })[data.page]?.() || pageAmbassador();
   }
+  function pageAdminUnavailable() {
+    return '<main class="page-content"><section class="notice-card"><span class="eyebrow">SECURE ADMIN ACCESS</span><h1>Operations tools are not connected yet</h1><p>This account has an approved administrator role. Live user, order, finance, and campus operations screens are not available in this release, so local preview records are hidden.</p><button class="btn btn-secondary" onclick="App.exitAdminConsole()">Return to your account</button></section></main>';
+  }
   function renderDrawer() {
     if (!data.drawer) return "";
     if (data.drawer === "cart") return renderCartDrawer();
+    if (data.drawer === "addresses") return renderAddressDrawer();
     if (data.drawer === "support") return renderSupportDrawer();
     return "";
   }
   function renderCartDrawer() {
+    if (!runtime.preview) return renderCustomerCartDrawer();
     const items = data.cart;
     const totals = cartTotals();
     const address = byId(data.addresses, data.selectedAddress);
@@ -420,6 +575,40 @@
         return p ? '<article class="cart-item"><span class="cart-item-art ' + p.tone + '">' + p.art + '</span><div class="cart-item-copy"><strong>' + esc(p.name) + '</strong><small>' + esc(merchantName(p.merchant)) + '</small><span>' + money(p.price) + "</span></div><div class=\"qty-control\"><button onclick=\"App.changeQty('" + p.id + "',-1)\" aria-label=\"Decrease quantity\">" + icon("minus", 14) + "</button><strong>" + row.qty + '</strong><button onclick="App.changeQty(\'' + p.id + '\',1)" aria-label="Increase quantity">' + icon("plus", 14) + "</button></div></article>" : "";
       }).join("") + '</div><div class="cart-checkout"><div class="cart-address"><span>' + icon("pin", 17) + '</span><div><small>DELIVER TO</small><strong>' + esc(address ? address.label : "Add an address") + '</strong><p>' + esc(address ? address.detail : "A campus location is required") + '</p></div><button onclick="App.addAddress()">Edit</button></div><div class="payment-choice"><span>DEMO PAYMENT METHOD</span><select id="payment-method"><option>Card · demo checkout</option><option>Bank transfer · demo checkout</option></select></div><div class="cart-totals"><div><span>Items</span><strong>' + money(totals.subtotal) + '</strong></div><div><span>Delivery</span><strong>' + money(totals.delivery) + '</strong></div><div><span>Service fee</span><strong>' + money(totals.service) + '</strong></div><div class="total-line"><span>Total</span><strong>' + money(totals.total) + '</strong></div></div><button class="btn btn-lime checkout-btn" onclick="App.checkout()" ' + (address ? "" : "disabled") + '>Place demo order · ' + money(totals.total) + '</button><p class="demo-disclaimer">No real payment will be collected. A production payment provider is not connected.</p></div>' : '<div class="empty-state drawer-empty"><span class="empty-illustration">🛍️</span><h3>Your bag is taking a breather</h3><p>Add something from a campus store and it’ll be here.</p><button class="btn btn-lime" onclick="App.closeDrawer();App.setPage(\'explore\')">Explore campus</button></div>') +
       "</aside>";
+  }
+  function renderCustomerCartDrawer() {
+    const count = cartCount();
+    const address = liveAddressState.addresses.find((item) => item.id === data.selectedAddress);
+    const carts = liveCartState.carts;
+    const cartContents = carts.map((cart) => {
+      const store = liveCatalog.businesses.find((business) => business.id === cart.businessId);
+      const items = cart.items.map((item) => {
+        const product = liveCatalog.products.find((row) => row.id === item.productId);
+        const name = product?.name || "Unavailable product";
+        const price = product ? '<span>' + esc(product.price) + '</span>' : '<span class="cart-item-unavailable">This product is no longer available</span>';
+        return '<article class="cart-item"><span class="cart-item-art live-cart-art" aria-hidden="true">' + esc(name.slice(0, 1).toUpperCase()) + '</span><div class="cart-item-copy"><strong>' + esc(name) + '</strong><small>' + esc(store?.name || "Campus store") + '</small>' + price + '</div><div class="qty-control"><button type="button" onclick="App.changeQty(\'' + esc(item.id) + '\',-1,\'' + esc(cart.id) + '\')" aria-label="Decrease ' + esc(name) + ' quantity">' + icon("minus", 14) + '</button><strong>' + item.quantity + '</strong><button type="button" onclick="App.changeQty(\'' + esc(item.id) + '\',1,\'' + esc(cart.id) + '\')" aria-label="Increase ' + esc(name) + ' quantity">' + icon("plus", 14) + '</button></div></article>';
+      }).join("");
+      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '</section>';
+    }).join("");
+    const body = liveCartState.status === "loading" || liveCartState.status === "idle"
+      ? '<div class="empty-state drawer-empty"><h3>Loading your bag</h3><p>Your saved items are being loaded securely.</p></div>'
+      : liveCartState.status === "error"
+        ? '<div class="notice-card" role="alert"><h3>We could not load your bag</h3><p>' + esc(liveCartState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshCustomerData(true)">Try again</button></div>'
+        : count ? '<div class="cart-items live-cart-items">' + cartContents + '</div>'
+          : '<div class="empty-state drawer-empty"><span class="empty-illustration">' + icon("bag", 24) + '</span><h3>Your bag is empty</h3><p>Add a product from a live campus store. Your bag will be saved to your account.</p><button class="btn btn-lime" onclick="App.closeDrawer();App.setPage(\'explore\')">Explore campus</button></div>';
+    const delivery = count && liveCartState.status === "ready" ? '<div class="cart-checkout live-cart-summary"><div class="cart-address"><span>' + icon("pin", 17) + '</span><div><small>DELIVERY LOCATION</small><strong>' + esc(address ? address.label : "No location selected") + '</strong><p>' + esc(address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a campus delivery location") + '</p></div><button type="button" onclick="App.openAddresses()">Manage</button></div><button class="btn btn-lime checkout-btn" type="button" disabled aria-disabled="true">Checkout is not available yet</button><p class="demo-disclaimer">Your bag and saved locations are connected. Payment and order placement are not enabled.</p></div>' : "";
+    return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag"><div class="drawer-head"><div><span class="eyebrow">SAVED TO YOUR ACCOUNT</span><h2>Bag <span>(' + count + ')</span></h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close bag">' + icon("close", 20) + '</button></div>' + body + delivery + '</aside>';
+  }
+  function renderAddressDrawer() {
+    const addresses = liveAddressState.addresses;
+    const rows = addresses.map((address) => '<article class="saved-address-card"><div><strong>' + esc(address.label) + (address.isDefault ? ' <span class="status-pill">DEFAULT</span>' : '') + '</strong><p>' + esc([address.addressLine1, address.addressLine2].filter(Boolean).join(" · ")) + '</p>' + (address.deliveryInstructions ? '<small>' + esc(address.deliveryInstructions) + '</small>' : '') + '</div><div class="saved-address-actions"><button class="btn btn-secondary" type="button" onclick="App.selectAddress(\'' + esc(address.id) + '\')"' + (data.selectedAddress === address.id ? ' disabled aria-pressed="true"' : '') + '>' + (data.selectedAddress === address.id ? 'Selected' : 'Use') + '</button><button class="text-link" type="button" onclick="App.editAddress(\'' + esc(address.id) + '\')">Edit</button><button class="text-link" type="button" onclick="App.removeAddress(\'' + esc(address.id) + '\')" aria-label="Remove ' + esc(address.label) + '">Remove</button></div></article>').join("");
+    const list = liveAddressState.status === "loading" || liveAddressState.status === "idle"
+      ? '<p class="address-state">Loading your saved locations…</p>'
+      : liveAddressState.status === "error"
+        ? '<div class="notice-card" role="alert"><p>' + esc(liveAddressState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshCustomerData(true)">Try again</button></div>'
+        : rows || '<div class="empty-state compact-empty"><h3>No saved locations</h3><p>Add a hostel, residence or other delivery point on this campus.</p></div>';
+    const editingAddress = addresses.find((address) => address.id === editingAddressId) || null;
+    return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer address-drawer" role="dialog" aria-modal="true" aria-label="Saved campus delivery locations"><div class="drawer-head"><div><span class="eyebrow">YOUR CAMPUS</span><h2>Delivery locations</h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close locations">' + icon("close", 20) + '</button></div><p class="support-intro">These private locations are saved to your account for this campus.</p><div class="saved-address-list">' + list + '</div><form class="support-form address-form" onsubmit="App.saveAddress(event)"><h3>' + (editingAddress ? 'Edit location' : 'Add a location') + '</h3><label>Location name<input name="label" required minlength="2" maxlength="80" placeholder="Hostel, residence or gate" value="' + esc(editingAddress?.label || '') + '"></label><label>Campus address<input name="addressLine1" required minlength="2" maxlength="300" placeholder="Building, hostel and room" value="' + esc(editingAddress?.addressLine1 || '') + '"></label><label>More details <span>(optional)</span><input name="addressLine2" maxlength="300" placeholder="Landmark or nearby gate" value="' + esc(editingAddress?.addressLine2 || '') + '"></label><label>Delivery instructions <span>(optional)</span><textarea name="deliveryInstructions" rows="3" maxlength="1000" placeholder="Helpful directions for finding you">' + esc(editingAddress?.deliveryInstructions || '') + '</textarea></label><button class="btn btn-lime btn-full" type="submit"' + (liveAddressState.status === "saving" ? ' disabled' : '') + '>' + (editingAddress ? 'Save changes' : 'Save delivery location') + '</button>' + (editingAddress ? '<button class="btn btn-secondary btn-full" type="button" onclick="App.cancelAddressEdit()">Cancel</button>' : '') + '</form></aside>';
   }
   function renderSupportDrawer() {
     const o = data.supportOrder ? byId(data.orders, data.supportOrder) : null;
@@ -441,7 +630,7 @@
     const host = document.getElementById("app");
     const releaseBanner = runtime.preview
       ? '<div class="release-banner"><strong>Local preview</strong><span>Sample catalog, checkout, tracking, role records and OTP flows are stored in this browser only.</span></div>'
-      : '<div class="release-banner"><strong>Phase A connected</strong><span>Identity and approved roles are database-backed. Catalog, checkout, tracking and verification remain local preview flows.</span></div>';
+      : '<div class="release-banner"><strong>Supabase connected</strong><span>Identity and campus catalog are database-backed. Checkout, tracking, notifications and partner workspaces are not enabled yet.</span></div>';
     host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell">' + renderNav() + '<div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
     if (activeId) {
       const input = document.getElementById(activeId);
@@ -467,7 +656,22 @@
   }
   function clearSearch() { data.search = ""; data.category = "All"; render(); }
   function openMerchant(id) { data.activeMerchant = id; data.mode = "customer"; data.page = "merchant"; render(); }
-  function addToCart(id) {
+  async function addToCart(id) {
+    if (!runtime.preview) {
+      const product = liveCatalog.products.find((item) => item.id === id);
+      if (!product || !window.UNIVERY_CUSTOMER_COMMERCE?.addCartItem || !(runtime.roles || []).includes("customer")) {
+        return showToast("This product cannot be added to your bag right now.");
+      }
+      try {
+        await window.UNIVERY_CUSTOMER_COMMERCE.addCartItem({ userId: runtime.user?.id, businessId: product.businessId, productId: product.id });
+        await refreshCustomerData(true);
+        data.drawer = "cart";
+        render();
+      } catch (error) {
+        showToast(error?.message || "Could not add this product to your bag.");
+      }
+      return;
+    }
     const p = productOf(id);
     if (!p) return;
     if (data.cart.length && productOf(data.cart[0].productId)?.merchant !== p.merchant) {
@@ -480,16 +684,33 @@
     data.drawer = "cart";
     render();
   }
-  function changeQty(id, amount) {
+  async function changeQty(id, amount, cartId) {
+    if (!runtime.preview) {
+      const cart = liveCartState.carts.find((item) => item.id === cartId);
+      const item = cart?.items.find((row) => row.id === id);
+      if (!item || !window.UNIVERY_CUSTOMER_COMMERCE?.setCartItemQuantity) return showToast("This bag item could not be found.");
+      try {
+        await window.UNIVERY_CUSTOMER_COMMERCE.setCartItemQuantity({ userId: runtime.user?.id, cartId, itemId: id, quantity: item.quantity + amount });
+        await refreshCustomerData(true);
+      } catch (error) {
+        showToast(error?.message || "Could not update this product quantity.");
+      }
+      return;
+    }
     const row = data.cart.find((r) => r.productId === id);
     if (!row) return;
     row.qty += amount;
     if (row.qty <= 0) data.cart = data.cart.filter((r) => r.productId !== id);
     render();
   }
-  function openCart() { data.drawer = "cart"; render(); }
+  function openCart() {
+    data.drawer = "cart";
+    render();
+    if (!runtime.preview) void refreshCustomerData(true);
+  }
   function closeDrawer() { data.drawer = ""; render(); }
   function checkout() {
+    if (!runtime.preview) return showToast("Checkout and payment are not available yet.");
     if (!data.cart.length) return showToast("Your bag is empty.");
     const address = byId(data.addresses, data.selectedAddress);
     if (!address) return showToast("Add a delivery address before checkout.");
@@ -532,6 +753,7 @@
     order.history.slice(previousLength).forEach((record) => notifyOrderTransition(order, record));
   }
   function advanceMerchant(id, next) {
+    if (!runtime.preview) return showToast("Merchant order controls are not connected yet.");
     const order = byId(data.orders, id);
     if (!order || !["PLACED", "MERCHANT_ACCEPTED", "PREPARING"].includes(order.status)) return showToast("This order can’t be updated from its current status.");
     if (!moveOrder(order, next, "merchant-demo")) return showToast("That order update isn’t allowed.");
@@ -539,6 +761,7 @@
     render();
   }
   function assignRider(id) {
+    if (!runtime.preview) return showToast("Rider assignment is not connected yet.");
     let order;
     try {
       order = window.UniveryDomain.assignRider(data.orders, id, "demo-rider", Date.now(), window.UniveryDomain.generateCode(), Date.now() + 8 * 60 * 1000);
@@ -550,6 +773,7 @@
     render();
   }
   function verifyPickup(id) {
+    if (!runtime.preview) return showToast("Pickup verification is not connected yet.");
     const order = byId(data.orders, id);
     const input = document.getElementById("pickup-" + id);
     const historyLength = order?.history.length || 0;
@@ -563,6 +787,7 @@
     render();
   }
   function verifyDelivery(id) {
+    if (!runtime.preview) return showToast("Delivery verification is not connected yet.");
     const order = byId(data.orders, id);
     const input = document.getElementById("delivery-" + id);
     const historyLength = order?.history.length || 0;
@@ -583,6 +808,7 @@
   }
   function toggleCampus() { showToast(runtime.preview ? "UNIPORT · Choba is the only campus in this local preview." : "Campus changes are limited to validated account updates in this release."); }
   function addAddress() {
+    if (!runtime.preview) return openAddresses();
     const label = window.prompt("Give this delivery point a name", "Hostel");
     if (!label) return;
     const detail = window.prompt("Add a campus location, hostel and room", "Choba campus · Hostel C, Room 214");
@@ -593,6 +819,75 @@
     data.selectedAddress = address.id;
     showToast("Delivery point saved.");
   }
+  function openAddresses() {
+    if (runtime.preview) return addAddress();
+    data.drawer = "addresses";
+    render();
+    void refreshCustomerData(true);
+  }
+  function editAddress(id) {
+    if (!liveAddressState.addresses.some((item) => item.id === id)) return showToast("This delivery location could not be found.");
+    editingAddressId = id;
+    render();
+  }
+  function cancelAddressEdit() {
+    editingAddressId = null;
+    render();
+  }
+  function selectAddress(id) {
+    if (runtime.preview) return;
+    const address = liveAddressState.addresses.find((item) => item.id === id);
+    if (!address) return showToast("Choose a saved location from your account.");
+    data.selectedAddress = address.id;
+    persist();
+    render();
+  }
+  async function saveAddress(event) {
+    if (runtime.preview) return;
+    event?.preventDefault();
+    const form = event?.currentTarget;
+    const formData = form ? new FormData(form) : null;
+    if (!formData || !window.UNIVERY_CUSTOMER_COMMERCE?.addAddress) return showToast("Address saving is unavailable right now.");
+    const userId = runtime.user?.id;
+    const campusId = runtime.profile?.campus_id;
+    liveAddressState = { ...liveAddressState, status: "saving", error: "" };
+    render();
+    try {
+      const addressPayload = {
+        userId,
+        campusId,
+        label: formData.get("label"),
+        addressLine1: formData.get("addressLine1"),
+        addressLine2: formData.get("addressLine2"),
+        deliveryInstructions: formData.get("deliveryInstructions")
+      };
+      const address = editingAddressId
+        ? await window.UNIVERY_CUSTOMER_COMMERCE.updateAddress({ ...addressPayload, addressId: editingAddressId })
+        : await window.UNIVERY_CUSTOMER_COMMERCE.addAddress(addressPayload);
+      editingAddressId = null;
+      await refreshCustomerData(true);
+      data.selectedAddress = address.id;
+      persist();
+      render();
+      showToast("Delivery location saved to your account.");
+    } catch (error) {
+      liveAddressState = { ...liveAddressState, status: "error", error: error?.message || "Could not save this delivery location." };
+      render();
+    }
+  }
+  async function removeAddress(id) {
+    const campusId = runtime.profile?.campus_id;
+    const address = liveAddressState.addresses.find((item) => item.id === id);
+    if (!address || !window.UNIVERY_CUSTOMER_COMMERCE?.deleteAddress) return showToast("This delivery location could not be found.");
+    try {
+      await window.UNIVERY_CUSTOMER_COMMERCE.deleteAddress({ userId: runtime.user?.id, campusId, addressId: id });
+      if (data.selectedAddress === id) data.selectedAddress = null;
+      await refreshCustomerData(true);
+      showToast("Delivery location removed.");
+    } catch (error) {
+      showToast(error?.message || "Could not remove this delivery location.");
+    }
+  }
   function toggleService(key, enabled) {
     const service = data.services.find((s) => s.key === key);
     if (service) service.enabled = enabled;
@@ -600,8 +895,14 @@
     render();
   }
   function clearNotifications() { data.notifications = []; persist(); render(); }
-  function openSupport(orderId) { data.supportOrder = orderId || null; data.drawer = "support"; render(); }
+  function openSupport(orderId) {
+    if (!runtime.preview) return showToast("Support requests are not connected yet. No ticket was sent.");
+    data.supportOrder = orderId || null;
+    data.drawer = "support";
+    render();
+  }
   function submitSupport(event) {
+    if (!runtime.preview) { event.preventDefault(); return showToast("Support requests are not connected yet. No ticket was sent."); }
     event.preventDefault();
     const form = event.currentTarget;
     const fd = new FormData(form);
@@ -636,13 +937,14 @@
     if (!availableModes().includes(data.mode)) data.mode = defaultMode();
     data.campus = runtime.campusLabel || data.campus;
     render();
+    void refreshLiveCatalog();
   }
 
   window.App = {
     setMode, setPage, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
-    openOrder, toggleCampus, addAddress, toggleService, clearNotifications, openSupport, submitSupport,
-    copyReferral, toggleStore, applyForRole, signOut, setIdentity
+    openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
+    copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }
@@ -655,4 +957,5 @@
   const params = new URLSearchParams(location.search);
   if (params.get("ref")) data.pendingReferral = params.get("ref");
   render();
+  if (!runtime.preview) void refreshLiveCatalog();
 })();
