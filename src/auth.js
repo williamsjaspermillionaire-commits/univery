@@ -637,6 +637,9 @@ async function activate(user) {
         return;
       }
       const identity = await getIdentity(supabaseClient, data.user);
+      const profile = identity.profile || {};
+      const affiliation = profile.affiliation_type || "student";
+      const missingCampusIdentity = !profile.university_id || !profile.campus_id || !profile.affiliation_type || (affiliation === "student" && (!profile.matric_number || !profile.faculty || !profile.department || !profile.academic_level)) || (affiliation === "staff" && !profile.department);
       const bannedUntil = Date.parse(data.user?.banned_until || "");
       if (identity.suspendedAt || (Number.isFinite(bannedUntil) && bannedUntil > Date.now())) {
         state.identity = identity;
