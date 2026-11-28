@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.vercel/
+.npm-cache/
+.supabase/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+supabase/.temp/
+supabase/.branches/
