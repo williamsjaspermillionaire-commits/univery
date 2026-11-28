@@ -451,7 +451,8 @@ function mapAuthError(error) {
   if (/email not confirmed/i.test(message)) return "Verify your email before signing in. Use the verification link we sent.";
   if (/unsupported provider|provider.*not enabled|oauth.*not enabled/i.test(message)) return "Google sign-in is not enabled for this Supabase project yet. Email sign-in is available.";
   if (/banned|disabled|suspended/i.test(message)) return "This account is currently unavailable. Contact UNIVERY support for help.";
-  if (/profiles_matric_unique_per_university|duplicate key.*matric_number/i.test(message)) return "That matriculation number is already registered for this university. Check it or sign in to your existing account.";\n  if (/weak password|password.*weak/i.test(message)) return "Choose a stronger password that meets each requirement.";
+  if (/profiles_matric_unique_per_university|duplicate key.*matric_number/i.test(message)) return "That matriculation number is already registered for this university. Check it or sign in to your existing account.";
+  if (/weak password|password.*weak/i.test(message)) return "Choose a stronger password that meets each requirement.";
   return errorMessage(error);
 }
 
