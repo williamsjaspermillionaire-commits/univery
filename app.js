@@ -136,6 +136,7 @@
       check: '<path d="m5 12 4 4L19 6"/>',
       chevron: '<path d="m8 10 4 4 4-4"/>',
       help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.7c-1.2 1-2 1.4-2 3m0 3h.01"/>',
+      chat: '<path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9.4 9.4 0 0 1-4-.9L3 21l1.7-4.4a8.2 8.2 0 1 1 16.3-5.1Z"/><path d="M8 11h8M8 15h5"/>',
       logout: '<path d="M10 4H4v16h6M14 8l4 4-4 4m4-4H9"/>'
     };
     return '<svg class="icon" width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (p[name] || p.spark) + "</svg>";
