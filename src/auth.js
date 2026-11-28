@@ -245,7 +245,7 @@ function renderOnboarding() {
   const selectedCampus = state.campuses.find((campus) => campus.id === onboarding.campusId);
   const selectedUniversityId = onboarding.universityId || selectedCampus?.university_id || "";
   onboarding.universityId = selectedUniversityId;
-  const campusChoices = state.campuses.filter((campus) => campus.university_id === selectedUniversityId && (!onboarding.campusType || campus.campus_type === onboarding.campusType));
+  const campusChoices = state.campuses.filter((campus) => campus.university_id === selectedUniversityId && (!onboarding.campusType || (campus.campus_type || "main") === onboarding.campusType));
   const progress = '<ol class="onboarding-progress" aria-label="Account setup steps">' + [1, 2, 3].map((number) => '<li class="' + (number === step ? "is-current" : number < step ? "is-complete" : "") + '" aria-current="' + (number === step ? "step" : "false") + '"><span>' + (number < step ? "✓" : number) + '</span><small>' + ["Your campus", "What you like", "All set"][number - 1] + '</small></li>').join("") + '</ol>';
 
   let content;
@@ -745,6 +745,13 @@ function wireOnboardingForm() {
       state.onboarding.universityId = target.value;
       state.onboarding.campusId = "";
       delete state.onboardingErrors.university_id;
+      delete state.onboardingErrors.campus_id;
+      renderOnboarding();
+      host.querySelector('[name="campus_id"]')?.focus();
+    }
+    if (target.name === "campus_type") {
+      state.onboarding.campusType = target.value;
+      state.onboarding.campusId = "";
       delete state.onboardingErrors.campus_id;
       renderOnboarding();
       host.querySelector('[name="campus_id"]')?.focus();
