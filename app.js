@@ -1606,5 +1606,5 @@
   const params = new URLSearchParams(location.search);
   if (params.get("ref")) data.pendingReferral = params.get("ref");
   render();
-  if (!runtime.preview) { syncCustomerOrderRealtime(); void syncNotificationRealtime(); void refreshLiveCatalog(); void verifyReturnedPayment(); }
+  if (!runtime.preview) { syncCustomerOrderRealtime(); void syncNotificationRealtime(); void refreshNotifications(); void refreshLiveCatalog(); void verifyReturnedPayment(); }
 })();
