@@ -797,7 +797,7 @@
     const releaseBanner = runtime.preview
       ? '<div class="release-banner preview-banner"><strong>Sample marketplace</strong><span>Demo businesses and sample listings · No real orders or payments.</span><button onclick="App.exitPreview()">Return to account</button></div>'
       : '<div class="release-banner"><strong>Welcome to UNIVERY</strong><span>Campus stores and services will appear here as they join and are approved.</span></div>';
-    host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell">' + renderNav() + '<div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
+    host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell">' + renderNav() + '<div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span><a class="admin-portal-link" href="/admin/login">Admin portal ↗</a></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
     if (activeId) {
       const input = document.getElementById(activeId);
       if (input) {
