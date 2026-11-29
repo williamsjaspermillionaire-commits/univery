@@ -698,9 +698,9 @@ function enterApplication(identity) {
   state.screen = "app";
   window.UNIVERY_SUPABASE = supabaseClient;
   window.UNIVERY_CONTEXT = { ...identity, preview: false };
-  window.UNIVERY_APPLY_ROLE = async (role) => {
+  window.UNIVERY_APPLY_ROLE = async (role, details = {}) => {
     try {
-      await applyForRole(supabaseClient, role, identity);
+      await applyForRole(supabaseClient, role, identity, details);
       state.identity = await getIdentity(supabaseClient, identity.user);
       window.UNIVERY_CONTEXT = { ...state.identity, preview: false };
       if (window.App?.setIdentity) window.App.setIdentity(window.UNIVERY_CONTEXT);
