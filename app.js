@@ -1593,8 +1593,12 @@
     void window.UNIVERY_PUSH.onForeground((payload) => {
       const title = String(payload?.notification?.title || payload?.data?.title || "UNIVERY update");
       const body = String(payload?.notification?.body || payload?.data?.body || "You have a new update.");
-      data.notifications.unshift({ id: "push-" + Date.now(), title, body, at: new Date().toISOString(), icon: "bell" });
-      if (data.notifications.length > 50) data.notifications.length = 50;
+      if (runtime.preview) {
+        data.notifications.unshift({ id: "push-" + Date.now(), title, body, at: new Date().toISOString(), icon: "bell" });
+        if (data.notifications.length > 50) data.notifications.length = 50;
+      } else {
+        void refreshNotifications(true);
+      }
       showToast(title);
       if (data.page === "activity") render();
     });
