@@ -1600,6 +1600,15 @@
   async function signOut() {
     if (!window.UNIVERY_SIGN_OUT) { showToast("Sign out is unavailable right now."); return; }
     try {
+      if (riderLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(riderLocationWatchId);
+      if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
+      riderLocationWatchId = null;
+      riderLocationHeartbeatId = null;
+      const wasSharingLocation = riderLocationSharing;
+      riderLocationSharing = false;
+      if (wasSharingLocation && riderLastPosition) {
+        await writeRiderLocation(riderLastPosition, "offline").catch(() => {});
+      }
       stopCustomerOrderRealtime();
       window.UNIVERY_PARTNER_WORKSPACE?.stopRealtime?.();
       void stopNotificationRealtime();
