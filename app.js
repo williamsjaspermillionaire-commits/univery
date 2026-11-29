@@ -671,7 +671,7 @@
     const box = document.getElementById("chat-messages"); if (box) box.scrollTop = box.scrollHeight;
   }
   function renderPage() {
-    if (!runtime.preview && (data.mode === "merchant" || data.mode === "rider") && window.UNIVERY_PARTNER_WORKSPACE) return window.UNIVERY_PARTNER_WORKSPACE.render();
+    if (!runtime.preview && (data.mode === "merchant" || data.mode === "rider") && data.page !== "messages" && window.UNIVERY_PARTNER_WORKSPACE) return window.UNIVERY_PARTNER_WORKSPACE.render();
     if (!runtime.preview && data.page === "messages" && data.mode !== "admin") return renderChatPage();
     if (!runtime.preview && data.mode === "admin") return pageAdminUnavailable();
     if (!runtime.preview && data.mode !== "customer") return connectedRoleNotice();
@@ -1080,9 +1080,8 @@
   }
   function toggleStore() { showToast("Store status controls will sync once the merchant API is connected."); }
   async function applyForRole(role) {
-    if (runtime.preview || !window.UNIVERY_APPLY_ROLE) { showToast("Partner role applications need a connected account."); return; }
-    try { await window.UNIVERY_APPLY_ROLE(role); showToast("Application submitted for operations review."); }
-    catch (_) { /* The auth service already showed the returned error. */ }
+    if (runtime.preview || !window.Partner) { showToast("Partner application needs a connected account."); return; }
+    window.Partner.applicationForm(role);
   }
   async function writeRiderLocation(position, availability = "available") {
     const client = window.UNIVERY_SUPABASE;
