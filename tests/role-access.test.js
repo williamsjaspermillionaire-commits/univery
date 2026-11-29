@@ -31,6 +31,7 @@ function loadApp(roles) {
     getElementById(id) { return id === "app" ? host : null; },
     querySelector() { return null; }
   };
+  fakeWindow.document = fakeDocument;
   const localStorage = {
     getItem(key) { return values.has(key) ? values.get(key) : null; },
     setItem(key, value) { values.set(key, String(value)); }
