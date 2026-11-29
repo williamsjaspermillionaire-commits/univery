@@ -7,7 +7,7 @@ const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
 
 test("admin portal has a declared navigation registry", () => {
   assert.match(admin, /const P\s*=\s*\{/);
-  for (const page of ["overview", "orders", "live", "finance", "influencers", "analytics", "support", "staff", "fraud", "applications", "merchants", "customers", "products", "campuses", "universities", "referrals", "audit", "settings"]) {
+  for (const page of ["overview", "orders", "chats", "live", "finance", "influencers", "analytics", "support", "staff", "fraud", "applications", "merchants", "customers", "products", "campuses", "universities", "referrals", "audit", "settings"]) {
     assert.match(admin, new RegExp(page + ":\\["));
   }
 });
