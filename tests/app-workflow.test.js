@@ -20,6 +20,7 @@ test("customer order flows through merchant, rider verification, and operations 
   };
   const fakeDocument = {
     activeElement: null,
+    documentElement: { dataset: {}, style: {} },
     body: { dataset: {}, classList: { toggle() {} } },
     getElementById(id) {
       if (id === "app") return host;
