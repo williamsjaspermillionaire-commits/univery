@@ -26,7 +26,7 @@ function loadApp(roles) {
   };
   const fakeDocument = {
     activeElement: null,
-    body: { classList: { toggle() {} } },
+    body: { dataset: {}, classList: { toggle() {} } },
     getElementById(id) { return id === "app" ? host : null; },
     querySelector() { return null; }
   };
