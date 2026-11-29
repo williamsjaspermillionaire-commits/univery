@@ -111,14 +111,16 @@ export async function saveOnboardingProgress(supabase, { step, fullName, phone, 
   if (error) throw error;
 }
 
-export async function applyForRole(supabase, role, identity) {
+export async function applyForRole(supabase, role, identity, details = {}) {
   if (!["merchant", "rider", "influencer"].includes(role)) {
     throw new Error("That role cannot be requested.");
   }
   const { error } = await supabase.from("role_applications").insert({
     role,
     university_id: identity.profile.university_id,
-    campus_id: identity.profile.campus_id
+    campus_id: identity.profile.campus_id,
+    application_details: details,
+    applicant_note: role === 'merchant' ? 'Store: ' + (details.business_name || '') : role === 'rider' ? 'Vehicle: ' + (details.vehicle_type || '') : null
   });
   if (error) throw error;
 }
