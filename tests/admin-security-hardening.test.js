@@ -4,10 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const admin = await readFile(new URL("../src/admin-access.js", import.meta.url), "utf8");
 const partner = await readFile(new URL("../src/partner-workspaces.js", import.meta.url), "utf8");
-const staff = await readFile(new URL("../supabase/migrations/20261129121106_secure_staff_permission_mutations.sql", import.meta.url), "utf8");
-const merchantProfile = await readFile(new URL("../supabase/migrations/20261129121149_secure_merchant_store_profile_updates.sql", import.meta.url), "utf8");
-const inventory = await readFile(new URL("../supabase/migrations/20261129121218_secure_merchant_inventory_adjustments.sql", import.meta.url), "utf8");
-const productAvailability = await readFile(new URL("../supabase/migrations/20261129121237_secure_merchant_product_availability.sql", import.meta.url), "utf8");
+const staff = await readFile(new URL("../supabase/migrations/20261129120019_secure_staff_permission_mutations.sql", import.meta.url), "utf8");
+const merchantProfile = await readFile(new URL("../supabase/migrations/20261129120020_secure_merchant_store_profile_updates.sql", import.meta.url), "utf8");
+const inventory = await readFile(new URL("../supabase/migrations/20261129120021_secure_merchant_inventory_adjustments.sql", import.meta.url), "utf8");
+const productAvailability = await readFile(new URL("../supabase/migrations/20261129120022_secure_merchant_product_availability.sql", import.meta.url), "utf8");
 
 test("staff grants and revocations are owner-only transactional RPCs and audited", () => {
   assert.match(staff, /drop policy admin_staff_permissions_owner/i);
