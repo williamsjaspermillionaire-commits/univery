@@ -432,7 +432,7 @@
     const unpaid = order.payment_status !== "paid";
     const status = ({ awaiting_payment: "Awaiting payment", placed: "New order", merchant_accepted: "Accepted", preparing: "Preparing", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned", picked_up: "Picked up", in_transit: "On the way", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled" })[order.status] || order.status;
     const actions = unpaid && order.status === "awaiting_payment"
-      ? '<button class="btn btn-lime order-view" onclick="App.payExistingOrder(\'' + esc(order.id) + '\')">Continue payment · ' + money(Number(order.total_kobo || 0) / 100) + '</button>'
+      ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.payExistingOrder(\'' + esc(order.id) + '\')">Continue payment · ' + money(Number(order.total_kobo || 0) / 100) + '</button><button class="text-link" onclick="App.cancelPendingOrder(\'' + esc(order.id) + '\')">Cancel order</button></div>'
       : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(\'' + esc(order.id) + '\')">Track order ' + icon("arrow", 15) + '</button>';
     return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + '</article>';
   }
@@ -500,7 +500,7 @@
       : "Live rider tracking starts when a rider accepts the delivery and shares GPS.";
     return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'orders\')">← Back to orders</button><div class="order-detail-heading"><div><span class="eyebrow">ORDER ' + esc(order.id.slice(0, 8).toUpperCase()) + '</span><h1>' + (paid ? "Your order is moving." : "Complete your payment.") + '</h1><p>' + esc(merchant.name || "Campus store") + " · " + fmtTime(order.created_at) + '</p></div><span class="status-pill">' + esc(statusNames[order.status] || order.status) + '</span></div>' +
       '<div class="order-detail-layout"><section class="detail-main"><div class="detail-panel tracking-panel"><div class="live-order-map-shell"><div class="live-order-map" id="order-map-' + esc(order.id) + '" role="img" aria-label="Map showing store pickup, delivery location and rider location"></div><p class="live-order-map-summary" id="order-map-' + esc(order.id) + '-summary">Loading campus map…</p></div><div class="tracking-content"><div class="tracking-title"><div><span class="eyebrow">ORDER PROGRESS</span><h2>' + esc(statusNames[order.status] || order.status) + '</h2></div></div><div class="timeline">' + timeline + '</div></div></div>' +
-      '<div class="detail-panel"><div class="panel-title"><h2>Items</h2><span>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items</span></div>' + items.map((item) => '<div class="receipt-line"><span>' + esc(item.product_name) + ' <small>× ' + item.quantity + '</small></span><strong>' + money(Number(item.line_total_kobo || 0) / 100) + '</strong></div>').join("") + '<div class="receipt-line"><span>Delivery fee</span><strong>' + money(Number(order.delivery_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>Service fee</span><strong>' + money(Number(order.service_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line receipt-total"><span>Total</span><strong>' + money(Number(order.total_kobo || 0) / 100) + '</strong></div><small class="payment-note">' + (paid ? "Payment confirmed" : "Payment pending · fulfilment locked") + '</small>' + (!paid ? '<button class="btn btn-lime btn-full" onclick="App.payExistingOrder(\'' + esc(order.id) + '\')">Continue payment</button>' : '') + '</div></section>' +
+      '<div class="detail-panel"><div class="panel-title"><h2>Items</h2><span>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items</span></div>' + items.map((item) => '<div class="receipt-line"><span>' + esc(item.product_name) + ' <small>× ' + item.quantity + '</small></span><strong>' + money(Number(item.line_total_kobo || 0) / 100) + '</strong></div>').join("") + '<div class="receipt-line"><span>Delivery fee</span><strong>' + money(Number(order.delivery_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>Service fee</span><strong>' + money(Number(order.service_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line receipt-total"><span>Total</span><strong>' + money(Number(order.total_kobo || 0) / 100) + '</strong></div><small class="payment-note">' + (paid ? "Payment confirmed" : "Payment pending · fulfilment locked") + '</small>' + (!paid ? '<button class="btn btn-lime btn-full" onclick="App.payExistingOrder(\'' + esc(order.id) + '\')">Continue payment</button><button class="btn btn-secondary btn-full" onclick="App.cancelPendingOrder(\'' + esc(order.id) + '\')">Cancel unpaid order</button>' : '') + '</div></section>' +
       '<aside class="detail-side"><div class="detail-panel delivery-address"><div class="panel-title"><h2>Delivery to</h2>' + icon("pin", 18) + '</div><strong>' + esc(address.label || "Campus address") + '</strong><p>' + esc([address.address_line1, address.address_line2].filter(Boolean).join(" · ")) + '</p><small>' + esc(address.delivery_instructions || "") + '</small></div><div class="detail-panel"><div class="panel-title"><h2>Pickup from</h2>' + icon("store", 18) + '</div><strong>' + esc(merchant.name || "Campus store") + '</strong><p>' + esc(merchant.public_address || "Store pickup location not added yet") + '</p></div><div class="detail-panel help-panel"><span class="help-mark">' + icon("help", 20) + '</span><h3>Need a hand?</h3><p>Tell us what happened and we’ll look into it.</p><button class="text-link" onclick="App.openSupport(\'' + esc(order.id) + '\')">Get help with this order ' + icon("arrow", 15) + '</button></div></aside></div></main>';
   }
   function pageOrderDetail() {
@@ -1040,6 +1040,19 @@
       showToast(error?.message || "Could not start checkout. Please try again.");
     }
   }
+  async function cancelPendingOrder(orderId) {
+    if (!window.confirm("Cancel this unpaid order? Its reserved stock will be released.")) return;
+    try {
+      const { error } = await window.UNIVERY_SUPABASE.rpc("cancel_pending_order", { p_order_id: orderId });
+      if (error) throw error;
+      data.page = "orders";
+      await refreshCustomerData(true);
+      render();
+      showToast("Unpaid order cancelled. Reserved stock has been released.");
+    } catch (error) {
+      showToast(error?.message || "Could not cancel this order.");
+    }
+  }
   async function payExistingOrder(orderId) {
     try {
       const { data: sessionData, error: sessionError } = await window.UNIVERY_SUPABASE.auth.getSession();
@@ -1402,7 +1415,7 @@
 
   window.App = {
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
-    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
+    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
     copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
   };
