@@ -73,12 +73,11 @@ export function createMapService({ client, apiKey = "" } = {}) {
       active = false;
       map.remove();
     };
-    L.tileLayer("https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey={apiKey}", {
-      apiKey: key,
-      maxZoom: 20,
-      attribution: 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noreferrer\">OpenStreetMap contributors</a>"
     }).addTo(map);
-    const summary = document.getElementById(containerId + "-summary");
+    map.setView([4.895, 6.911], 15);    const summary = document.getElementById(containerId + "-summary");
     try {
       const campus = await geocode(String(campusLabel) + ", Port Harcourt, Rivers State, Nigeria");
       if (!active) return cleanup;
@@ -153,11 +152,11 @@ export function createMapService({ client, apiKey = "" } = {}) {
       map.remove();
     };
 
-    L.tileLayer("https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey={apiKey}", {
-      apiKey: key,
-      maxZoom: 20,
-      attribution: 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> | © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noreferrer\">OpenStreetMap contributors</a>"
     }).addTo(map);
+    map.setView([4.895, 6.911], 15);
 
     try {
       const campusLabel = String(window.UNIVERY_CONTEXT?.campusLabel || "University of Port Harcourt, Choba");
