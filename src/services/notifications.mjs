@@ -38,9 +38,10 @@ export function createNotificationService(supabase) {
     if (error) throw error;
     return (data || []).length;
   }
-  function subscribe(callback) {
-    return supabase.channel("univery-notifications-" + Math.random().toString(36).slice(2))
-      .on("postgres_changes", { event: "*", schema: "public", table: "user_notifications" }, callback)
+  async function subscribe(callback) {
+    const user = await requireUser();
+    return supabase.channel("univery-notifications-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_notifications", filter: "user_id=eq." + user.id }, callback)
       .subscribe();
   }
   return Object.freeze({ list, markRead, markAllRead, subscribe });
