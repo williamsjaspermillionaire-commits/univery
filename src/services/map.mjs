@@ -57,6 +57,71 @@ export function createMapService({ client, apiKey = "" } = {}) {
     return result;
   }
 
+  async function mountCampusMap(containerId, businesses = [], campusLabel = "University of Port Harcourt, Choba") {
+    const node = document.getElementById(containerId);
+    if (!node) return () => {};
+    if (!window.L) { node.textContent = "The map library could not be loaded."; return () => {}; }
+    if (!key) { node.textContent = "Map service is not configured yet."; return () => {}; }
+    const L = window.L;
+    const map = L.map(node, { scrollWheelZoom: false, tap: true });
+    let active = true;
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      active = false;
+      map.remove();
+    };
+    L.tileLayer("https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey={apiKey}", {
+      apiKey: key,
+      maxZoom: 20,
+      attribution: 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
+    }).addTo(map);
+    const summary = document.getElementById(containerId + "-summary");
+    try {
+      const campus = await geocode(String(campusLabel) + ", Port Harcourt, Rivers State, Nigeria");
+      if (!active) return cleanup;
+      if (!campus) throw new Error("Campus location could not be found.");
+      map.setView([campus.lat, campus.lon], 15);
+      const campusMarker = L.circleMarker([campus.lat, campus.lon], {
+        radius: 8, color: "#FFFFFF", weight: 2, fillColor: "#171816", fillOpacity: 1
+      }).addTo(map);
+      const campusTip = document.createElement("span");
+      campusTip.textContent = "Campus centre";
+      campusMarker.bindTooltip(campusTip);
+      const mapped = await Promise.all((businesses || []).map(async (business) => {
+        const address = String(business.publicAddress || "").trim();
+        if (!address) return null;
+        try {
+          const point = await geocode(address + ", " + campusLabel + ", Port Harcourt, Nigeria", campus);
+          if (!point || point.confidence < 0.25) return null;
+          return { business, point };
+        } catch (_) { return null; }
+      }));
+      if (!active) return cleanup;
+      const bounds = L.latLngBounds([campusMarker.getLatLng()]);
+      let count = 0;
+      mapped.filter(Boolean).forEach(({ business, point }) => {
+        const marker = L.circleMarker([point.lat, point.lon], {
+          radius: 9, color: "#171816", weight: 2, fillColor: "#C8FF45", fillOpacity: 1
+        }).addTo(map);
+        const label = document.createElement("span");
+        label.textContent = String(business.name || "Campus store");
+        marker.bindTooltip(label);
+        bounds.extend(marker.getLatLng());
+        count += 1;
+      });
+      if (summary) summary.textContent = count
+        ? count + " store " + (count === 1 ? "location" : "locations") + " mapped · tap a pin to identify the store"
+        : "Campus centre shown. Store pins will appear when approved stores add a precise pickup address.";
+      map.fitBounds(bounds.pad(0.22), { maxZoom: 16 });
+      window.requestAnimationFrame(() => { if (active) map.invalidateSize(); });
+    } catch (error) {
+      if (summary) summary.textContent = error.message || "Campus map is temporarily unavailable.";
+    }
+    return cleanup;
+  }
+
   async function mountOrderMap(containerId, order) {
     const node = document.getElementById(containerId);
     if (!node) return () => {};
@@ -190,5 +255,5 @@ export function createMapService({ client, apiKey = "" } = {}) {
     return cleanup;
   }
 
-  return Object.freeze({ mountOrderMap });
+  return Object.freeze({ mountOrderMap, mountCampusMap });
 }
