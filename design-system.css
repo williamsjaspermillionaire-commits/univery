@@ -61,3 +61,23 @@ button:active{transform:scale(.98)}
  .main-column,.page-content{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
 }
 @media(min-width:761px){.bottom-nav{display:none!important}}
+
+/* Admin portal — unified UNIVERY brand and glass operations UI */
+.admin-sidebar,.admin-menu-drawer{background:var(--u-glass)!important;color:var(--u-text)!important;border-color:var(--u-line)!important;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}
+.admin-main,.admin-wrap{background:var(--u-bg)!important;color:var(--u-text)!important}
+.admin-card,.metric,.section{background:var(--u-surface)!important;color:var(--u-text)!important;border:1px solid var(--u-line)!important;box-shadow:var(--u-shadow-sm)}
+.admin-card h1,.dash-head h1,.section h2,.metric strong{color:var(--u-text)!important}
+.sub,.muted,.metric small,.eyebrow{color:var(--u-text-2)!important}
+.brand .mark,.mark{background:var(--u-lime)!important;color:var(--u-ink)!important}
+.admin-sidebar .side-nav a,.admin-menu-drawer nav a{color:var(--u-text-2)!important}
+.admin-sidebar .side-nav a.active,.admin-menu-drawer nav a.active{background:var(--u-surface-2)!important;color:var(--u-text)!important;box-shadow:inset 3px 0 var(--u-lime)}
+.admin-menu-toggle,.top .ghost,.ghost,.btn{background:var(--u-glass)!important;color:var(--u-text)!important;border:1px solid var(--u-line)!important;backdrop-filter:blur(18px)}
+.primary{background:var(--u-lime)!important;color:var(--u-ink)!important;font-weight:800}
+.field input,.field select,.field textarea,.control{background:var(--u-surface)!important;color:var(--u-text)!important;border-color:var(--u-line-strong)!important}
+.note{background:var(--u-surface-2)!important;color:var(--u-text-2)!important}
+.admin-menu-overlay{background:rgba(12,12,12,.38)!important;backdrop-filter:blur(5px)}
+.admin-menu-drawer{box-shadow:var(--u-shadow-float)!important}
+.admin-menu-drawer .drawer-head{border-bottom:1px solid var(--u-line)!important}
+.admin-menu-drawer .drawer-close{background:var(--u-surface-2)!important;color:var(--u-text)!important}
+.table-wrap{border-color:var(--u-line)!important}th{color:var(--u-text-2)!important}td{color:var(--u-text)!important}
+@media(max-width:760px){.admin-menu-toggle{position:fixed!important;top:12px!important;left:12px!important;z-index:45!important;border-radius:999px!important;padding:10px 14px!important}.admin-main{padding-top:70px!important}.admin-menu-drawer{width:min(88vw,340px)!important}.mobile-nav{display:none!important}}
