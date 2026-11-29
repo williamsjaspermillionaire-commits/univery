@@ -857,7 +857,7 @@
       let conversationId = existing?.id;
       if (!conversationId) {
         const created = await client.from("chat_conversations").insert({
-          order_id: null, business_id: businessId, created_by: userId, campus_id: business.campusId
+          order_id: null, business_id: businessId, created_by: userId, campus_id: business.campusId, conversation_type: "merchant"
         }).select("id").single();
         if (created.error && created.error.code === "23505") {
           const retry = await client.from("chat_conversations").select("id").eq("created_by", userId).eq("business_id", businessId).is("order_id", null).single();
