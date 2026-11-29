@@ -621,7 +621,7 @@
     const profileCard = '<section class="profile-card"><div class="profile-avatar">' + esc(name.charAt(0).toUpperCase()) + '</div><div><h2>' + esc(name) + '</h2><p>' + esc(approvedModes || "Customer") + (runtime.user?.email ? " · " + esc(runtime.user.email) : "") + '</p></div>' + (runtime.preview ? '<span class="session-chip preview-chip">PREVIEW</span>' : "") + '</section>';
     const addressLabel = address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a delivery point";
     const settings = '<section class="settings-list"><div class="settings-section"><h3>Campus & delivery</h3><button onclick="App.toggleCampus()">' + icon("pin", 18) + '<span><strong>University and campus</strong><small>' + esc(data.campus) + '</small></span>' + icon("chevron", 16) + '</button><button onclick="App.addAddress()">' + icon("store", 18) + '<span><strong>Saved addresses</strong><small>' + esc(addressLabel) + '</small></span>' + icon("plus", 17) + '</button></div>' +
-      '<div class="settings-section"><h3>Preferences</h3>' + appearanceSetting() + '<button onclick="App.togglePushNotifications()">' + icon("bell", 18) + '<span><strong>Notifications</strong><small>' + (pushStatus.loading ? "Checking…" : pushStatus.enabled ? "Enabled on " + pushStatus.count + (pushStatus.count === 1 ? " device" : " devices") : "Off · enable order alerts") + '</small></span>' + (pushStatus.enabled ? '<span class="toggle-on"></span>' : icon("chevron", 16)) + '</button><button onclick="App.showToast(\'Security controls beyond sign-in are not connected yet.\')">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
+      '<div class="settings-section"><h3>Preferences</h3>' + appearanceSetting() + '<button onclick="App.togglePushNotifications()">' + icon("bell", 18) + '<span><strong>Notifications</strong><small>' + (pushStatus.loading ? "Checking…" : pushStatus.enabled ? "Enabled on " + pushStatus.count + (pushStatus.count === 1 ? " device" : " devices") : "Off · enable order alerts") + '</small></span>' + (pushStatus.enabled ? '<span class="toggle-on"></span>' : icon("chevron", 16)) + '</button><button onclick="App.openSecuritySettings()">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
       '<div class="settings-section"><h3>More</h3><button onclick="App.openSupport()">' + icon("help", 18) + '<span><strong>Help & support</strong><small>We’re here when you need us</small></span>' + icon("chevron", 16) + '</button><button onclick="App.showToast(\'This release connects account identity and campus roles.\')">' + icon("logout", 18) + '<span><strong>About this release</strong><small>' + (runtime.preview ? "UNIVERY · Local preview" : "Phase A · Authentication connected") + '</small></span>' + icon("chevron", 16) + '</button></div></section>';
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ACCOUNT</span><h1>Profile</h1><p>Personal details and preferences.</p></div></div><div class="profile-layout">' + profileCard + settings + applicationPanel + '</div></main>';
   }  function riderOrders() {
@@ -922,6 +922,7 @@
     if (data.drawer === "cart") return renderCartDrawer();
     if (data.drawer === "addresses") return renderAddressDrawer();
     if (data.drawer === "support") return renderSupportDrawer();
+    if (data.drawer === "security") return renderSecurityDrawer();
     return "";
   }
   function renderCartDrawer() {
@@ -977,6 +978,10 @@
         : rows || '<div class="empty-state compact-empty"><h3>No saved locations</h3><p>Add a hostel, residence or other delivery point on this campus.</p></div>';
     const editingAddress = addresses.find((address) => address.id === editingAddressId) || null;
     return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer address-drawer" role="dialog" aria-modal="true" aria-label="Saved campus delivery locations"><div class="drawer-head"><div><span class="eyebrow">YOUR CAMPUS</span><h2>Delivery locations</h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close locations">' + icon("close", 20) + '</button></div><p class="support-intro">These private locations are saved to your account for this campus.</p><div class="saved-address-list">' + list + '</div><form class="support-form address-form" onsubmit="App.saveAddress(event)"><h3>' + (editingAddress ? 'Edit location' : 'Add a location') + '</h3><label>Location name<input name="label" required minlength="2" maxlength="80" placeholder="Hostel, residence or gate" value="' + esc(editingAddress?.label || '') + '"></label><label>Campus address<input name="addressLine1" required minlength="2" maxlength="300" placeholder="Building, hostel and room" value="' + esc(editingAddress?.addressLine1 || '') + '"></label><label>More details <span>(optional)</span><input name="addressLine2" maxlength="300" placeholder="Landmark or nearby gate" value="' + esc(editingAddress?.addressLine2 || '') + '"></label><label>Delivery instructions <span>(optional)</span><textarea name="deliveryInstructions" rows="3" maxlength="1000" placeholder="Helpful directions for finding you">' + esc(editingAddress?.deliveryInstructions || '') + '</textarea></label><button class="btn btn-lime btn-full" type="submit"' + (liveAddressState.status === "saving" ? ' disabled' : '') + '>' + (editingAddress ? 'Save changes' : 'Save delivery location') + '</button>' + (editingAddress ? '<button class="btn btn-secondary btn-full" type="button" onclick="App.cancelAddressEdit()">Cancel</button>' : '') + '</form></aside>';
+  }
+  function renderSecurityDrawer() {
+    const email = runtime.user?.email || "";
+    return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer support-drawer security-drawer" role="dialog" aria-modal="true" aria-label="Account security"><div class="drawer-head"><div><span class="eyebrow">ACCOUNT PROTECTION</span><h2>Security & privacy</h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close security settings">' + icon("close", 20) + '</button></div><p class="support-intro">Manage your sign-in details. Email changes require confirmation before they take effect.</p><form class="support-form" onsubmit="App.changeAccountPassword(event)"><h3>Change password</h3><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="At least 8 characters"></label><label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="Enter it again"></label><button class="btn btn-lime btn-full" type="submit">Update password</button></form><form class="support-form" onsubmit="App.changeAccountEmail(event)"><h3>Change email address</h3><label>Current email<input value="' + esc(email) + '" disabled></label><label>New email<input name="email" type="email" autocomplete="email" required placeholder="new-address@example.com"></label><button class="btn btn-secondary btn-full" type="submit">Send email change confirmation</button></form><div class="security-session-actions"><h3>Other sessions</h3><p class="support-intro">Sign out other devices while keeping this device signed in.</p><button class="btn btn-secondary btn-full" type="button" onclick="App.signOutOtherSessions()">Sign out other sessions</button></div></aside>';
   }
   function renderSupportDrawer() {
     const o = data.supportOrder ? byId(data.orders, data.supportOrder) : null;
@@ -1104,6 +1109,48 @@
     if (!runtime.preview) void refreshCustomerData(true);
   }
   function closeDrawer() { data.drawer = ""; render(); }
+  function openSecuritySettings() { data.drawer = "security"; render(); }
+  async function changeAccountPassword(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const password = String(values.get("password") || "");
+    const confirmation = String(values.get("confirmPassword") || "");
+    if (password.length < 8 || password.length > 72) return showToast("Use a password between 8 and 72 characters.");
+    if (password !== confirmation) return showToast("The password confirmation does not match.");
+    try {
+      const client = window.UNIVERY_SUPABASE;
+      if (!client) throw new Error("Account security is unavailable right now.");
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      form.reset();
+      showToast("Password updated successfully.");
+    } catch (error) { showToast(error?.message || "Could not update your password."); }
+  }
+  async function changeAccountEmail(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const email = String(new FormData(form).get("email") || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Enter a valid email address.");
+    if (email === String(runtime.user?.email || "").toLowerCase()) return showToast("That is already your account email.");
+    try {
+      const client = window.UNIVERY_SUPABASE;
+      if (!client) throw new Error("Account security is unavailable right now.");
+      const { error } = await client.auth.updateUser({ email });
+      if (error) throw error;
+      form.reset();
+      showToast("Check your inbox to confirm the new email address.");
+    } catch (error) { showToast(error?.message || "Could not update your email."); }
+  }
+  async function signOutOtherSessions() {
+    try {
+      const client = window.UNIVERY_SUPABASE;
+      if (!client) throw new Error("Account security is unavailable right now.");
+      const { error } = await client.auth.signOut({ scope: "others" });
+      if (error) throw error;
+      showToast("Other sessions have been signed out.");
+    } catch (error) { showToast(error?.message || "Could not sign out other sessions."); }
+  }
   async function checkoutCart(cartId) {
     if (runtime.preview) return checkout();
     if (!(runtime.roles || []).includes("customer")) return showToast("Customer access is required to place an order.");
@@ -1578,7 +1625,7 @@
   window.App = {
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
-    openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
+    openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
