@@ -191,3 +191,4 @@ html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u
 .admin-main .table-wrap td .btn.danger{background:#8b3434!important;color:#fff!important;border-color:#8b3434!important}
 .admin-main .table-wrap td .btn.primary{background:var(--brand)!important;color:#151515!important}
 @media(prefers-color-scheme:dark){html[data-theme=system]{color-scheme:dark;--bg:#171816;--panel:rgba(34,36,32,.92);--line:rgba(255,255,255,.10);--ink:#F5F5EF;--muted:#C3C5BC;--brand:#C8FF45;--glass:rgba(29,31,28,.82);--shadow:0 16px 48px rgba(0,0,0,.35)}}
+.partner-product-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}.partner-product-actions .partner-btn{min-width:62px!important}@media(max-width:600px){.partner-product-actions{grid-column:1/-1;justify-content:flex-start}}
