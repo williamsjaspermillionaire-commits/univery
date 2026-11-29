@@ -114,17 +114,21 @@ async function readRawBody(req, maxBytes = 1024 * 1024) {
   return await new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    let oversized = false;
     req.on("data", (chunk) => {
+      if (oversized) return;
       const part = Buffer.from(chunk);
       size += part.length;
       if (size > maxBytes) {
-        reject(new Error("Webhook payload is too large."));
-        req.destroy();
+        oversized = true;
+        chunks.length = 0;
         return;
       }
       chunks.push(part);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("end", () => oversized
+      ? reject(new Error("Webhook payload is too large."))
+      : resolve(Buffer.concat(chunks)));
     req.on("error", reject);
   });
 }
