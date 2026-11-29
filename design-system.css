@@ -136,3 +136,6 @@ html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u
 .loading-skeleton,.partner-skeleton span{background:linear-gradient(100deg,var(--u-surface-2) 20%,color-mix(in srgb,var(--u-surface) 80%,var(--u-lime) 8%) 48%,var(--u-surface-2) 72%)!important;background-size:220% 100%!important;animation:univery-shimmer 1.25s ease-in-out infinite!important;border-radius:14px}
 @keyframes univery-shimmer{to{background-position:-220% 0}}
 @media(prefers-reduced-motion:reduce){.loading-mark,.loading-skeleton,.partner-skeleton span{animation:none!important}}
+
+.admin-theme-control{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--u-line);border-radius:999px;background:var(--u-glass);color:var(--u-text);backdrop-filter:blur(18px);font-weight:700}
+.admin-theme-control select{width:auto;min-width:88px;border:0!important;background:transparent!important;color:var(--u-text)!important;padding:2px 5px!important;font-weight:700}
