@@ -156,6 +156,7 @@ function renderMainAuth() {
     + '<button class="btn btn-lime auth-submit" type="submit" ' + (state.busy || authUnavailable ? "disabled" : "") + '>' + submitLabel + '<span aria-hidden="true">→</span></button></form>'
     + (!recovery && !passwordReset ? '<div class="auth-divider"><span>or</span></div>' + googleButton() : "")
     + secondary
+    + (login ? '<a class="auth-admin-entry" href="/admin/login">Admin portal <span aria-hidden="true">↗</span></a>' : "")
     + '<small class="auth-footnote">' + (register ? 'Your account is protected and your data stays private.' : 'Sign-in sessions stay on this device according to your session preference.') + '</small>'
     + policiesDialogMarkup(), state.screen);
   wireAuthForm();
