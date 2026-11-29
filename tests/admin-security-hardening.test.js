@@ -54,6 +54,6 @@ test("merchant product creation relies on the inventory initialization trigger",
 
 test("admin navigation exposes settings and overview customer count is role-based", () => {
   assert.match(admin, /settings:\["Settings","settings"\]/);
-  assert.match(admin, /from\("user_roles"\)\.select\("\*",{count:"exact",head:true}\)/);
+  assert.match(admin, /\["user_roles","Customers",\["role","customer"\]\]/);
   assert.match(admin, /q=q\.eq\(x\[2\]\[0\],x\[2\]\[1\]\)/);
 });
