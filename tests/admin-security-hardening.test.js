@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const admin = await readFile(new URL("../src/admin-access.js", import.meta.url), "utf8");
+const partner = await readFile(new URL("../src/partner-workspaces.js", import.meta.url), "utf8");
+const staff = await readFile(new URL("../supabase/migrations/20261129121106_secure_staff_permission_mutations.sql", import.meta.url), "utf8");
+const merchantProfile = await readFile(new URL("../supabase/migrations/20261129121149_secure_merchant_store_profile_updates.sql", import.meta.url), "utf8");
+const inventory = await readFile(new URL("../supabase/migrations/20261129121218_secure_merchant_inventory_adjustments.sql", import.meta.url), "utf8");
+const productAvailability = await readFile(new URL("../supabase/migrations/20261129121237_secure_merchant_product_availability.sql", import.meta.url), "utf8");
+
+test("staff grants and revocations are owner-only transactional RPCs and audited", () => {
+  assert.match(staff, /drop policy admin_staff_permissions_owner/i);
+  assert.match(staff, /create or replace function public\.admin_set_staff_permission/i);
+  assert.match(staff, /private\.is_univery_owner\(\)/i);
+  assert.match(staff, /insert into public\.audit_logs/i);
+  assert.match(staff, /create or replace function public\.admin_revoke_staff/i);
+  assert.match(admin, /rpc\("admin_set_staff_permission"/);
+  assert.match(admin, /rpc\("admin_revoke_staff"/);
+  assert.doesNotMatch(admin, /from\("user_roles"\)\.upsert\(/);
+  assert.doesNotMatch(admin, /from\("admin_staff_permissions"\)\.delete\(/);
+});
+
+test("merchant profile changes use a validated owner RPC instead of direct updates", () => {
+  assert.match(merchantProfile, /drop policy merchant_businesses_owner_update/i);
+  assert.match(merchantProfile, /merchant_update_store_profile/i);
+  assert.match(merchantProfile, /private\.has_approved_role\('merchant'/i);
+  assert.match(merchantProfile, /p_delivery_fee_kobo<0/i);
+  assert.match(merchantProfile, /insert into public\.audit_logs/i);
+  assert.match(partner, /rpc\("merchant_update_store_profile"/);
+  assert.doesNotMatch(partner, /from\("merchant_businesses"\)\.update\(/);
+});
+
+test("merchant stock and availability writes preserve inventory reservations", () => {
+  assert.match(inventory, /drop policy product_inventory_owner_update/i);
+  assert.match(inventory, /p_on_hand<v_reserved/i);
+  assert.match(inventory, /update public\.product_inventory set on_hand=p_on_hand/i);
+  assert.match(inventory, /reserved stock/i);
+  assert.match(productAvailability, /drop policy products_owner_update/i);
+  assert.match(productAvailability, /v_on_hand<=v_reserved/i);
+  assert.match(partner, /rpc\("merchant_set_product_stock"/);
+  assert.match(partner, /rpc\("merchant_set_product_availability"/);
+  assert.doesNotMatch(partner, /from\("product_inventory"\)\.update\(/);
+  assert.doesNotMatch(partner, /from\("products"\)\.update\(/);
+});
+
+test("merchant product creation relies on the inventory initialization trigger", () => {
+  assert.match(partner, /from\("products"\)\.insert\(/);
+  assert.doesNotMatch(partner, /from\("product_inventory"\)\.insert\(/);
+  assert.match(partner, /if\(raw===null\)return/);
+  assert.match(partner, /value="grocery"/);
+  assert.match(partner, /business_type==="grocery"/);
+});
+
+test("admin navigation exposes settings and overview customer count is role-based", () => {
+  assert.match(admin, /settings:\["Settings","settings"\]/);
+  assert.match(admin, /from\("user_roles"\)\.select\("\*",{count:"exact",head:true}\)/);
+  assert.match(admin, /q=q\.eq\(x\[2\]\[0\],x\[2\]\[1\]\)/);
+});
