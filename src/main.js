@@ -4,7 +4,7 @@ import { createCatalogService } from "./services/catalog.mjs";
 import { createCustomerCommerceService } from "./services/customer-commerce.mjs";
 import { createReferralService } from "./services/referrals.mjs";
 import { startAdminPortal } from "./admin-access.js";
-import "./partner-workspaces.js";\nimport "./partner-workspaces.js";
+import "./partner-workspaces.js";
 
 if (window.location.pathname.startsWith("/admin")) {
   startAdminPortal();
