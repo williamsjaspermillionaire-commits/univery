@@ -4,6 +4,7 @@ const APP_URL = (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "htt
 const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY || "";
+const PAYSTACK_WEBHOOK_SECRET = process.env.PAYSTACK_WEBHOOK_SECRET || "";
 
 function sendJson(res, status, payload) {
   res.status(status).setHeader("Content-Type", "application/json; charset=utf-8");
@@ -11,7 +12,7 @@ function sendJson(res, status, payload) {
 }
 
 function requireServerConfig() {
-  if (!SUPABASE_URL || !SERVICE_KEY || !PAYSTACK_SECRET) {
+  if (!SUPABASE_URL || !SERVICE_KEY || !PAYSTACK_SECRET || !PAYSTACK_SECRET.startsWith("sk_test_")) {
     const error = new Error("Payment service is not configured.");
     error.statusCode = 503;
     throw error;
@@ -100,12 +101,29 @@ function validateSuccessfulCharge(charge, transaction) {
   );
 }
 
-async function readRawBody(req) {
-  if (Buffer.isBuffer(req.body)) return req.body;
-  if (typeof req.body === "string") return Buffer.from(req.body);
+async function readRawBody(req, maxBytes = 1024 * 1024) {
+  if (Buffer.isBuffer(req.body)) {
+    if (req.body.length > maxBytes) throw new Error("Webhook payload is too large.");
+    return req.body;
+  }
+  if (typeof req.body === "string") {
+    const raw = Buffer.from(req.body);
+    if (raw.length > maxBytes) throw new Error("Webhook payload is too large.");
+    return raw;
+  }
   return await new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+    let size = 0;
+    req.on("data", (chunk) => {
+      const part = Buffer.from(chunk);
+      size += part.length;
+      if (size > maxBytes) {
+        reject(new Error("Webhook payload is too large."));
+        req.destroy();
+        return;
+      }
+      chunks.push(part);
+    });
     req.on("end", () => resolve(Buffer.concat(chunks)));
     req.on("error", reject);
   });
@@ -121,12 +139,32 @@ async function readJsonBody(req) {
   }
 }
 
-function verifyWebhookSignature(rawBody, signature) {
-  if (!signature || !PAYSTACK_SECRET) return false;
-  const expected = crypto.createHmac("sha512", PAYSTACK_SECRET).update(rawBody).digest("hex");
-  const supplied = String(signature).trim().toLowerCase();
+function safeHexMatch(expectedHex, suppliedHex) {
+  const supplied = String(suppliedHex || "").trim().toLowerCase();
   if (!/^[a-f0-9]{128}$/.test(supplied)) return false;
-  return crypto.timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(supplied, "hex"));
+  const expected = Buffer.from(expectedHex, "hex");
+  const received = Buffer.from(supplied, "hex");
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+}
+
+function verifyWebhookSignature(rawBody, headers = {}) {
+  const paystackSignature = String(headers["paystack-signature"] || "");
+  if (paystackSignature && PAYSTACK_WEBHOOK_SECRET) {
+    const fields = paystackSignature.split(",").map((part) => part.trim());
+    const timestampField = fields.find((part) => part.startsWith("t="));
+    const timestamp = timestampField ? Number(timestampField.slice(2)) : NaN;
+    if (!Number.isFinite(timestamp) || Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
+    const signatures = fields.filter((part) => part.startsWith("v1="))
+      .map((part) => part.slice(3).split(":").pop());
+    const expected = crypto.createHmac("sha512", PAYSTACK_WEBHOOK_SECRET)
+      .update(String(timestamp) + ".").update(rawBody).digest("hex");
+    if (signatures.some((signature) => safeHexMatch(expected, signature))) return true;
+  }
+
+  const legacySignature = String(headers["x-paystack-signature"] || "");
+  if (!legacySignature || !PAYSTACK_SECRET) return false;
+  const legacyExpected = crypto.createHmac("sha512", PAYSTACK_SECRET).update(rawBody).digest("hex");
+  return safeHexMatch(legacyExpected, legacySignature);
 }
 
 module.exports = {
