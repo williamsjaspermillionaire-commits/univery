@@ -272,7 +272,7 @@
     return '<main class="page-content"><section class="notice-card catalog-state" role="alert"><span class="eyebrow">CAMPUS CATALOG</span><h1>We could not load stores.</h1><p>' + esc(liveCatalog.error || "Try again in a moment.") + '</p><button class="btn btn-secondary" onclick="App.refreshCatalog()">Try again</button></section></main>';
   }
   function catalogEmpty() {
-    return '<main class="page-content"><section class="empty-state catalog-state"><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>Good things are coming to your campus.</h1><p>We’re onboarding local stores right now. You can explore a sample marketplace while we get your campus ready.</p><button class="btn btn-lime" onclick="App.startPreview()">Explore sample marketplace</button></section></main>';
+    return '<main class="page-content"><section class="empty-state catalog-state"><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>Good things are coming to your campus.</h1><p>We’re onboarding local stores right now. Approved stores and services will appear here as they join. You can apply to become a campus merchant.</p><button class="btn btn-lime" onclick="App.setPage(\'profile\')">Become a merchant</button></section></main>';
   }
   function liveBusinessCard(business) {
     const count = liveCatalog.products.filter((product) => product.businessId === business.id).length;
@@ -790,7 +790,7 @@
     const host = document.getElementById("app");
     const releaseBanner = runtime.preview
       ? '<div class="release-banner preview-banner"><strong>Sample marketplace</strong><span>Demo businesses and sample listings · No real orders or payments.</span><button onclick="App.exitPreview()">Return to account</button></div>'
-      : '<div class="release-banner"><strong>UNIVERY early access</strong><span>We’re welcoming campus businesses. Explore sample listings while your campus marketplace grows.</span><button onclick="App.startPreview()">View sample marketplace</button></div>';
+      : '<div class="release-banner"><strong>Welcome to UNIVERY</strong><span>Campus stores and services will appear here as they join and are approved.</span></div>';
     host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell">' + renderNav() + '<div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
     if (activeId) {
       const input = document.getElementById(activeId);
