@@ -29,6 +29,7 @@ test("customer order flows through merchant, rider verification, and operations 
     },
     querySelector() { return null; }
   };
+  fakeWindow.document = fakeDocument;
   const localStorage = {
     getItem(key) { return values.has(key) ? values.get(key) : null; },
     setItem(key, value) { values.set(key, String(value)); }
