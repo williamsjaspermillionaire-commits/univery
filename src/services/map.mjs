@@ -175,47 +175,53 @@ export function createMapService({ client, apiKey = "" } = {}) {
         geocode(dropoffText, campus)
       ]);
       if (!active) return cleanup;
-      const pickup = pickupResult || campus;
-      const dropoff = dropoffResult || campus;
+      const pickupTrusted = Boolean(pickupResult && pickupResult.confidence >= 0.35);
+      const dropoffTrusted = Boolean(dropoffResult && dropoffResult.confidence >= 0.35);
+      const pickup = pickupTrusted ? pickupResult : campus;
+      const dropoff = dropoffTrusted ? dropoffResult : campus;
 
       const pickupMarker = L.circleMarker([pickup.lat, pickup.lon], {
         radius: 9, color: "#171816", weight: 2, fillColor: "#C8FF45", fillOpacity: 1
-      }).addTo(map).bindTooltip("Store pickup");
+      }).addTo(map).bindTooltip(pickupTrusted ? "Store pickup" : "Approximate campus pickup area");
       const dropoffMarker = L.circleMarker([dropoff.lat, dropoff.lon], {
         radius: 9, color: "#FFFFFF", weight: 2, fillColor: "#171816", fillOpacity: 1
-      }).addTo(map).bindTooltip("Delivery location");
+      }).addTo(map).bindTooltip(dropoffTrusted ? "Delivery location" : "Approximate campus delivery area");
 
       let bounds = L.latLngBounds([pickupMarker.getLatLng(), dropoffMarker.getLatLng()]);
       const summary = document.getElementById(containerId + "-summary");
-      if (!pickupResult || !dropoffResult || pickup.confidence < 0.35 || dropoff.confidence < 0.35) {
-        if (summary) summary.textContent = "Approximate campus locations · confirm exact hostel and store landmarks with your rider.";
+      const canRoute = pickupTrusted && dropoffTrusted;
+      if (!canRoute) {
+        if (summary) summary.textContent = "Exact pickup or hostel location could not be confirmed. Campus-area markers only; confirm the landmark with your rider.";
       } else if (summary) {
         summary.textContent = "Finding the best campus road route…";
       }
 
-      try {
-        const route = await routeBetween(pickup, dropoff);
-        if (!active) return cleanup;
-        if (route?.features?.length) {
-          routeLayer = L.geoJSON(route, {
-            style: { color: "#8DBD19", weight: 5, opacity: 0.9 }
-          }).addTo(map);
-          bounds = bounds.extend(routeLayer.getBounds());
-          const properties = route.features[0].properties || {};
-          if (summary && pickup.confidence >= 0.35 && dropoff.confidence >= 0.35) {
-            const km = Number(properties.distance || 0) / 1000;
-            const minutes = Math.ceil(Number(properties.time || 0) / 60);
-            summary.textContent = km > 0 ? km.toFixed(1) + " km · about " + minutes + " min by road" : "Route calculated";
+      if (canRoute) {
+        try {
+          const route = await routeBetween(pickup, dropoff);
+          if (!active) return cleanup;
+          if (route?.features?.length) {
+            routeLayer = L.geoJSON(route, {
+              style: { color: "#8DBD19", weight: 5, opacity: 0.9 }
+            }).addTo(map);
+            bounds = bounds.extend(routeLayer.getBounds());
+            const properties = route.features[0].properties || {};
+            if (summary) {
+              const km = Number(properties.distance || 0) / 1000;
+              const minutes = Math.ceil(Number(properties.time || 0) / 60);
+              summary.textContent = km > 0 ? km.toFixed(1) + " km · about " + minutes + " min by road" : "Route calculated";
+            }
           }
+        } catch (error) {
+          if (summary) summary.textContent = "Pickup and delivery pins shown. Road route is temporarily unavailable.";
         }
-      } catch (error) {
-        if (summary) summary.textContent = "Pickup and delivery pins shown. Road route is temporarily unavailable.";
       }
 
       map.fitBounds(bounds.pad(0.22), { maxZoom: 17 });
       const riderId = order.assigned_rider_id;
       const updateRider = (row) => {
-        if (!active || !row || row.availability !== "available" || Date.now() - Date.parse(row.updated_at) > 120000) {
+        const locationTime = Date.parse(row?.updated_at || "");
+        if (!active || !row || row.availability !== "available" || !Number.isFinite(locationTime) || Date.now() - locationTime > 120000 || locationTime - Date.now() > 30000) {
           if (riderMarker) { map.removeLayer(riderMarker); riderMarker = null; }
           return;
         }
