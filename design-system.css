@@ -199,3 +199,102 @@ html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u
 .partner-order-route strong{font-size:13px;line-height:1.35}
 .partner-order-route span{font-size:12px;line-height:1.45;overflow-wrap:anywhere;opacity:.78}
 @media(max-width:520px){.partner-order-route{grid-template-columns:1fr;gap:10px;padding:12px}.partner-order-route>div+div{border-top:1px solid var(--ds-border,rgba(20,20,20,.1));padding-top:10px}}
+
+
+/* Phase 3 — UNIVERY liquid-glass finish */
+:root{
+  --u-glass-soft:rgba(255,255,255,.58);
+  --u-glass-strong:rgba(255,255,255,.86);
+  --u-glass-highlight:rgba(255,255,255,.72);
+  --u-glass-blur:24px;
+}
+html[data-theme="dark"]{
+  --u-glass-soft:rgba(34,36,32,.58);
+  --u-glass-strong:rgba(34,36,32,.88);
+  --u-glass-highlight:rgba(255,255,255,.10);
+}
+@media(prefers-color-scheme:dark){
+  html[data-theme="system"]{
+    --u-glass-soft:rgba(34,36,32,.58);
+    --u-glass-strong:rgba(34,36,32,.88);
+    --u-glass-highlight:rgba(255,255,255,.10);
+  }
+}
+/* A quiet ambient canvas: the lime stays an accent, never a background wash. */
+html,body{background-color:var(--u-bg)!important}
+body{
+  background-image:radial-gradient(ellipse at 92% 2%,rgba(200,255,69,.075),transparent 31%),
+    radial-gradient(ellipse at 0% 48%,rgba(21,21,21,.025),transparent 34%)!important;
+  background-attachment:fixed;
+}
+.topbar,.bottom-nav,.admin-sidebar,.admin-menu-drawer,.modal,.drawer,.floating-panel,
+.partner-hero,.chat-thread-head,.chat-compose,.admin-theme-control{
+  background:var(--u-glass-strong)!important;
+  border:1px solid var(--u-glass-line)!important;
+  -webkit-backdrop-filter:blur(var(--u-glass-blur)) saturate(165%)!important;
+  backdrop-filter:blur(var(--u-glass-blur)) saturate(165%)!important;
+  box-shadow:0 14px 42px rgba(21,21,21,.075),inset 0 1px 0 var(--u-glass-highlight)!important;
+}
+.card,.section,.metric,.merchant-card,.product-card,.partner-metric,.partner-section,
+.partner-order-card,.partner-product,.partner-onboard,.partner-pending,.partner-profile,
+.chat-layout,.chat-sidebar,.chat-thread,.auth-card,.auth-panel,.catalog-state,
+.live-category-tile,.live-empty-card{
+  background:linear-gradient(145deg,var(--u-glass-strong),var(--u-glass-soft))!important;
+  border:1px solid var(--u-line)!important;
+  box-shadow:0 10px 30px rgba(21,21,21,.045),inset 0 1px 0 var(--u-glass-highlight)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+  backdrop-filter:blur(18px) saturate(145%);
+}
+.partner-hero{border-radius:28px!important}
+.partner-metric,.partner-section,.partner-order-card,.partner-product{border-radius:22px!important}
+.partner-status,.partner-status-chip,.partner-tabs button,.intro-location,.chat-secure-pill{
+  -webkit-backdrop-filter:blur(14px) saturate(150%);
+  backdrop-filter:blur(14px) saturate(150%);
+}
+.partner-status-chip,.chat-secure-pill{background:var(--u-glass-soft)!important}
+.btn,.partner-btn,.icon-btn,.filter-pill,.live-category-tile,.nav-item,.bottom-nav button{
+  transition:transform .2s var(--u-ease),box-shadow .2s var(--u-ease),background .2s var(--u-ease),border-color .2s var(--u-ease)!important;
+}
+.btn:hover,.partner-btn:hover,.icon-btn:hover,.live-category-tile:hover{transform:translateY(-2px)}
+.btn-primary,.button-primary,.primary-action,.partner-btn.primary,.live-hero-cta,.add-mini{
+  box-shadow:0 7px 18px rgba(200,255,69,.18),inset 0 1px 0 rgba(255,255,255,.45)!important;
+}
+input,textarea,select,.header-search,.mobile-search input,.chat-compose input{
+  border-radius:14px!important;
+  box-shadow:inset 0 1px 2px rgba(21,21,21,.035)!important;
+}
+input:focus,textarea:focus,select:focus{
+  border-color:color-mix(in srgb,var(--u-lime) 68%,var(--u-line-strong))!important;
+  box-shadow:0 0 0 4px rgba(200,255,69,.13)!important;
+}
+.partner-hero-actions,.partner-order-foot,.partner-product-actions{gap:9px}
+.partner-order-card,.partner-product{overflow:hidden}
+.partner-order-card:hover,.partner-product:hover{box-shadow:var(--u-shadow)!important}
+.partner-metric-icon{background:color-mix(in srgb,var(--u-lime) 20%,var(--u-surface))!important;border:1px solid color-mix(in srgb,var(--u-lime) 42%,var(--u-line))!important}
+.live-category-tile.selected,.nav-item.active,.bottom-nav button.active{
+  box-shadow:inset 0 0 0 1px rgba(200,255,69,.72),0 8px 22px rgba(21,21,21,.045)!important;
+}
+.admin-sidebar{border-radius:0 24px 24px 0}
+.admin-main .section,.admin-main .metric{backdrop-filter:blur(18px) saturate(145%)}
+@media(max-width:760px){
+  body{background-attachment:scroll}
+  .topbar{position:sticky;top:0}
+  .bottom-nav{
+    background:var(--u-glass-strong)!important;
+    border:1px solid var(--u-glass-line)!important;
+    -webkit-backdrop-filter:blur(28px) saturate(175%)!important;
+    backdrop-filter:blur(28px) saturate(175%)!important;
+    box-shadow:0 16px 42px rgba(21,21,21,.16),inset 0 1px 0 var(--u-glass-highlight)!important;
+  }
+  .partner-workspace{padding-top:12px!important}
+  .partner-hero{border-radius:22px!important}
+  .partner-metric,.partner-section,.partner-order-card{border-radius:18px!important}
+  .auth-card,.auth-panel{margin-inline:12px}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .topbar,.bottom-nav,.admin-sidebar,.admin-menu-drawer,.modal,.drawer,.floating-panel,
+  .partner-hero,.chat-thread-head,.chat-compose{background:var(--u-surface)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .btn:hover,.partner-btn:hover,.icon-btn:hover,.live-category-tile:hover{transform:none!important}
+}
