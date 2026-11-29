@@ -64,6 +64,7 @@ export function createMapService({ client, apiKey = "" } = {}) {
     if (!key) { node.textContent = "Map service is not configured yet."; return () => {}; }
     const L = window.L;
     const map = L.map(node, { scrollWheelZoom: false, tap: true });
+    map.setView([4.9, 6.9], 11);
     let active = true;
     let cleaned = false;
     const cleanup = () => {
@@ -137,6 +138,7 @@ export function createMapService({ client, apiKey = "" } = {}) {
 
     const L = window.L;
     const map = L.map(node, { scrollWheelZoom: false, tap: true });
+    map.setView([4.9, 6.9], 11);
     let channel = null;
     let riderMarker = null;
     let active = true;
