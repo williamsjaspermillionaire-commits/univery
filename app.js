@@ -296,7 +296,7 @@
     });
     const categoryNames = liveCatalog.categories.length ? liveCatalog.categories.map((item) => item.name) : categories.slice(0,5).map((item) => item.name);
     const categoryIcon = (name) => ({Food:"🍲",Groceries:"🛒",Drinks:"🥤",Snacks:"🍪",Essentials:"🧴",Parcels:"📦",Laundry:"🧺",Errands:"🛵"})[name] || "⌕";
-    const categoryTiles = categoryNames.slice(0,6).map((name) => '<button class="live-category-tile '+(data.category===name?"selected":"")+'" onclick="App.chooseCategory('+JSON.stringify(name)+')"><span class="live-category-icon">'+categoryIcon(name)+'</span><strong>'+esc(name)+'</strong></button>').join("");
+    const categoryTiles = categoryNames.slice(0,6).map((name) => '<button class="live-category-tile '+(data.category===name?"selected":"")+'" onclick="App.chooseCategory('+esc(JSON.stringify(name))+')"><span class="live-category-icon">'+categoryIcon(name)+'</span><strong>'+esc(name)+'</strong></button>').join("");
     const filters = ["All", ...categoryNames].map((name) => pill(name, data.category === name, "App.chooseCategory(" + JSON.stringify(name) + ")")).join("");
     const businessSection = businesses.length
       ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">REAL CAMPUS STORES</span><h2>'+ (query ? "Stores matching your search" : "Around your campus") +'</h2></div><span class="live-section-count">'+businesses.length+' '+(businesses.length===1?"store":"stores")+'</span></div><div class="merchant-grid">'+businesses.map(liveBusinessCard).join("")+'</div></section>'
