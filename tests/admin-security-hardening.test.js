@@ -73,6 +73,6 @@ test("support assignment handles stale records safely", () => {
 
 test("admin navigation exposes settings and overview customer count is role-based", () => {
   assert.match(admin, /settings:\["Settings","settings"\]/);
-  assert.match(admin, /\["user_roles","Customers",\["role","customer"\]\]/);
+  assert.match(admin, /\["user_roles","Customers",\["role","customer"\],\["status","approved"\]\]/);
   assert.match(admin, /q=q\.eq\(x\[2\]\[0\],x\[2\]\[1\]\)/);
 });
