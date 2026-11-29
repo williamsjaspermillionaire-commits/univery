@@ -26,7 +26,7 @@ export async function getFirebaseMessaging() {
  * Ask for notification permission only after an explicit user action.
  * Supply the Web Push public VAPID key after it is created in Firebase Console.
  */
-export async function enablePushNotifications(vapidPublicKey) {
+export async function enablePushNotifications(vapidPublicKey = import.meta.env.VITE_FIREBASE_VAPID_KEY) {
   if (!vapidPublicKey) throw new Error("Firebase Web Push VAPID key is not configured.");
   const messaging = await getFirebaseMessaging();
   if (!messaging) throw new Error("Push notifications are not supported in this browser.");
