@@ -199,6 +199,7 @@
     data.drawer = "";
     persist();
     render();
+    if (page === "orders" && !runtime.preview) void refreshCustomerData(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function merchantName(id) {
@@ -313,7 +314,7 @@
     const business = liveCatalog.businesses.find((item) => item.id === data.activeMerchant);
     if (!business) return liveCatalogView();
     const products = liveCatalog.products.filter((item) => item.businessId === business.id);
-    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'explore\')">← Back to explore</button><div class="store-hero live-store-hero"><div class="store-hero-mark">' + esc(String(business.name).split(/\s+/u).slice(0, 2).map((word) => word[0]).join("").toUpperCase()) + '</div><div><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + products.length + (products.length === 1 ? " available item" : " available items") + '</span></div></div><span class="store-open"><i></i> Open now</span></div>' + (data.mode === "customer" && (runtime.roles || []).includes("customer") ? '<div class="store-chat-cta"><button class="btn btn-secondary" onclick="App.startMerchantChat(\'' + business.id + '\')">Message this store</button><span>Ask the merchant about items before ordering.</span></div>' : '') + '<section class="content-section"><div class="store-menu-heading"><div><h2>Available products</h2><p>Currently available from this store.</p></div><span>' + products.length + " items</span></div>" + (products.length ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>' : '<div class="empty-state"><h3>No available products</h3><p>This store has no available products right now.</p></div>') + '</section><p class="catalog-readonly-note">Ordering and payments are not available yet.</p></main>';
+    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'explore\')">← Back to explore</button><div class="store-hero live-store-hero"><div class="store-hero-mark">' + esc(String(business.name).split(/\s+/u).slice(0, 2).map((word) => word[0]).join("").toUpperCase()) + '</div><div><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + products.length + (products.length === 1 ? " available item" : " available items") + '</span></div></div><span class="store-open"><i></i> Open now</span></div>' + (data.mode === "customer" && (runtime.roles || []).includes("customer") ? '<div class="store-chat-cta"><button class="btn btn-secondary" onclick="App.startMerchantChat(\'' + business.id + '\')">Message this store</button><span>Ask the merchant about items before ordering.</span></div>' : '') + '<section class="content-section"><div class="store-menu-heading"><div><h2>Available products</h2><p>Currently available from this store.</p></div><span>' + products.length + " items</span></div>" + (products.length ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>' : '<div class="empty-state"><h3>No available products</h3><p>This store has no available products right now.</p></div>') + '</section><p class="catalog-readonly-note">Add products to your bag and check out securely with Paystack.</p></main>';
   }
   function connectedFeatureNotice(title, description) {
     return '<main class="page-content"><section class="notice-card"><span class="eyebrow">' + esc(runtime.campusLabel || "UNIVERY") + '</span><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></section></main>';
@@ -465,7 +466,40 @@
     const current = rank[order.status] == null ? 0 : rank[order.status];
     return '<div class="timeline">' + steps.map((step, index) => '<div class="timeline-step ' + (index < current ? "done" : index === current ? "current" : "") + '"><span class="timeline-dot">' + (index < current ? icon("check", 13) : "") + '</span><div><strong>' + step[1] + '</strong><p>' + (index === current ? step[2] : index < current ? (order.history.find((h) => h.status === step[0]) ? fmtTime(order.history.find((h) => h.status === step[0]).at) : "Complete") : "Up next") + "</p></div></div>").join("") + "</div>";
   }
+  function liveOrderDetail() {
+    const order = (liveOrderState.orders || []).find((item) => item.id === data.selectedOrder);
+    if (!order) return pageOrders();
+    const merchant = order.merchant_businesses || {};
+    const address = order.delivery_address_snapshot || {};
+    const statusNames = {
+      awaiting_payment: "Awaiting payment", placed: "Order placed", merchant_accepted: "Accepted by the store",
+      preparing: "Being prepared", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned",
+      picked_up: "Picked up", in_transit: "On the way", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled"
+    };
+    const steps = [
+      ["awaiting_payment", "Awaiting payment"], ["placed", "Order placed"], ["merchant_accepted", "Store accepted"],
+      ["preparing", "Preparing"], ["ready_for_pickup", "Ready for pickup"], ["rider_assigned", "Rider assigned"],
+      ["picked_up", "Picked up"], ["in_transit", "On the way"], ["delivered", "Delivered"], ["completed", "Completed"]
+    ];
+    const events = order.order_events || [];
+    const currentIndex = steps.findIndex(([status]) => status === order.status);
+    const timeline = steps.map(([status, label], index) => {
+      const event = events.find((row) => row.to_status === status);
+      const stateClass = index < currentIndex ? "done" : index === currentIndex ? "current" : "";
+      return '<div class="timeline-step ' + stateClass + '"><span class="timeline-dot">' + (index < currentIndex ? icon("check", 13) : "") + '</span><div><strong>' + label + '</strong><p>' + (event ? fmtTime(event.created_at) : index === currentIndex ? "Current status" : "Up next") + '</p></div></div>';
+    }).join("");
+    const items = order.order_items || [];
+    const paid = order.payment_status === "paid";
+    const locationNote = order.assigned_rider_id && ["rider_assigned", "picked_up", "in_transit"].includes(order.status)
+      ? "A rider has been assigned. Their live GPS position will appear when active location sharing is available."
+      : "Live rider tracking starts when a rider accepts the delivery and shares GPS.";
+    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\\'orders\\')">← Back to orders</button><div class="order-detail-heading"><div><span class="eyebrow">ORDER ' + esc(order.id.slice(0, 8).toUpperCase()) + '</span><h1>' + (paid ? "Your order is moving." : "Complete your payment.") + '</h1><p>' + esc(merchant.name || "Campus store") + " · " + fmtTime(order.created_at) + '</p></div><span class="status-pill">' + esc(statusNames[order.status] || order.status) + '</span></div>' +
+      '<div class="order-detail-layout"><section class="detail-main"><div class="detail-panel tracking-panel"><div class="live-map-pending"><span>' + icon("map-pin", 24) + '</span><div><strong>Delivery map</strong><p>' + esc(locationNote) + '</p></div></div><div class="tracking-content"><div class="tracking-title"><div><span class="eyebrow">ORDER PROGRESS</span><h2>' + esc(statusNames[order.status] || order.status) + '</h2></div></div><div class="timeline">' + timeline + '</div></div></div>' +
+      '<div class="detail-panel"><div class="panel-title"><h2>Items</h2><span>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items</span></div>' + items.map((item) => '<div class="receipt-line"><span>' + esc(item.product_name) + ' <small>× ' + item.quantity + '</small></span><strong>' + money(Number(item.line_total_kobo || 0) / 100) + '</strong></div>').join("") + '<div class="receipt-line"><span>Delivery fee</span><strong>' + money(Number(order.delivery_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>Service fee</span><strong>' + money(Number(order.service_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line receipt-total"><span>Total</span><strong>' + money(Number(order.total_kobo || 0) / 100) + '</strong></div><small class="payment-note">' + (paid ? "Payment confirmed" : "Payment pending · fulfilment locked") + '</small>' + (!paid ? '<button class="btn btn-lime btn-full" onclick="App.payExistingOrder(\\'' + esc(order.id) + '\\')">Continue payment</button>' : '') + '</div></section>' +
+      '<aside class="detail-side"><div class="detail-panel delivery-address"><div class="panel-title"><h2>Delivery to</h2>' + icon("pin", 18) + '</div><strong>' + esc(address.label || "Campus address") + '</strong><p>' + esc([address.address_line1, address.address_line2].filter(Boolean).join(" · ")) + '</p><small>' + esc(address.delivery_instructions || "") + '</small></div><div class="detail-panel"><div class="panel-title"><h2>Pickup from</h2>' + icon("store", 18) + '</div><strong>' + esc(merchant.name || "Campus store") + '</strong><p>' + esc(merchant.public_address || "Store pickup location not added yet") + '</p></div><div class="detail-panel help-panel"><span class="help-mark">' + icon("help", 20) + '</span><h3>Need a hand?</h3><p>Tell us what happened and we’ll look into it.</p><button class="text-link" onclick="App.openSupport(\\'' + esc(order.id) + '\\')">Get help with this order ' + icon("arrow", 15) + '</button></div></aside></div></main>';
+  }
   function pageOrderDetail() {
+    if (!runtime.preview) return liveOrderDetail();
     const o = currentOrder();
     if (!o) return pageOrders();
     const m = merchantOf(o.merchantId);
@@ -963,9 +997,8 @@
   }
   function openLiveOrder(orderId) {
     data.selectedOrder = orderId;
-    data.page = "orders";
+    data.page = "order";
     render();
-    showToast("Live order detail and map tracking are the next customer-screen build.");
   }
   async function verifyReturnedPayment() {
     const params = new URLSearchParams(window.location.search || "");
