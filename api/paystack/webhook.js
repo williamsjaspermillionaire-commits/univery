@@ -3,8 +3,6 @@ const {
   verifyWithPaystack, validateSuccessfulCharge, callFinalize
 } = require("../_lib/paystack");
 
-module.exports.config = { api: { bodyParser: false } };
-
 module.exports = async function paystackWebhook(req, res) {
   if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed." });
   try {
@@ -37,3 +35,4 @@ module.exports = async function paystackWebhook(req, res) {
     return sendJson(res, error.statusCode || 500, { error: error.message || "Webhook processing failed." });
   }
 };
+module.exports.config = { api: { bodyParser: false } };
