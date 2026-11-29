@@ -5,7 +5,7 @@
   const THEME_KEY = "univery.appearance.v1";
   function getThemePreference() { try { return localStorage.getItem(THEME_KEY) || "system"; } catch (_) { return "system"; } }
   function applyThemePreference(preference = getThemePreference()) { const chosen = ["system", "light", "dark"].includes(preference) ? preference : "system"; document.documentElement.dataset.theme = chosen; document.documentElement.style.colorScheme = chosen === "system" ? "" : chosen; const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", chosen === "dark" || (chosen === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "#171816" : "#F2F2EC"); try { localStorage.setItem(THEME_KEY, chosen); } catch (_) {} return chosen; }
-  function appearanceSetting() { const choice = getThemePreference(); return '<button class="appearance-setting"><span class="appearance-icon">◐</span><span><strong>Appearance</strong><small>Match your device or choose a theme</small></span><select aria-label="Appearance theme" onchange="App.setTheme(this.value)"><option value="system" ' + (choice === "system" ? "selected" : "") + '>System</option><option value="light" ' + (choice === "light" ? "selected" : "") + '>Light</option><option value="dark" ' + (choice === "dark" ? "selected" : "") + '>Dark</option></select></button>'; }
+  function appearanceSetting() { const choice = getThemePreference(); return '<div class="appearance-setting"><span class="appearance-icon">◐</span><span><strong>Appearance</strong><small>Match your device or choose a theme</small></span><select aria-label="Appearance theme" onchange="App.setTheme(this.value)"><option value="system" ' + (choice === "system" ? "selected" : "") + '>System</option><option value="light" ' + (choice === "light" ? "selected" : "") + '>Light</option><option value="dark" ' + (choice === "dark" ? "selected" : "") + '>Dark</option></select></div>'; }
   applyThemePreference();
   if (window.matchMedia) { const media = window.matchMedia("(prefers-color-scheme: dark)"); media.addEventListener?.("change", () => { if (getThemePreference() === "system") applyThemePreference("system"); }); }
 
@@ -13,7 +13,6 @@
   const accountStorageKey = runtime.preview || !runtime.user?.id ? STORAGE_KEY : STORAGE_KEY + ".account." + runtime.user.id;
   const campusList = ["University of Port Harcourt · Choba"];
   const liveServiceKeys = ["food", "groceries", "drinks", "snacks", "essentials"];
-  const previewServiceKeys = categories?.map?.(c=>c.key) || ["food","groceries","drinks","snacks","essentials","laundry","errands","parcels"];
   const categories = [
     { name: "Food", icon: "🍲", key: "food" },
     { name: "Groceries", icon: "🛒", key: "groceries" },
