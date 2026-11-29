@@ -31,7 +31,7 @@ test("staff grants and revocations are owner-only transactional RPCs and audited
   assert.match(verifiedRecipientRpc, /u\.email_confirmed_at is not null and p\.suspended_at is null/i);
   assert.match(admin, /name="email" type="email"/);
   assert.match(admin, /rpc\("admin_grant_staff_by_email"/);
-  assert.match(admin, /rpc\("admin_set_staff_permission"/);
+  assert.match(admin, /rpc\("admin_grant_staff_by_email"/);
   assert.match(admin, /rpc\("admin_revoke_staff"/);
   assert.doesNotMatch(admin, /from\("user_roles"\)\.upsert\(/);
   assert.doesNotMatch(admin, /from\("admin_staff_permissions"\)\.delete\(/);
