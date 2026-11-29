@@ -442,9 +442,9 @@ function intendedRedirectTarget() {
 function signupReferralFromUrl() {
   const params = new URLSearchParams(window.location.search || "");
   const code = String(params.get("ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
-  const requestedRole = String(params.get("role") || "customer").toLowerCase();
-  const role = ["customer", "merchant", "rider"].includes(requestedRole) ? requestedRole : "customer";
-  return { code, role };
+  // New accounts start as customers. Merchant and rider roles require their
+  // separate detail forms and approval, so signup attribution stays customer-only.
+  return { code, role: "customer" };
 }
 function redirectUrl() {
   const callback = new URL(window.location.pathname, window.location.origin);
