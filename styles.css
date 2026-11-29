@@ -1334,3 +1334,8 @@ html[data-theme="dark"] .live-order-map-summary{background:#20231E;color:#C0C5B9
 .order-card-actions .text-link{font-size:12px;color:#777D70;background:transparent;border:0;padding:8px;cursor:pointer}
 .order-card-actions .text-link:hover{color:#171816;text-decoration:underline}
 @media(max-width:600px){.order-card-actions{width:100%;justify-content:stretch}.order-card-actions .order-view{flex:1}.order-card-actions .text-link{padding-inline:4px}}
+
+
+.activity-row.is-unread{background:rgba(200,255,69,.09);border-color:rgba(141,189,25,.28)}
+.activity-row.is-read{opacity:.78}
+.activity-row .text-link{align-self:center;white-space:nowrap;font-size:11px}
