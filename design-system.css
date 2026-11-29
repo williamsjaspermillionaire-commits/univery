@@ -130,3 +130,9 @@ html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u
 @keyframes univery-package-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 @keyframes univery-package-shadow{0%,100%{width:48px;opacity:.14}50%{width:38px;opacity:.07}}
 @media(max-width:700px){.page-intro{align-items:flex-start;flex-direction:column}.intro-location{white-space:normal}.catalog-state{min-height:290px}.merchant-grid,.product-grid{gap:12px}.merchant-card,.product-card{border-radius:18px!important}}
+
+/* UNIVERY branded motion and loading feedback */
+.loading-mark{width:42px;height:42px;border:0;border-radius:13px;background:var(--u-ink);position:relative;animation:univery-mark-breathe 1.4s var(--u-ease) infinite;box-shadow:0 8px 24px rgba(21,21,21,.12)}.loading-mark:before{content:"";position:absolute;inset:10px 11px;background:linear-gradient(110deg,var(--u-lime) 0 23%,transparent 23% 42%,var(--u-lime) 42% 62%,transparent 62% 75%,var(--u-lime) 75% 100%);clip-path:polygon(15% 0,40% 0,25% 100%,0 100%,50% 0,75% 0,60% 100%,35% 100%,85% 0,100% 0,85% 100%,60% 100%)}@keyframes univery-mark-breathe{0%,100%{transform:translateY(0) rotate(-4deg);box-shadow:0 8px 24px rgba(21,21,21,.12)}50%{transform:translateY(-3px) rotate(2deg);box-shadow:0 12px 30px rgba(21,21,21,.18)}}
+.loading-skeleton,.partner-skeleton span{background:linear-gradient(100deg,var(--u-surface-2) 20%,color-mix(in srgb,var(--u-surface) 80%,var(--u-lime) 8%) 48%,var(--u-surface-2) 72%)!important;background-size:220% 100%!important;animation:univery-shimmer 1.25s ease-in-out infinite!important;border-radius:14px}
+@keyframes univery-shimmer{to{background-position:-220% 0}}
+@media(prefers-reduced-motion:reduce){.loading-mark,.loading-skeleton,.partner-skeleton span{animation:none!important}}
