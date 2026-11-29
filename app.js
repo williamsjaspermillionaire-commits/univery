@@ -917,7 +917,7 @@
         if (data.page === "messages") render();
         const box = document.getElementById("chat-messages"); if (box && chatState.activeId === message.conversation_id) box.scrollTop = box.scrollHeight;
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_participants", filter: "user_id=eq." + userId }, (payload) => {
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_participants" }, (payload) => {
         const row = payload.new;
         if (!row?.conversation_id) return;
         chatState.conversations = chatState.conversations.map((x) => x.id === row.conversation_id ? {
