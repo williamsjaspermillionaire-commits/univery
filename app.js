@@ -1440,6 +1440,7 @@
     if (!window.UNIVERY_SIGN_OUT) { showToast("Sign out is unavailable right now."); return; }
     try {
       stopCustomerOrderRealtime();
+      window.UNIVERY_PARTNER_WORKSPACE?.stopRealtime?.();
       if (window.UNIVERY_PUSH?.unsubscribe) await window.UNIVERY_PUSH.unsubscribe().catch(() => {});
       await window.UNIVERY_SIGN_OUT();
     }
