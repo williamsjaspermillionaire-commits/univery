@@ -283,5 +283,28 @@ export function createCustomerCommerceService(client) {
     return { removed: false, quantity: data.quantity };
   }
 
-  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity });
+  async function createOrderFromCart({ userId, cartId, addressId, customerNote = null } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    const selectedCartId = requireId(cartId, "Bag");
+    const selectedAddressId = requireId(addressId, "Delivery location");
+    const note = optionalText(customerNote, "Order note", 1000);
+    const { data: orderId, error: createError } = await client.rpc("create_order_from_cart", {
+      p_cart_id: selectedCartId,
+      p_address_id: selectedAddressId,
+      p_customer_note: note
+    });
+    if (createError) throw queryError(createError, "Could not place this order.");
+    if (typeof orderId !== "string" || !orderId) {
+      throw new CustomerCommerceError("The order was not created. Please try again.", "ORDER_CREATE_FAILED");
+    }
+    const { data, error } = await client.from("orders")
+      .select("id,customer_id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,total_kobo,payment_expires_at,created_at")
+      .eq("id", orderId)
+      .eq("customer_id", ownerId)
+      .single();
+    if (error) throw queryError(error, "Your order was created, but its details could not be loaded.");
+    return data;
+  }
+
+  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity, createOrderFromCart });
 }
