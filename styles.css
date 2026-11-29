@@ -1339,3 +1339,8 @@ html[data-theme="dark"] .live-order-map-summary{background:#20231E;color:#C0C5B9
 .activity-row.is-unread{background:rgba(200,255,69,.09);border-color:rgba(141,189,25,.28)}
 .activity-row.is-read{opacity:.78}
 .activity-row .text-link{align-self:center;white-space:nowrap;font-size:11px}
+
+
+.partner-route-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--panel);font-size:11px;font-weight:800;text-decoration:none}
+.partner-route-link:hover{border-color:var(--brand);background:rgba(200,255,69,.12)}
+.partner-route-missing{display:block;margin-top:8px;color:var(--muted);font-size:10px;line-height:1.4}
