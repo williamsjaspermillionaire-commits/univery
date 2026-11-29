@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const admin = await readFile(new URL("../src/admin-access.js", import.meta.url), "utf8");
 const chatMigration = await readFile(new URL("../supabase/migrations/20261129153341_univery_role_aware_customer_support_and_order_chat.sql", import.meta.url), "utf8");
+const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 
 test("customers automatically receive a persistent UNIVERY support conversation", () => {
   assert.match(app, /rpc\("start_customer_support_chat"\)/);
@@ -30,4 +31,20 @@ test("private admin portal exposes a support-permission customer chat inbox", ()
   assert.match(admin, /admin_join_support_chats/);
   assert.match(admin, /chat_messages/);
   assert.match(admin, /chats:\["Customer chats","support"\]/);
+});
+
+test("customer, merchant and rider chat has dedicated phone, tablet and landscape layouts", () => {
+  assert.match(styles, /max-width:760px/);
+  assert.match(styles, /min-width:761px\) and \(max-width:1100px/);
+  assert.match(styles, /orientation:landscape/);
+  assert.match(styles, /env\(safe-area-inset-bottom/);
+  assert.match(styles, /font-size:16px/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
+test("private admin chat inbox has matching tablet and mobile layouts", () => {
+  assert.match(admin, /adminChatResponsive/);
+  assert.match(admin, /max-width:1100px/);
+  assert.match(admin, /max-width:760px/);
+  assert.match(admin, /safe-area-inset-bottom/);
+  assert.match(admin, /orientation:landscape/);
 });
