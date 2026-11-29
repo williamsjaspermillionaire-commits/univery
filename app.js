@@ -10,7 +10,7 @@
   if (window.matchMedia) { const media = window.matchMedia("(prefers-color-scheme: dark)"); media.addEventListener?.("change", () => { if (getThemePreference() === "system") applyThemePreference("system"); }); }
 
   let runtime = window.UNIVERY_CONTEXT || { preview: false, roles: [] }; // Never launch demo data implicitly; preview must be explicitly selected.
-  const accountStorageKey = runtime.preview || !runtime.user?.id ? STORAGE_KEY : STORAGE_KEY + ".account." + runtime.user.id;
+  let accountStorageKey = runtime.preview || !runtime.user?.id ? STORAGE_KEY : STORAGE_KEY + ".account." + runtime.user.id;
   const campusList = ["University of Port Harcourt · Choba"];
   const liveServiceKeys = ["food", "groceries", "drinks", "snacks", "essentials"];
   const categories = [
@@ -272,7 +272,7 @@
     return '<main class="page-content"><section class="notice-card catalog-state" role="alert"><span class="eyebrow">CAMPUS CATALOG</span><h1>We could not load stores.</h1><p>' + esc(liveCatalog.error || "Try again in a moment.") + '</p><button class="btn btn-secondary" onclick="App.refreshCatalog()">Try again</button></section></main>';
   }
   function catalogEmpty() {
-    return '<main class="page-content"><section class="empty-state catalog-state"><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>Campus stores are getting ready.</h1><p>There are no approved, open stores with available products for this campus yet.</p></section></main>';
+    return '<main class="page-content"><section class="empty-state catalog-state"><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>Good things are coming to your campus.</h1><p>We’re onboarding local stores right now. You can explore a sample marketplace while we get your campus ready.</p><button class="btn btn-lime" onclick="App.startPreview()">Explore sample marketplace</button></section></main>';
   }
   function liveBusinessCard(business) {
     const count = liveCatalog.products.filter((product) => product.businessId === business.id).length;
@@ -585,7 +585,7 @@
           const unread = latest && latest.sender_id !== runtime.user?.id && (!item.myReadAt || new Date(latest.created_at) > new Date(item.myReadAt));
           return '<button class="chat-conversation ' + (item.id === chatState.activeId ? "active" : "") + '" onclick="App.openChat(\'' + item.id + '\')"><span class="chat-avatar">' + esc(chatRoleLabel(item)[0]) + '</span><span class="chat-conversation-copy"><strong>' + esc(chatRoleLabel(item)) + '</strong><small>' + esc(chatContextLabel(item)) + '</small><span>' + esc(latest?.body || "Start the conversation") + '</span></span><span class="chat-conversation-meta">' + (latest ? '<small>' + esc(new Date(latest.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + '</small>' : '') + (unread ? '<i class="chat-unread"></i>' : '') + '</span></button>';
         }).join("")
-      : '<div class="chat-empty"><span>✉</span><strong>No conversations yet</strong><p>Message a store from its shop page, or use the shared conversation created for each order and assigned rider.</p></div>';
+      : '<div class="chat-empty"><span>✉</span><strong>No messages yet</strong><p>Start a conversation from a store’s page. Order chats will appear here when campus ordering is available.</p></div>';
     const messages = chatState.messages.map((m) => '<div class="chat-message-row ' + (m.sender_id === runtime.user?.id ? "mine" : "theirs") + '"><div class="chat-bubble"><p>' + esc(m.body) + '</p><time>' + esc(new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + '</time></div></div>').join("");
     const thread = active
       ? '<section class="chat-thread"><header class="chat-thread-head"><button class="chat-back" onclick="App.backToChats()" aria-label="Back to chats">←</button><span class="chat-avatar">' + esc(chatRoleLabel(active)[0]) + '</span><span><strong>' + esc(chatRoleLabel(active)) + '</strong><small>' + esc(chatContextLabel(active)) + ' · Secure chat</small></span><span class="chat-live-label"><i></i> Live</span></header><div class="chat-order-note">' + (active.order_id ? 'Keep delivery details and updates in this order conversation.' : 'Ask the merchant about products, availability and pickup details.') + ' Never share passwords or payment PINs.</div><div class="chat-messages" id="chat-messages">' + (messages || '<div class="chat-empty compact">Say hello to start this conversation.</div>') + '</div><form class="chat-compose" onsubmit="App.sendChatMessage(event)"><input id="chat-message-input" name="message" maxlength="4000" autocomplete="off" placeholder="Type a message…" required><button type="submit" aria-label="Send message">➤</button></form></section>'
@@ -789,8 +789,8 @@
     const start = activeId && document.activeElement.selectionStart;
     const host = document.getElementById("app");
     const releaseBanner = runtime.preview
-      ? '<div class="release-banner"><strong>Local preview</strong><span>Sample catalog, checkout, tracking, role records and OTP flows are stored in this browser only.</span></div>'
-      : '<div class="release-banner"><strong>Supabase connected</strong><span>Identity and campus catalog are database-backed. Checkout, tracking, notifications and partner workspaces are not enabled yet.</span></div>';
+      ? '<div class="release-banner preview-banner"><strong>Sample marketplace</strong><span>Demo businesses and sample listings · No real orders or payments.</span><button onclick="App.exitPreview()">Return to account</button></div>'
+      : '<div class="release-banner"><strong>UNIVERY early access</strong><span>We’re welcoming campus businesses. Explore sample listings while your campus marketplace grows.</span><button onclick="App.startPreview()">View sample marketplace</button></div>';
     host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell">' + renderNav() + '<div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
     if (activeId) {
       const input = document.getElementById(activeId);
@@ -1170,7 +1170,7 @@
   }
 
   window.App = {
-    setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
+    setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
     copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
