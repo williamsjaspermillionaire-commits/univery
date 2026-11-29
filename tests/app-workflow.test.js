@@ -20,7 +20,7 @@ test("customer order flows through merchant, rider verification, and operations 
   };
   const fakeDocument = {
     activeElement: null,
-    body: { classList: { toggle() {} } },
+    body: { dataset: {}, classList: { toggle() {} } },
     getElementById(id) {
       if (id === "app") return host;
       if (!fields.has(id)) fields.set(id, { value: id === "payment-method" ? "Card · demo checkout" : "" });
