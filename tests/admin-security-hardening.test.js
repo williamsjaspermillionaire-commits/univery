@@ -35,7 +35,7 @@ test("merchant stock and availability writes preserve inventory reservations", (
   assert.match(inventory, /drop policy product_inventory_owner_update/i);
   assert.match(inventory, /p_on_hand<v_reserved/i);
   assert.match(inventory, /update public\.product_inventory set on_hand=p_on_hand/i);
-  assert.match(inventory, /reserved stock/i);
+  assert.match(inventory, /reserved units/i);
   assert.match(productAvailability, /drop policy products_owner_update/i);
   assert.match(productAvailability, /v_on_hand<=v_reserved/i);
   assert.match(partner, /rpc\("merchant_set_product_stock"/);
