@@ -120,6 +120,8 @@
   let liveAddressState = { status: "idle", addresses: [], error: "" };
   let liveOrderState = { status: "idle", orders: [], error: "" };
   let pushStatus = { loading: false, enabled: false, count: 0 };
+  let ambassadorState = { status: "idle", dashboard: null, error: "" };
+  let ambassadorLoadUser = null;
   let commerceLoadKey = "";
   let customerOrdersChannel = null;
   let customerOrdersChannelUser = null;
@@ -695,9 +697,35 @@
       ["Customer accounts", "1", "Local profile · no sign-in required", "users"]
     ].map((r) => '<article class="people-card"><span>' + icon(r[3], 20) + '</span><strong>' + r[1] + '</strong><h3>' + r[0] + '</h3><p>' + r[2] + "</p></article>").join("") + "</div><div class=\"notice-card\"><strong>Role access in production</strong><p>This demo lets you switch roles locally to explore each workflow. Production roles, onboarding reviews, permissions and admin MFA must be enforced by the backend before launch.</p></div></main>";
   }
+  async function refreshAmbassadorData(force = false) {
+    if (runtime.preview || !(runtime.roles || []).includes("influencer") || !window.UNIVERY_REFERRALS) return;
+    const userId = runtime.user?.id;
+    if (!userId) return;
+    if (!force && ambassadorLoadUser === userId && ambassadorState.status !== "idle") return;
+    ambassadorLoadUser = userId;
+    ambassadorState = { status: "loading", dashboard: ambassadorState.dashboard, error: "" };
+    render();
+    try {
+      await window.UNIVERY_REFERRALS.createOrGetCode();
+      const dashboard = await window.UNIVERY_REFERRALS.dashboard();
+      if (runtime.user?.id !== userId) return;
+      ambassadorState = { status: "ready", dashboard, error: "" };
+    } catch (error) {
+      ambassadorState = { status: "error", dashboard: null, error: error?.message || "Could not load referral data." };
+    }
+    render();
+  }
   function pageAmbassador() {
-    const referred = data.orders.filter((o) => o.referralCode === data.ambassadorCode);
-    return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">CAMPUS AMBASSADOR</span><h1>Your campus circle</h1><p>Share UNIVERY with people who make campus feel like home.</p></div></div><div class="referral-hero"><div><span class="eyebrow">YOUR REFERRAL CODE</span><h2>' + esc(data.ambassadorCode) + '</h2><p>Friends can add this at checkout when referrals are enabled.</p><button class="btn btn-lime" onclick="App.copyReferral()">Copy referral link ' + icon("arrow", 16) + '</button></div><div class="referral-stamp">UNI<br><span>✦</span></div></div><div class="rider-stat-grid referral-stats"><div class="rider-stat-card"><span>Referred orders</span><strong>' + referred.length + '</strong><small>Attributed on this device</small></div><div class="rider-stat-card"><span>Eligible commission</span><strong>' + money(0) + '</strong><small>Commission rules not configured</small></div><div class="rider-stat-card"><span>Campaigns</span><strong>0</strong><small>No active campaign configured</small></div></div><div class="notice-card"><strong>Referral attribution</strong><p>Referral rewards are disabled in this demo. A production release needs server-side attribution, eligibility rules, duplicate-account checks and a payable commission ledger.</p></div></main>';
+    if (runtime.preview) {
+      const referred = data.orders.filter((o) => o.referralCode === data.ambassadorCode);
+      return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">CAMPUS AMBASSADOR</span><h1>Your campus circle</h1><p>Share UNIVERY with people who make campus feel like home.</p></div></div><div class="referral-hero"><div><span class="eyebrow">YOUR REFERRAL CODE</span><h2>' + esc(data.ambassadorCode) + '</h2><p>Friends can add this at checkout when referrals are enabled.</p><button class="btn btn-lime" onclick="App.copyReferral()">Copy referral link ' + icon("arrow", 16) + '</button></div><div class="referral-stamp">UNI<br><span>✦</span></div></div><div class="rider-stat-grid referral-stats"><div class="rider-stat-card"><span>Referred orders</span><strong>' + referred.length + '</strong><small>Attributed on this device</small></div><div class="rider-stat-card"><span>Eligible commission</span><strong>' + money(0) + '</strong><small>Commission rules not configured</small></div><div class="rider-stat-card"><span>Campaigns</span><strong>0</strong><small>No active campaign configured</small></div></div><div class="notice-card"><strong>Referral attribution</strong><p>Referral rewards are disabled in this demo.</p></div></main>';
+    }
+    if (ambassadorState.status === "idle") void refreshAmbassadorData();
+    if (ambassadorState.status === "loading" || ambassadorState.status === "idle") return '<main class="page-content"><div class="empty-state"><h3>Loading your ambassador dashboard…</h3></div></main>';
+    if (ambassadorState.status === "error") return '<main class="page-content"><div class="notice-card"><p>' + esc(ambassadorState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshAmbassadorData()">Try again</button></div></main>';
+    const d = ambassadorState.dashboard || {};
+    const code = d.code || "—";
+    return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">CAMPUS AMBASSADOR</span><h1>Your campus circle</h1><p>Share your verified referral link and follow eligible sign-ups.</p></div></div><div class="referral-hero"><div><span class="eyebrow">YOUR REFERRAL CODE</span><h2>' + esc(code) + '</h2><p>' + (d.active ? "Your referral code is active." : "Your referral code is currently inactive.") + '</p><button class="btn btn-lime" onclick="App.copyReferral()">Copy referral link ' + icon("arrow", 16) + '</button></div><div class="referral-stamp">UNI<br><span>✦</span></div></div><div class="rider-stat-grid referral-stats"><div class="rider-stat-card"><span>Total referrals</span><strong>' + Number(d.total || 0) + '</strong><small>Recorded sign-ups</small></div><div class="rider-stat-card"><span>Qualified</span><strong>' + Number(d.qualified || 0) + '</strong><small>Eligible under current rules</small></div><div class="rider-stat-card"><span>Paid rewards</span><strong>' + money(Number(d.paidKobo || 0) / 100) + '</strong><small>Marked paid in the referral ledger</small></div></div><div class="notice-card"><strong>Reward status</strong><p>' + Number(d.pending || 0) + ' referrals are pending. Qualified rewards: ' + money(Number(d.qualifiedKobo || 0) / 100) + '. Only paid records count as paid earnings.</p></div></main>';
   }
   function pageAmbassadorCampaigns() {
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">AMBASSADOR MODE</span><h1>Campaigns</h1><p>Campus campaigns approved for your account.</p></div></div><div class="empty-state"><span class="empty-illustration">✦</span><h3>No campaigns are running</h3><p>Approved campaigns and their terms will appear here.</p></div></main>';
@@ -1367,10 +1395,12 @@
     persist();
     render();
   }
-  function copyReferral() {
-    const text = location.origin + location.pathname + "?ref=" + data.ambassadorCode;
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast("Referral link copied.")).catch(() => showToast("Your code is " + data.ambassadorCode));
-    else showToast("Your code is " + data.ambassadorCode);
+  async function copyReferral() {
+    const code = runtime.preview ? data.ambassadorCode : ambassadorState.dashboard?.code;
+    if (!code) return showToast("Your referral code is not ready yet.");
+    const text = runtime.preview ? location.origin + "/register?ref=" + encodeURIComponent(code) : window.UNIVERY_REFERRALS.invitationUrl(code);
+    try { await navigator.clipboard.writeText(text); showToast("Referral link copied."); }
+    catch (_) { showToast("Your referral code is " + code); }
   }
   function toggleStore() { showToast("Store status controls will sync once the merchant API is connected."); }
   async function applyForRole(role) {
@@ -1462,7 +1492,7 @@
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
-    copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
+    copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }
