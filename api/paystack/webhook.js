@@ -32,7 +32,7 @@ module.exports = async function paystackWebhook(req, res) {
     await callFinalize(reference);
     return sendJson(res, 200, { received: true });
   } catch (error) {
-    return sendJson(res, error.statusCode || 500, { error: error.message || "Webhook processing failed." });
+    return sendJson(res, error.statusCode || 500, { error: error.statusCode === 413 ? error.message : (error.message || "Webhook processing failed.") });
   }
 };
 module.exports.config = { api: { bodyParser: false } };
