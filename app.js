@@ -196,10 +196,7 @@
   }
   function openAdminConsole() {
     if (!hasAdminRole()) { showToast("Administrator access is required."); return; }
-    data.mode = "admin";
-    data.page = "overview";
-    data.drawer = "";
-    render();
+    window.location.assign("/admin/dashboard");
   }
   function exitAdminConsole() {
     if (data.mode !== "admin") return;
