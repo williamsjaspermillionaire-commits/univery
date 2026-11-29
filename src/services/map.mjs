@@ -1,0 +1,185 @@
+const GEOCODE_URL = "https://api.geoapify.com/v1/geocode/search";
+const ROUTING_URL = "https://api.geoapify.com/v1/routing";
+
+export function createMapService({ client, apiKey = "" } = {}) {
+  const key = String(apiKey || "").trim();
+  const geocodeCache = new Map();
+  const routeCache = new Map();
+
+  async function geocode(address, bias) {
+    const query = String(address || "").trim();
+    if (!query || !key) return null;
+    const cacheKey = query.toLowerCase() + "|" + (bias ? bias.lon + "," + bias.lat : "");
+    if (geocodeCache.has(cacheKey)) return geocodeCache.get(cacheKey);
+    const params = new URLSearchParams({
+      text: query,
+      filter: "countrycode:ng",
+      limit: "1",
+      format: "json",
+      apiKey: key
+    });
+    if (bias && Number.isFinite(bias.lat) && Number.isFinite(bias.lon)) {
+      params.set("bias", "proximity:" + bias.lon + "," + bias.lat);
+    }
+    const response = await fetch(GEOCODE_URL + "?" + params.toString());
+    if (!response.ok) throw new Error("Could not locate this campus address.");
+    const result = await response.json();
+    const first = result?.results?.[0];
+    const point = first && Number.isFinite(Number(first.lat)) && Number.isFinite(Number(first.lon))
+      ? {
+          lat: Number(first.lat),
+          lon: Number(first.lon),
+          confidence: Number(first.rank?.confidence || 0),
+          formatted: String(first.formatted || query)
+        }
+      : null;
+    geocodeCache.set(cacheKey, point);
+    return point;
+  }
+
+  async function routeBetween(from, to) {
+    if (!from || !to || !key) return null;
+    const cacheKey = [from.lat, from.lon, to.lat, to.lon].join("|");
+    if (routeCache.has(cacheKey)) return routeCache.get(cacheKey);
+    const params = new URLSearchParams({
+      waypoints: from.lat + "," + from.lon + "|" + to.lat + "," + to.lon,
+      mode: "drive",
+      format: "geojson",
+      apiKey: key
+    });
+    const response = await fetch(ROUTING_URL + "?" + params.toString());
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.message || "A road route could not be calculated.");
+    }
+    const result = await response.json();
+    routeCache.set(cacheKey, result);
+    return result;
+  }
+
+  async function mountOrderMap(containerId, order) {
+    const node = document.getElementById(containerId);
+    if (!node) return () => {};
+    if (!window.L) {
+      node.textContent = "The map library could not be loaded. Refresh to try again.";
+      return () => {};
+    }
+    if (!key) {
+      node.textContent = "Map service is not configured yet.";
+      return () => {};
+    }
+
+    const L = window.L;
+    const map = L.map(node, { scrollWheelZoom: false, tap: true });
+    let channel = null;
+    let riderMarker = null;
+    let active = true;
+    let routeLayer = null;
+    const cleanup = () => {
+      active = false;
+      if (channel) client?.removeChannel(channel);
+      map.remove();
+    };
+
+    L.tileLayer("https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey={apiKey}", {
+      apiKey: key,
+      maxZoom: 20,
+      attribution: 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> | © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
+    }).addTo(map);
+
+    try {
+      const campusLabel = String(window.UNIVERY_CONTEXT?.campusLabel || "University of Port Harcourt, Choba");
+      const campus = await geocode(campusLabel + ", Port Harcourt, Rivers State, Nigeria");
+      if (!active) return cleanup;
+      if (!campus) throw new Error("Campus location could not be found. Check the campus address.");
+      map.setView([campus.lat, campus.lon], 15);
+
+      const merchant = order.merchant_businesses || {};
+      const address = order.delivery_address_snapshot || {};
+      const pickupText = [merchant.public_address, campusLabel, "Port Harcourt, Nigeria"].filter(Boolean).join(", ");
+      const dropoffText = [address.address_line1, address.address_line2, address.label, campusLabel, "Port Harcourt, Nigeria"].filter(Boolean).join(", ");
+      const [pickupResult, dropoffResult] = await Promise.all([
+        geocode(pickupText, campus),
+        geocode(dropoffText, campus)
+      ]);
+      if (!active) return cleanup;
+      const pickup = pickupResult || campus;
+      const dropoff = dropoffResult || campus;
+
+      const pickupMarker = L.circleMarker([pickup.lat, pickup.lon], {
+        radius: 9, color: "#171816", weight: 2, fillColor: "#C8FF45", fillOpacity: 1
+      }).addTo(map).bindTooltip("Store pickup");
+      const dropoffMarker = L.circleMarker([dropoff.lat, dropoff.lon], {
+        radius: 9, color: "#FFFFFF", weight: 2, fillColor: "#171816", fillOpacity: 1
+      }).addTo(map).bindTooltip("Delivery location");
+
+      let bounds = L.latLngBounds([pickupMarker.getLatLng(), dropoffMarker.getLatLng()]);
+      const summary = document.getElementById(containerId + "-summary");
+      if (!pickupResult || !dropoffResult || pickup.confidence < 0.35 || dropoff.confidence < 0.35) {
+        if (summary) summary.textContent = "Approximate campus locations · confirm exact hostel and store landmarks with your rider.";
+      } else if (summary) {
+        summary.textContent = "Finding the best campus road route…";
+      }
+
+      try {
+        const route = await routeBetween(pickup, dropoff);
+        if (!active) return cleanup;
+        if (route?.features?.length) {
+          routeLayer = L.geoJSON(route, {
+            style: { color: "#8DBD19", weight: 5, opacity: 0.9 }
+          }).addTo(map);
+          bounds = bounds.extend(routeLayer.getBounds());
+          const properties = route.features[0].properties || {};
+          if (summary && pickup.confidence >= 0.35 && dropoff.confidence >= 0.35) {
+            const km = Number(properties.distance || 0) / 1000;
+            const minutes = Math.ceil(Number(properties.time || 0) / 60);
+            summary.textContent = km > 0 ? km.toFixed(1) + " km · about " + minutes + " min by road" : "Route calculated";
+          }
+        }
+      } catch (error) {
+        if (summary) summary.textContent = "Pickup and delivery pins shown. Road route is temporarily unavailable.";
+      }
+
+      map.fitBounds(bounds.pad(0.22), { maxZoom: 17 });
+      const riderId = order.assigned_rider_id;
+      const updateRider = (row) => {
+        if (!active || !row || row.availability !== "available" || Date.now() - Date.parse(row.updated_at) > 120000) {
+          if (riderMarker) { map.removeLayer(riderMarker); riderMarker = null; }
+          return;
+        }
+        const point = [Number(row.latitude), Number(row.longitude)];
+        if (!Number.isFinite(point[0]) || !Number.isFinite(point[1])) return;
+        if (!riderMarker) {
+          riderMarker = L.circleMarker(point, {
+            radius: 10, color: "#FFFFFF", weight: 3, fillColor: "#2F7D4A", fillOpacity: 1
+          }).addTo(map).bindTooltip("Your rider · live GPS");
+        } else {
+          riderMarker.setLatLng(point);
+        }
+      };
+
+      if (riderId && client) {
+        const { data: location } = await client.from("rider_live_locations")
+          .select("user_id,latitude,longitude,availability,updated_at")
+          .eq("user_id", riderId)
+          .maybeSingle();
+        if (!active) return cleanup;
+        updateRider(location);
+        channel = client.channel("univery-order-rider-" + order.id)
+          .on("postgres_changes", {
+            event: "*",
+            schema: "public",
+            table: "rider_live_locations",
+            filter: "user_id=eq." + riderId
+          }, (payload) => updateRider(payload.new || null))
+          .subscribe();
+      }
+      window.requestAnimationFrame(() => { if (active) map.invalidateSize(); });
+    } catch (error) {
+      if (active) node.textContent = error.message || "The delivery map could not be loaded.";
+    }
+    return cleanup;
+  }
+
+  return Object.freeze({ mountOrderMap });
+}
