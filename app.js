@@ -1531,7 +1531,7 @@
     try { await navigator.clipboard.writeText(text); showToast("Referral link copied."); }
     catch (_) { showToast("Your referral code is " + code); }
   }
-  function toggleStore() { showToast("Store status controls will sync once the merchant API is connected."); }
+  function toggleStore() { if (window.Partner?.toggleStore) return window.Partner.toggleStore(); showToast("Open the merchant workspace to manage your storefront."); }
   async function applyForRole(role) {
     if (runtime.preview || !window.Partner) { showToast("Partner application needs a connected account."); return; }
     window.Partner.applicationForm(role);
