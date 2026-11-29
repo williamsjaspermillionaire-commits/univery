@@ -536,7 +536,7 @@
       if (pushStatus.enabled) {
         await window.UNIVERY_PUSH.unsubscribe();
         pushStatus = { loading: false, enabled: false, count: 0 };
-        showToast("Push notifications disabled on your devices.");
+        showToast("Push notifications disabled on this device.");
       } else {
         const result = await window.UNIVERY_PUSH.subscribe();
         if (!result.enabled) throw new Error(result.permission === "denied" ? "Notifications are blocked in your browser settings." : "Notifications could not be enabled on this device.");
@@ -1399,7 +1399,10 @@
   });
   async function signOut() {
     if (!window.UNIVERY_SIGN_OUT) { showToast("Sign out is unavailable right now."); return; }
-    try { await window.UNIVERY_SIGN_OUT(); }
+    try {
+      if (window.UNIVERY_PUSH?.unsubscribe) await window.UNIVERY_PUSH.unsubscribe();
+      await window.UNIVERY_SIGN_OUT();
+    }
     catch (error) { showToast(error.message || "Could not sign out. Please try again."); }
   }
   function setIdentity(nextRuntime) {
