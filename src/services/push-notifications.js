@@ -23,6 +23,17 @@ export function createPushNotificationService(supabase) {
     return { permission, enabled: true };
   }
 
+  async function getStatus() {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) return { enabled: false, count: 0 };
+    const { data, error } = await supabase.from("push_subscriptions")
+      .select("id,platform,updated_at")
+      .eq("user_id", user.id);
+    if (error) throw error;
+    return { enabled: Boolean(data?.length), count: data?.length || 0 };
+  }
+
   async function unsubscribe() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
@@ -36,5 +47,5 @@ export function createPushNotificationService(supabase) {
     return listenForForegroundPush(callback);
   }
 
-  return { subscribe, unsubscribe, onForeground };
+  return { subscribe, unsubscribe, getStatus, onForeground };
 }
