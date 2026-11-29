@@ -1308,7 +1308,9 @@
   function toggleRiderLocationSharing() {
     if (riderLocationSharing) {
       if (riderLocationWatchId !== null) navigator.geolocation.clearWatch(riderLocationWatchId);
+      if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
       riderLocationWatchId = null;
+      riderLocationHeartbeatId = null;
       riderLocationSharing = false;
       if (riderLastPosition) void writeRiderLocation(riderLastPosition, "offline").catch(() => {});
       showToast("Live location sharing stopped."); window.Partner?.refresh?.();
@@ -1323,17 +1325,26 @@
       (position) => { void writeRiderLocation(position, "available").catch((error) => showToast(error.message || "Could not update your location.")); },
       (error) => {
         if (riderLocationWatchId !== null) navigator.geolocation.clearWatch(riderLocationWatchId);
+        if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
         riderLocationWatchId = null;
+        riderLocationHeartbeatId = null;
         riderLocationSharing = false;
         showToast(error.message || "Location permission was not granted."); window.Partner?.refresh?.();
       },
       { enableHighAccuracy: true, maximumAge: 12000, timeout: 20000 }
     );
+    riderLocationHeartbeatId = window.setInterval(() => {
+      if (riderLocationSharing && riderLastPosition) {
+        void writeRiderLocation(riderLastPosition, "available").catch((error) => showToast(error.message || "Could not refresh your live location."));
+      }
+    }, 45000);
     showToast("Location sharing requested. Keep this screen open while on duty.");
   }
   window.addEventListener("pagehide", () => {
     if (riderLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(riderLocationWatchId);
+    if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
     riderLocationWatchId = null;
+    riderLocationHeartbeatId = null;
     riderLocationSharing = false;
   });
   async function signOut() {
