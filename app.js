@@ -1484,5 +1484,5 @@
   const params = new URLSearchParams(location.search);
   if (params.get("ref")) data.pendingReferral = params.get("ref");
   render();
-  if (!runtime.preview) { void refreshLiveCatalog(); void verifyReturnedPayment(); }
+  if (!runtime.preview) { syncCustomerOrderRealtime(); void refreshLiveCatalog(); void verifyReturnedPayment(); }
 })();
