@@ -1400,7 +1400,7 @@
   async function signOut() {
     if (!window.UNIVERY_SIGN_OUT) { showToast("Sign out is unavailable right now."); return; }
     try {
-      if (window.UNIVERY_PUSH?.unsubscribe) await window.UNIVERY_PUSH.unsubscribe();
+      if (window.UNIVERY_PUSH?.unsubscribe) await window.UNIVERY_PUSH.unsubscribe().catch(() => {});
       await window.UNIVERY_SIGN_OUT();
     }
     catch (error) { showToast(error.message || "Could not sign out. Please try again."); }
