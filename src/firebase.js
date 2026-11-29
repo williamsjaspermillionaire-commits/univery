@@ -37,6 +37,16 @@ export async function enablePushNotifications(vapidPublicKey = import.meta.env.V
   return { permission, token: token || null };
 }
 
+export async function getExistingPushToken(vapidPublicKey = import.meta.env.VITE_FIREBASE_VAPID_KEY) {
+  if (!vapidPublicKey || typeof window === "undefined" || !("serviceWorker" in navigator)) return null;
+  if (Notification.permission !== "granted") return null;
+  const messaging = await getFirebaseMessaging();
+  if (!messaging) return null;
+  const registration = await navigator.serviceWorker.getRegistration("/firebase-messaging-sw.js");
+  if (!registration) return null;
+  return getToken(messaging, { vapidKey: vapidPublicKey, serviceWorkerRegistration: registration });
+}
+
 export async function listenForForegroundPush(callback) {
   const messaging = await getFirebaseMessaging();
   if (!messaging) return () => {};
