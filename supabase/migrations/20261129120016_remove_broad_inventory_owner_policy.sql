@@ -1,0 +1,1 @@
+drop policy product_inventory_owner_access on public.product_inventory;
