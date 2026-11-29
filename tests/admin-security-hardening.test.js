@@ -52,6 +52,11 @@ test("merchant product creation relies on the inventory initialization trigger",
   assert.match(partner, /business_type==="grocery"/);
 });
 
+test("support assignment handles stale records safely", () => {
+  assert.match(admin, /Support ticket not found\. Refresh and try again/);
+  assert.match(admin, /\?\.value\|\|null/);
+});
+
 test("admin navigation exposes settings and overview customer count is role-based", () => {
   assert.match(admin, /settings:\["Settings","settings"\]/);
   assert.match(admin, /\["user_roles","Customers",\["role","customer"\]\]/);
