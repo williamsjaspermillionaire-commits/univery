@@ -1,3 +1,4 @@
+import { firebaseApp } from "./firebase.js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { renderMissingConfiguration, startAuthentication } from "./auth.js";
 import { createCatalogService } from "./services/catalog.mjs";
@@ -5,6 +6,8 @@ import { createCustomerCommerceService } from "./services/customer-commerce.mjs"
 import { createReferralService } from "./services/referrals.mjs";
 import { startAdminPortal } from "./admin-access.js";
 import "./partner-workspaces.js";
+
+window.UNIVERY_FIREBASE = firebaseApp;
 
 if (window.location.pathname.startsWith("/admin")) {
   startAdminPortal();
