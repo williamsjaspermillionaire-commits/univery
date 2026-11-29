@@ -283,6 +283,18 @@ export function createCustomerCommerceService(client) {
     return { removed: false, quantity: data.quantity };
   }
 
+  async function listOrders({ userId, limit = 50 } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    const safeLimit = Number.isInteger(limit) ? Math.min(100, Math.max(1, limit)) : 50;
+    const { data, error } = await client.from("orders")
+      .select("id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,total_kobo,delivery_address_snapshot,customer_note,assigned_rider_id,payment_expires_at,created_at,updated_at,order_items(id,product_id,product_name,quantity,unit_price_kobo,line_total_kobo),merchant_businesses(name,public_address)")
+      .eq("customer_id", ownerId)
+      .order("created_at", { ascending: false })
+      .limit(safeLimit);
+    if (error) throw queryError(error, "Could not load your orders.");
+    return data || [];
+  }
+
   async function createOrderFromCart({ userId, cartId, addressId, customerNote = null } = {}) {
     const ownerId = await clientUserId(client, userId);
     const selectedCartId = requireId(cartId, "Bag");
@@ -306,5 +318,5 @@ export function createCustomerCommerceService(client) {
     return data;
   }
 
-  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity, createOrderFromCart });
+  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders });
 }
