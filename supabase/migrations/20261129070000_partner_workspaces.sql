@@ -74,7 +74,7 @@ end;$$;
 revoke all on function private.partner_order_action(uuid,text) from public,anon;
 grant execute on function private.partner_order_action(uuid,text) to authenticated;
 create or replace function public.partner_order_action(p_order_id uuid,p_action text)
-returns public.orders language plpgsql security definer set search_path=pg_catalog,public,private as $$
+returns public.orders language plpgsql security invoker set search_path=pg_catalog,public,private as $$
 begin if auth.uid() is null then raise exception 'Sign in to continue'; end if; return private.partner_order_action(p_order_id,p_action); end;$$;
 revoke all on function public.partner_order_action(uuid,text) from public,anon;
 grant execute on function public.partner_order_action(uuid,text) to authenticated;
