@@ -762,15 +762,26 @@
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">AMBASSADOR MODE</span><h1>Earnings</h1><p>Rewards recorded against eligible referrals.</p></div></div><div class="rider-stat-grid referral-stats"><div class="rider-stat-card"><span>Paid</span><strong>' + money(Number(d.paidKobo || 0) / 100) + '</strong><small>Marked paid in the ledger</small></div><div class="rider-stat-card"><span>Qualified</span><strong>' + money(Number(d.qualifiedKobo || 0) / 100) + '</strong><small>Awaiting payout</small></div><div class="rider-stat-card"><span>Pending referrals</span><strong>' + Number(d.pending || 0) + '</strong><small>Not yet qualified</small></div></div><div class="detail-panel"><div class="panel-title"><h2>Paid rewards</h2></div>' + (paid.length ? paid.map(row => '<div class="receipt-line"><span>Referral · ' + fmtTime(row.paid_at || row.created_at) + '</span><strong>' + money(Number(row.reward_kobo || 0) / 100) + '</strong></div>').join("") : '<p class="muted">No referral rewards have been marked paid yet.</p>') + '</div></main>';
   }
   function chatContextLabel(conversation) {
-    return conversation.order_id
-      ? "Order " + String(conversation.order_id).slice(0, 8).toUpperCase()
-      : (conversation.businessName || "Store conversation");
+    if (conversation.conversation_type === "support") return "Official UNIVERY customer support";
+    if (conversation.order_id) {
+      const roles = [...new Set((conversation.participants || []).filter((p) => p.user_id !== runtime.user?.id).map((p) => p.participant_role))];
+      const labels = roles.map((role) => ({ customer: "Customer", merchant: "Store", rider: "Rider", admin: "UNIVERY Support" }[role] || "Member"));
+      return "Order " + String(conversation.order_id).slice(0, 8).toUpperCase() + (labels.length ? " · " + labels.join(" + ") : " · Order chat");
+    }
+    return "Private conversation with " + (conversation.businessName || "this store");
   }
   function chatRoleLabel(conversation) {
-    const other = (conversation.participants || []).find((p) => p.user_id !== runtime.user?.id);
-    if (!other) return "Your order chat";
-    if (other.participant_role === "merchant" && conversation.businessName) return conversation.businessName;
-    return ({ customer: "Customer", merchant: "Merchant", rider: "Rider" }[other.participant_role] || "UNIVERY user");
+    if (conversation.conversation_type === "support") return "UNIVERY Support";
+    const mine = (conversation.participants || []).find((p) => p.user_id === runtime.user?.id);
+    const others = (conversation.participants || []).filter((p) => p.user_id !== runtime.user?.id);
+    if (!others.length) return "Your conversation";
+    if (conversation.order_id) {
+      if (mine?.participant_role === "rider") return "Customer & Store";
+      if (mine?.participant_role === "merchant") return "Customer & Rider";
+      return conversation.businessName || "Store & Rider";
+    }
+    if (conversation.businessName) return conversation.businessName;
+    return ({ customer: "Customer", merchant: "Merchant", rider: "Rider", admin: "UNIVERY Support" }[others[0].participant_role] || "UNIVERY user");
   }
   function renderChatPage() {
     if (runtime.preview) return connectedFeatureNotice("UNIVERY Connect", "Live conversations are available to signed-in customers, merchants and riders on connected orders.");
@@ -870,7 +881,11 @@
     chatState.status = "loading"; chatState.error = "";
     render();
     try {
-      const { data: conversations, error } = await client.from("chat_conversations").select("id,order_id,business_id,updated_at").order("updated_at", { ascending: false }).limit(50);
+      if ((runtime.roles || []).includes("customer")) {
+        const { error: supportError } = await client.rpc("start_customer_support_chat");
+        if (supportError) throw supportError;
+      }
+      const { data: conversations, error } = await client.from("chat_conversations").select("id,order_id,business_id,conversation_type,updated_at").order("updated_at", { ascending: false }).limit(50);
       if (error) throw error;
       const ids = (conversations || []).map((x) => x.id);
       if (!ids.length) {
