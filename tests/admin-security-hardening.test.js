@@ -68,6 +68,11 @@ test("merchant product creation relies on the inventory initialization trigger",
   assert.match(partner, /business_type==="grocery"/);
 });
 
+test("merchant admin reviews record optional reviewer notes", () => {
+  assert.match(admin, /p_reviewer_note:note\.trim\(\)\|\|null/);
+  assert.match(admin, /review_merchant_business/);
+});
+
 test("role application review shows submitted details and stores reviewer notes", () => {
   assert.match(admin, /application_details/);
   assert.match(admin, /jsonDetails\(x\.application_details\)/);
