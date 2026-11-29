@@ -118,6 +118,7 @@
   let liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" };
   let liveCartState = { status: "idle", carts: [], error: "" };
   let liveAddressState = { status: "idle", addresses: [], error: "" };
+  let liveOrderState = { status: "idle", orders: [], error: "" };
   let commerceLoadKey = "";
   let editingAddressId = null;
   let riderLocationWatchId = null;
@@ -358,10 +359,12 @@
     commerceLoadKey = loadKey;
     if (liveAddressState.status === "idle" || force) liveAddressState = { ...liveAddressState, status: "loading", error: "" };
     if (liveCartState.status === "idle" || force) liveCartState = { ...liveCartState, status: "loading", error: "" };
+    if (liveOrderState.status === "idle" || force) liveOrderState = { ...liveOrderState, status: "loading", error: "" };
     render();
-    const [addressesResult, cartsResult] = await Promise.allSettled([
+    const [addressesResult, cartsResult, ordersResult] = await Promise.allSettled([
       service.listAddresses({ userId, campusId }),
-      service.listCarts({ userId, businessIds: liveCatalog.businesses.map((business) => business.id) })
+      service.listCarts({ userId, businessIds: liveCatalog.businesses.map((business) => business.id) }),
+      service.listOrders({ userId })
     ]);
     if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey) return;
     liveAddressState = addressesResult.status === "fulfilled"
@@ -370,6 +373,9 @@
     liveCartState = cartsResult.status === "fulfilled"
       ? { status: "ready", carts: cartsResult.value, error: "" }
       : { status: "error", carts: [], error: cartsResult.reason?.message || "Could not load your bag." };
+    liveOrderState = ordersResult.status === "fulfilled"
+      ? { status: "ready", orders: ordersResult.value, error: "" }
+      : { status: "error", orders: [], error: ordersResult.reason?.message || "Could not load your orders." };
     if (!data.selectedAddress || !liveAddressState.addresses.some((address) => address.id === data.selectedAddress)) {
       data.selectedAddress = liveAddressState.addresses.find((address) => address.isDefault)?.id || liveAddressState.addresses[0]?.id || null;
     }
@@ -414,7 +420,27 @@
     const active = !["COMPLETED", "CANCELLED", "REJECTED"].includes(order.status);
     return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (active ? "live" : "") + '">' + (merchant ? esc(merchant.monogram) : "U") + '</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant ? merchant.name : "Campus delivery") + '</strong><span class="status-pill status-' + order.status.toLowerCase() + '">' + esc(statusLabel(order.status)) + '</span></div><p>' + order.items.reduce((s, r) => s + r.qty, 0) + " items · " + money(order.total) + " · " + fmtTime(order.createdAt) + '</p><div class="order-card-items">' + order.items.map((r) => esc(productOf(r.productId)?.name || "Item") + " × " + r.qty).join(" · ") + '</div></div></div><button class="btn btn-secondary order-view" onclick="App.openOrder(\'' + order.id + '\')">' + (active ? "Track order " : "View details ") + icon("arrow", 15) + "</button></article>";
   }
+  function liveOrderCard(order) {
+    const merchant = order.merchant_businesses || {};
+    const items = order.order_items || [];
+    const unpaid = order.payment_status !== "paid";
+    const status = ({ awaiting_payment: "Awaiting payment", placed: "New order", merchant_accepted: "Accepted", preparing: "Preparing", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned", picked_up: "Picked up", in_transit: "On the way", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled" })[order.status] || order.status;
+    const actions = unpaid && order.status === "awaiting_payment"
+      ? '<button class="btn btn-lime order-view" onclick="App.payExistingOrder(\\'' + esc(order.id) + '\\')">Continue payment · ' + money(Number(order.total_kobo || 0) / 100) + '</button>'
+      : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(\\'' + esc(order.id) + '\\')">Track order ' + icon("arrow", 15) + '</button>';
+    return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + '</article>';
+  }
   function pageOrders() {
+    if (!runtime.preview) {
+      if (liveOrderState.status === "loading" || liveOrderState.status === "idle") return '<main class="page-content"><div class="empty-state"><h3>Loading your orders…</h3></div></main>';
+      if (liveOrderState.status === "error") return '<main class="page-content"><div class="notice-card"><p>' + esc(liveOrderState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshCustomerData(true)">Try again</button></div></main>';
+      const orders = liveOrderState.orders || [];
+      const activeLive = orders.filter((o) => !["delivered", "completed", "cancelled"].includes(o.status));
+      const pastLive = orders.filter((o) => ["delivered", "completed", "cancelled"].includes(o.status));
+      return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ORDERS</span><h1>Orders</h1><p>Real orders from your campus stores.</p></div><button class="btn btn-secondary" onclick="App.setPage(\\'explore\\')">Explore campus ' + icon("arrow", 15) + '</button></div>' +
+        (activeLive.length ? '<section class="content-section">' + sectionTitle("In progress · " + activeLive.length) + '<div class="order-list">' + activeLive.map(liveOrderCard).join("") + '</div></section>' : '<div class="empty-state orders-empty"><span class="empty-illustration">🥡</span><h3>Your next good thing starts here</h3><p>Your paid orders and their progress will appear here.</p><button class="btn btn-lime" onclick="App.setPage(\\'explore\\')">Explore campus ' + icon("arrow", 16) + '</button></div>') +
+        (pastLive.length ? '<section class="content-section">' + sectionTitle("Order history") + '<div class="order-list">' + pastLive.map(liveOrderCard).join("") + '</div></section>' : '') + '</main>';
+    }
     const active = data.orders.filter((o) => !["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status));
     const past = data.orders.filter((o) => ["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status));
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ORDERS</span><h1>Orders</h1><p>Pick up where you left off.</p></div><button class="btn btn-secondary" onclick="App.setPage(\'explore\')">Explore campus ' + icon("arrow", 15) + "</button></div>" +
@@ -754,7 +780,15 @@
         const price = product ? '<span>' + esc(product.price) + '</span>' : '<span class="cart-item-unavailable">This product is no longer available</span>';
         return '<article class="cart-item"><span class="cart-item-art live-cart-art" aria-hidden="true">' + esc(name.slice(0, 1).toUpperCase()) + '</span><div class="cart-item-copy"><strong>' + esc(name) + '</strong><small>' + esc(store?.name || "Campus store") + '</small>' + price + '</div><div class="qty-control"><button type="button" onclick="App.changeQty(\'' + esc(item.id) + '\',-1,\'' + esc(cart.id) + '\')" aria-label="Decrease ' + esc(name) + ' quantity">' + icon("minus", 14) + '</button><strong>' + item.quantity + '</strong><button type="button" onclick="App.changeQty(\'' + esc(item.id) + '\',1,\'' + esc(cart.id) + '\')" aria-label="Increase ' + esc(name) + ' quantity">' + icon("plus", 14) + '</button></div></article>';
       }).join("");
-      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '</section>';
+      const subtotal = cart.items.reduce((sum, item) => {
+        const product = liveCatalog.products.find((row) => row.id === item.productId);
+        return sum + (product ? Number(product.priceKobo || 0) * Number(item.quantity || 0) : 0);
+      }, 0);
+      const deliveryFee = Number(store?.deliveryFeeKobo || 0);
+      const serviceFee = Math.round(subtotal * 0.025);
+      const total = subtotal + deliveryFee + serviceFee;
+      const canCheckout = Boolean(address && subtotal > 0 && cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId)));
+      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '<div class="cart-totals"><div><span>Items</span><strong>' + money(subtotal / 100) + '</strong></div><div><span>Delivery</span><strong>' + money(deliveryFee / 100) + '</strong></div><div><span>Service fee</span><strong>' + money(serviceFee / 100) + '</strong></div><div class="total-line"><span>Total</span><strong>' + money(total / 100) + '</strong></div></div><button class="btn btn-lime checkout-btn" type="button" onclick="App.checkoutCart(\\'' + esc(cart.id) + '\\')" ' + (canCheckout ? '' : 'disabled') + '>Secure checkout · ' + money(total / 100) + '</button></section>';
     }).join("");
     const body = liveCartState.status === "loading" || liveCartState.status === "idle"
       ? '<div class="empty-state drawer-empty"><h3>Loading your bag</h3><p>Your saved items are being loaded securely.</p></div>'
@@ -762,7 +796,7 @@
         ? '<div class="notice-card" role="alert"><h3>We could not load your bag</h3><p>' + esc(liveCartState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshCustomerData(true)">Try again</button></div>'
         : count ? '<div class="cart-items live-cart-items">' + cartContents + '</div>'
           : '<div class="empty-state drawer-empty"><span class="empty-illustration">' + icon("bag", 24) + '</span><h3>Your bag is empty</h3><p>Add a product from a live campus store. Your bag will be saved to your account.</p><button class="btn btn-lime" onclick="App.closeDrawer();App.setPage(\'explore\')">Explore campus</button></div>';
-    const delivery = count && liveCartState.status === "ready" ? '<div class="cart-checkout live-cart-summary"><div class="cart-address"><span>' + icon("pin", 17) + '</span><div><small>DELIVERY LOCATION</small><strong>' + esc(address ? address.label : "No location selected") + '</strong><p>' + esc(address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a campus delivery location") + '</p></div><button type="button" onclick="App.openAddresses()">Manage</button></div><button class="btn btn-lime checkout-btn" type="button" disabled aria-disabled="true">Checkout is not available yet</button><p class="demo-disclaimer">Your bag and saved locations are connected. Payment and order placement are not enabled.</p></div>' : "";
+    const delivery = count && liveCartState.status === "ready" ? '<div class="cart-checkout live-cart-summary"><div class="cart-address"><span>' + icon("pin", 17) + '</span><div><small>DELIVERY LOCATION</small><strong>' + esc(address ? address.label : "No location selected") + '</strong><p>' + esc(address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a campus delivery location") + '</p></div><button type="button" onclick="App.openAddresses()">Manage</button></div><p class="demo-disclaimer">Secure Paystack checkout · Test mode. Each store is checked out separately.</p></div>' : "";
     return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag"><div class="drawer-head"><div><span class="eyebrow">SAVED TO YOUR ACCOUNT</span><h2>Bag <span>(' + count + ')</span></h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close bag">' + icon("close", 20) + '</button></div>' + body + delivery + '</aside>';
   }
   function renderAddressDrawer() {
@@ -875,8 +909,95 @@
     if (!runtime.preview) void refreshCustomerData(true);
   }
   function closeDrawer() { data.drawer = ""; render(); }
+  async function checkoutCart(cartId) {
+    if (runtime.preview) return checkout();
+    if (!(runtime.roles || []).includes("customer")) return showToast("Customer access is required to place an order.");
+    const cart = liveCartState.carts.find((item) => item.id === cartId);
+    if (!cart || !cart.items.length) return showToast("This store bag is empty.");
+    if (!data.selectedAddress) { openAddresses(); return showToast("Add a delivery location before checkout."); }
+    const store = liveCatalog.businesses.find((business) => business.id === cart.businessId);
+    if (!store) return showToast("This store is no longer available.");
+    const allProductsAvailable = cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId && product.businessId === cart.businessId));
+    if (!allProductsAvailable) return showToast("Remove unavailable products before checkout.");
+    try {
+      data.drawer = "";
+      render();
+      showToast("Creating your secure order…");
+      const order = await window.UNIVERY_CUSTOMER_COMMERCE.createOrderFromCart({
+        userId: runtime.user?.id,
+        cartId: cart.id,
+        addressId: data.selectedAddress
+      });
+      const { data: sessionData, error: sessionError } = await window.UNIVERY_SUPABASE.auth.getSession();
+      if (sessionError || !sessionData?.session?.access_token) throw new Error("Your sign-in session expired. Sign in again to continue.");
+      const response = await fetch("/api/paystack/initialize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionData.session.access_token },
+        body: JSON.stringify({ orderId: order.id })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.authorizationUrl) {
+        await refreshCustomerData(true);
+        data.page = "orders";
+        render();
+        throw new Error(result.error || "Your order was saved, but payment could not start. Continue payment from Orders.");
+      }
+      window.location.assign(result.authorizationUrl);
+    } catch (error) {
+      showToast(error?.message || "Could not start checkout. Please try again.");
+    }
+  }
+  async function payExistingOrder(orderId) {
+    try {
+      const { data: sessionData, error: sessionError } = await window.UNIVERY_SUPABASE.auth.getSession();
+      if (sessionError || !sessionData?.session?.access_token) throw new Error("Sign in again to continue.");
+      const response = await fetch("/api/paystack/initialize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionData.session.access_token },
+        body: JSON.stringify({ orderId })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.authorizationUrl) throw new Error(result.error || "Could not reopen secure checkout.");
+      window.location.assign(result.authorizationUrl);
+    } catch (error) { showToast(error?.message || "Could not continue payment."); }
+  }
+  function openLiveOrder(orderId) {
+    data.selectedOrder = orderId;
+    data.page = "orders";
+    render();
+    showToast("Live order detail and map tracking are the next customer-screen build.");
+  }
+  async function verifyReturnedPayment() {
+    const params = new URLSearchParams(window.location.search || "");
+    const reference = params.get("payment_reference");
+    const resultFlag = params.get("payment_result");
+    if (!reference && !resultFlag) return;
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.hash); } catch (_) {}
+    if (!reference) { showToast("Payment was not confirmed. Check Orders before trying again."); return; }
+    try {
+      const { data: sessionData, error: sessionError } = await window.UNIVERY_SUPABASE.auth.getSession();
+      if (sessionError || !sessionData?.session?.access_token) throw new Error("Sign in again to verify your payment.");
+      const response = await fetch("/api/paystack/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionData.session.access_token },
+        body: JSON.stringify({ reference })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.status !== "paid") throw new Error(result.error || "Paystack has not confirmed this payment yet.");
+      data.page = "orders";
+      data.drawer = "";
+      await refreshCustomerData(true);
+      render();
+      showToast("Payment confirmed. Your order is now with the store.");
+    } catch (error) {
+      data.page = "orders";
+      await refreshCustomerData(true);
+      render();
+      showToast(error?.message || "Payment verification is still pending. Check Orders shortly.");
+    }
+  }
   function checkout() {
-    if (!runtime.preview) return showToast("Checkout and payment are not available yet.");
+    if (!runtime.preview) return showToast("Choose a store checkout button to pay for that bag.");
     if (!data.cart.length) return showToast("Your bag is empty.");
     const address = byId(data.addresses, data.selectedAddress);
     if (!address) return showToast("Add a delivery address before checkout.");
@@ -1177,7 +1298,7 @@
 
   window.App = {
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
-    openCart, closeDrawer, checkout, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
+    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
     copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
   };
@@ -1192,5 +1313,5 @@
   const params = new URLSearchParams(location.search);
   if (params.get("ref")) data.pendingReferral = params.get("ref");
   render();
-  if (!runtime.preview) void refreshLiveCatalog();
+  if (!runtime.preview) { void refreshLiveCatalog(); void verifyReturnedPayment(); }
 })();
