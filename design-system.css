@@ -1,0 +1,54 @@
+/* UNIVERY Design System v2 — foundational tokens and responsive surfaces */
+:root{
+  color-scheme:light;
+  --u-lime:#C8FF45; --u-ink:#151515; --u-ivory:#F7F7F2; --u-white:#fff;
+  --u-bg:#F7F7F2; --u-surface:#fff; --u-surface-2:#F1F1EB;
+  --u-text:#151515; --u-text-2:#55564F; --u-text-3:#73746D;
+  --u-line:rgba(21,21,21,.10); --u-line-strong:rgba(21,21,21,.17);
+  --u-glass:rgba(255,255,255,.78); --u-glass-line:rgba(255,255,255,.65);
+  --u-shadow-sm:0 2px 12px rgba(21,21,21,.045);
+  --u-shadow:0 12px 36px rgba(21,21,21,.09);
+  --u-shadow-float:0 18px 55px rgba(21,21,21,.14);
+  --u-radius-sm:12px; --u-radius-md:18px; --u-radius-lg:24px; --u-radius-xl:30px;
+  --u-ease:cubic-bezier(.2,.75,.25,1);
+}
+html[data-theme="light"],html[data-theme="system"]{color-scheme:light}
+html[data-theme="dark"]{
+ color-scheme:dark;--u-bg:#171816;--u-surface:#222420;--u-surface-2:#292B26;
+ --u-text:#F5F5EF;--u-text-2:#C3C5BC;--u-text-3:#9B9E94;
+ --u-line:rgba(255,255,255,.10);--u-line-strong:rgba(255,255,255,.17);
+ --u-glass:rgba(29,31,28,.78);--u-glass-line:rgba(255,255,255,.10);
+ --u-shadow-sm:0 2px 12px rgba(0,0,0,.12);--u-shadow:0 12px 36px rgba(0,0,0,.28);--u-shadow-float:0 18px 55px rgba(0,0,0,.42)
+}
+@media(prefers-color-scheme:dark){
+ html[data-theme="system"]{color-scheme:dark;--u-bg:#171816;--u-surface:#222420;--u-surface-2:#292B26;--u-text:#F5F5EF;--u-text-2:#C3C5BC;--u-text-3:#9B9E94;--u-line:rgba(255,255,255,.10);--u-line-strong:rgba(255,255,255,.17);--u-glass:rgba(29,31,28,.78);--u-glass-line:rgba(255,255,255,.10);--u-shadow-sm:0 2px 12px rgba(0,0,0,.12);--u-shadow:0 12px 36px rgba(0,0,0,.28);--u-shadow-float:0 18px 55px rgba(0,0,0,.42)}
+}
+html,body{background:var(--u-bg)!important;color:var(--u-text)!important}
+body{font-family:Inter,"Manrope","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:450;letter-spacing:-.012em}
+h1,h2,h3,h4,h5,strong,b,.brand,.auth-brand{font-weight:750;letter-spacing:-.035em}
+p,small,label,span{ text-rendering:optimizeLegibility}
+a{color:inherit}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--u-lime) 72%,transparent)!important;outline-offset:3px}
+.surface,.card,.section,.metric,.auth-card,.auth-panel,.partner-metric,.partner-card,.product-card,.merchant-card,.empty-state,.chat-empty{background:var(--u-surface);color:var(--u-text);border-color:var(--u-line)}
+input,textarea,select{background:var(--u-surface)!important;color:var(--u-text)!important;border-color:var(--u-line-strong)!important}
+input::placeholder,textarea::placeholder{color:var(--u-text-3)!important}
+button{transition:transform .18s var(--u-ease),box-shadow .18s var(--u-ease),background .18s var(--u-ease),border-color .18s var(--u-ease),color .18s var(--u-ease)}
+button:active{transform:scale(.98)}
+.topbar,.bottom-nav,.nav-dock,.glass,.glass-panel,.modal,.drawer,.floating-panel{background:var(--u-glass)!important;border-color:var(--u-glass-line)!important;backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);box-shadow:var(--u-shadow-sm)}
+.bottom-nav{border-radius:0!important;border-top:1px solid var(--u-line)!important}
+.bottom-nav button{color:var(--u-text-3)!important}
+.bottom-nav button.active{color:var(--u-text)!important}
+.bottom-nav button.active .icon{color:var(--u-ink)!important}
+.bottom-nav button.active:before{background:var(--u-lime)!important}
+.hero,.hero-card{background:var(--u-ink)!important;color:#fff!important}
+.hero p,.hero-copy>p{color:rgba(255,255,255,.72)!important}
+.btn-primary,.button-primary,.primary-action{background:var(--u-lime)!important;color:var(--u-ink)!important;border-color:var(--u-lime)!important;font-weight:750}
+.btn-secondary,.button-secondary{background:var(--u-surface-2)!important;color:var(--u-text)!important;border-color:var(--u-line)!important}
+.page-content,.main-column,.content-wrap{color:var(--u-text)}
+.muted,.sub,.caption,.secondary-text{color:var(--u-text-2)!important}
+@media(max-width:760px){
+ .bottom-nav{padding-bottom:env(safe-area-inset-bottom)!important}
+ .main-column,.page-content{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
