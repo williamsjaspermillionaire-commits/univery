@@ -614,7 +614,7 @@
     const applyRoles = [{ key: "merchant", name: "Merchant" }, { key: "rider", name: "Rider" }, { key: "influencer", name: "Campus ambassador" }];
     const applicationPanel = runtime.preview ? "" : '<section class="detail-panel role-applications"><span class="eyebrow">PARTNER ACCESS</span><h2>Join the campus network</h2><p>Applications are reviewed by UNIVERY operations. Access is added only after approval.</p>' + applyRoles.filter((role) => !(runtime.roles || []).includes(role.key)).map((role) => {
       const pending = applications.some((application) => application.role === role.key && application.status === "pending");
-      const action = "App.applyForRole(" + JSON.stringify(role.key) + ")";
+      const action = "App.applyForRole(\'" + role.key + "\')";
       return '<div class="role-application-row"><span><strong>' + role.name + '</strong><small>' + (pending ? "Under review" : "Request access to this mode") + '</small></span>' + (pending ? '<span class="status-pill">PENDING</span>' : '<button class="btn btn-secondary" onclick="' + action + '">Apply</button>') + '</div>';
     }).join("") + '</section>';
     const profileCard = '<section class="profile-card"><div class="profile-avatar">' + esc(name.charAt(0).toUpperCase()) + '</div><div><h2>' + esc(name) + '</h2><p>' + esc(approvedModes || "Customer") + (runtime.user?.email ? " · " + esc(runtime.user.email) : "") + '</p></div>' + (runtime.preview ? '<span class="session-chip preview-chip">PREVIEW</span>' : "") + '</section>';
