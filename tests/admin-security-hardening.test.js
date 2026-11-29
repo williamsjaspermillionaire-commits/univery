@@ -8,6 +8,7 @@ const staff = await readFile(new URL("../supabase/migrations/20261129120019_secu
 const merchantProfile = await readFile(new URL("../supabase/migrations/20261129120020_secure_merchant_store_profile_updates.sql", import.meta.url), "utf8");
 const inventory = await readFile(new URL("../supabase/migrations/20261129120021_secure_merchant_inventory_adjustments.sql", import.meta.url), "utf8");
 const productAvailability = await readFile(new URL("../supabase/migrations/20261129120022_secure_merchant_product_availability.sql", import.meta.url), "utf8");
+const grantByEmail = await readFile(new URL("../supabase/migrations/20261129120024_admin_staff_grant_by_email.sql", import.meta.url), "utf8");
 
 test("staff grants and revocations are owner-only transactional RPCs and audited", () => {
   assert.match(staff, /drop policy admin_staff_permissions_owner/i);
@@ -15,6 +16,10 @@ test("staff grants and revocations are owner-only transactional RPCs and audited
   assert.match(staff, /private\.is_univery_owner\(\)/i);
   assert.match(staff, /insert into public\.audit_logs/i);
   assert.match(staff, /create or replace function public\.admin_revoke_staff/i);
+  assert.match(grantByEmail, /auth\.users u join public\.profiles p/i);
+  assert.match(grantByEmail, /admin_set_staff_permission\(v_user_id,p_permission\)/i);
+  assert.match(admin, /name="email" type="email"/);
+  assert.match(admin, /rpc\("admin_grant_staff_by_email"/);
   assert.match(admin, /rpc\("admin_set_staff_permission"/);
   assert.match(admin, /rpc\("admin_revoke_staff"/);
   assert.doesNotMatch(admin, /from\("user_roles"\)\.upsert\(/);
