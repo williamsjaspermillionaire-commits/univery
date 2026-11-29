@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const admin = await readFile(new URL("../src/admin-access.js", import.meta.url), "utf8");
+const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+
+test("admin portal has a declared navigation registry", () => {
+  assert.match(admin, /const P\s*=\s*\{/);
+  for (const page of ["overview", "orders", "live", "finance", "support", "applications", "merchants", "customers", "products", "campuses", "universities", "referrals", "audit"]) {
+    assert.match(admin, new RegExp(page + ":\\["));
+  }
+});
+
+test("admin dashboard path dispatches to the private portal", () => {
+  assert.match(main, /window\.location\.pathname\.startsWith\("\/admin"\)/);
+  assert.match(main, /startAdminPortal\(\)/);
+  assert.match(admin, /location\.assign\("\/admin\/dashboard"\)/);
+});
