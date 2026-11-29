@@ -9,6 +9,7 @@ function loadApp(roles) {
   const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
   const values = new Map();
   const host = { innerHTML: "" };
+  const navigations = [];
   const fakeWindow = {
     UniveryDomain: domain,
     UNIVERY_CONTEXT: {
@@ -18,6 +19,12 @@ function loadApp(roles) {
       user: { id: "user-test-1", email: "student@example.test" },
       profile: { full_name: "Test Student" },
       applications: []
+    },
+    location: {
+      search: "",
+      origin: "http://localhost",
+      pathname: "/",
+      assign(url) { navigations.push(url); }
     },
     addEventListener() {},
     clearTimeout() {},
@@ -40,12 +47,12 @@ function loadApp(roles) {
     window: fakeWindow,
     document: fakeDocument,
     localStorage,
-    location: { search: "", origin: "http://localhost", pathname: "/" },
+    location: fakeWindow.location,
     URLSearchParams,
     crypto: require("node:crypto").webcrypto,
     console
   }, { filename: "app.js" });
-  return { app: fakeWindow.App, host, values };
+  return { app: fakeWindow.App, host, values, navigations };
 }
 
 test("authenticated users cannot switch into roles that are not approved", () => {
@@ -74,7 +81,7 @@ test("approved roles are available and saved under the signed-in account", () =>
 });
 
 test("administrator access is separate from ordinary role switching", () => {
-  const { app, host } = loadApp(["customer", "admin"]);
+  const { app, host, navigations } = loadApp(["customer", "admin"]);
   assert.match(host.innerHTML, /Customer mode/);
   assert.doesNotMatch(host.innerHTML, /Operations mode|ADMIN CONSOLE/);
 
@@ -82,19 +89,15 @@ test("administrator access is separate from ordinary role switching", () => {
   assert.match(host.innerHTML, /This mode is not approved for your account/);
 
   app.openAdminConsole();
-  assert.match(host.innerHTML, /ADMIN CONSOLE/);
-  assert.match(host.innerHTML, /Operations tools are not connected yet/);
-  assert.doesNotMatch(host.innerHTML, /LOCAL DEMO DATA|Order value/);
-
-  app.exitAdminConsole();
-  assert.match(host.innerHTML, /Customer mode/);
-  assert.doesNotMatch(host.innerHTML, /ADMIN CONSOLE/);
+  assert.deepEqual(navigations, ["/admin/dashboard"]);
+  assert.doesNotMatch(host.innerHTML, /ADMIN CONSOLE|Operations tools are not connected yet/);
 });
 
 test("an ordinary account cannot open the administrator console", () => {
-  const { app, host } = loadApp(["customer"]);
+  const { app, host, navigations } = loadApp(["customer"]);
   app.openAdminConsole();
   assert.match(host.innerHTML, /Administrator access is required/);
+  assert.deepEqual(navigations, []);
   assert.doesNotMatch(host.innerHTML, /ADMIN CONSOLE|Operations tools are not connected yet/);
 });
 
