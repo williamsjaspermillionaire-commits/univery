@@ -573,6 +573,8 @@
     pushStatus = { ...pushStatus, loading: true };
     render();
     try {
+      // Refresh an already-authorized browser token without prompting again.
+      if (window.UNIVERY_PUSH.refresh) await window.UNIVERY_PUSH.refresh().catch(() => {});
       const result = await window.UNIVERY_PUSH.getStatus();
       pushStatus = { loading: false, enabled: result.enabled === true, count: Number(result.count || 0) };
     } catch (_) {
