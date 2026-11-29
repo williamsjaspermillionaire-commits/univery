@@ -671,6 +671,7 @@
     const box = document.getElementById("chat-messages"); if (box) box.scrollTop = box.scrollHeight;
   }
   function renderPage() {
+    if (!runtime.preview && (data.mode === "merchant" || data.mode === "rider") && window.UNIVERY_PARTNER_WORKSPACE) return window.UNIVERY_PARTNER_WORKSPACE.render();
     if (!runtime.preview && data.page === "messages" && data.mode !== "admin") return renderChatPage();
     if (!runtime.preview && data.mode === "admin") return pageAdminUnavailable();
     if (!runtime.preview && data.mode !== "customer") return connectedRoleNotice();
