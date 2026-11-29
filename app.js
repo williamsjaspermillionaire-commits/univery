@@ -201,7 +201,7 @@
     data.drawer = "";
     persist();
     render();
-    if (page === "orders" && !runtime.preview) void refreshCustomerData(true);
+    if (page === "orders" && data.mode === "customer" && !runtime.preview) void refreshCustomerData(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function merchantName(id) {
@@ -823,7 +823,7 @@
       const deliveryFee = Number(store?.deliveryFeeKobo || 0);
       const serviceFee = Math.round(subtotal * 0.025);
       const total = subtotal + deliveryFee + serviceFee;
-      const canCheckout = Boolean(address && subtotal > 0 && cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId)));
+      const canCheckout = Boolean(address && subtotal > 0 && cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId && product.businessId === cart.businessId)));
       return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '<div class="cart-totals"><div><span>Items</span><strong>' + money(subtotal / 100) + '</strong></div><div><span>Delivery</span><strong>' + money(deliveryFee / 100) + '</strong></div><div><span>Service fee</span><strong>' + money(serviceFee / 100) + '</strong></div><div class="total-line"><span>Total</span><strong>' + money(total / 100) + '</strong></div></div><button class="btn btn-lime checkout-btn" type="button" onclick="App.checkoutCart(\'' + esc(cart.id) + '\')" ' + (canCheckout ? '' : 'disabled') + '>Secure checkout · ' + money(total / 100) + '</button></section>';
     }).join("");
     const body = liveCartState.status === "loading" || liveCartState.status === "idle"
