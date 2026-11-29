@@ -61,7 +61,6 @@ export function createMapService({ client, apiKey = "" } = {}) {
     const node = document.getElementById(containerId);
     if (!node) return () => {};
     if (!window.L) { node.textContent = "The map library could not be loaded."; return () => {}; }
-    if (!key) { node.textContent = "Map service is not configured yet."; return () => {}; }
     const L = window.L;
     const map = L.map(node, { scrollWheelZoom: false, tap: true });
     map.setView([4.9, 6.9], 11);
@@ -79,9 +78,8 @@ export function createMapService({ client, apiKey = "" } = {}) {
     }).addTo(map);
     map.setView([4.895, 6.911], 15);    const summary = document.getElementById(containerId + "-summary");
     try {
-      const campus = await geocode(String(campusLabel) + ", Port Harcourt, Rivers State, Nigeria");
+      const campus = await geocode(String(campusLabel) + ", Port Harcourt, Rivers State, Nigeria") || { lat: 4.895, lon: 6.911, confidence: 0, formatted: "University of Port Harcourt, Choba" };
       if (!active) return cleanup;
-      if (!campus) throw new Error("Campus location could not be found.");
       map.setView([campus.lat, campus.lon], 15);
       const campusMarker = L.circleMarker([campus.lat, campus.lon], {
         radius: 8, color: "#FFFFFF", weight: 2, fillColor: "#171816", fillOpacity: 1
@@ -160,9 +158,8 @@ export function createMapService({ client, apiKey = "" } = {}) {
 
     try {
       const campusLabel = String(window.UNIVERY_CONTEXT?.campusLabel || "University of Port Harcourt, Choba");
-      const campus = await geocode(campusLabel + ", Port Harcourt, Rivers State, Nigeria");
+      const campus = await geocode(campusLabel + ", Port Harcourt, Rivers State, Nigeria") || { lat: 4.895, lon: 6.911, confidence: 0, formatted: "University of Port Harcourt, Choba" };
       if (!active) return cleanup;
-      if (!campus) throw new Error("Campus location could not be found. Check the campus address.");
       map.setView([campus.lat, campus.lon], 15);
 
       const merchant = order.merchant_businesses || {};
