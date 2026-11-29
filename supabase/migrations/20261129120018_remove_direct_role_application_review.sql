@@ -1,0 +1,1 @@
+drop policy role_applications_admin_update on public.role_applications;
