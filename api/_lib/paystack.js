@@ -103,12 +103,12 @@ function validateSuccessfulCharge(charge, transaction) {
 
 async function readRawBody(req, maxBytes = 1024 * 1024) {
   if (Buffer.isBuffer(req.body)) {
-    if (req.body.length > maxBytes) throw new Error("Webhook payload is too large.");
+    if (req.body.length > maxBytes) { const error = new Error("Webhook payload is too large."); error.statusCode = 413; throw error; }
     return req.body;
   }
   if (typeof req.body === "string") {
     const raw = Buffer.from(req.body);
-    if (raw.length > maxBytes) throw new Error("Webhook payload is too large.");
+    if (raw.length > maxBytes) { const error = new Error("Webhook payload is too large."); error.statusCode = 413; throw error; }
     return raw;
   }
   return await new Promise((resolve, reject) => {
