@@ -137,7 +137,7 @@
   let riderLastPosition = null;
   let liveMapNode = null;
   let liveMapCleanup = null;
-  let chatState = { status: "idle", conversations: [], activeId: null, messages: [], channel: null, error: "" };
+  let chatState = { status: "idle", conversations: [], activeId: null, messages: [], channel: null, error: "", query: "", filter: "all" };
 
   const money = (value) => "₦" + Number(value || 0).toLocaleString("en-NG");
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -776,18 +776,64 @@
     if (runtime.preview) return connectedFeatureNotice("UNIVERY Connect", "Live conversations are available to signed-in customers, merchants and riders on connected orders.");
     if (chatState.status === "idle") void loadChatConversations();
     const active = chatState.conversations.find((item) => item.id === chatState.activeId);
+    const unreadFor = (item) => {
+      const latest = item.latest;
+      return !!(latest && latest.sender_id !== runtime.user?.id && (!item.myReadAt || new Date(latest.created_at) > new Date(item.myReadAt)));
+    };
+    const unreadTotal = chatState.conversations.filter(unreadFor).length;
     const list = chatState.conversations.length
       ? chatState.conversations.map((item) => {
           const latest = item.latest;
-          const unread = latest && latest.sender_id !== runtime.user?.id && (!item.myReadAt || new Date(latest.created_at) > new Date(item.myReadAt));
-          return '<button class="chat-conversation ' + (item.id === chatState.activeId ? "active" : "") + '" onclick="App.openChat(\'' + item.id + '\')"><span class="chat-avatar">' + esc(chatRoleLabel(item)[0]) + '</span><span class="chat-conversation-copy"><strong>' + esc(chatRoleLabel(item)) + '</strong><small>' + esc(chatContextLabel(item)) + '</small><span>' + esc(latest?.body || "Start the conversation") + '</span></span><span class="chat-conversation-meta">' + (latest ? '<small>' + esc(new Date(latest.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + '</small>' : '') + (unread ? '<i class="chat-unread"></i>' : '') + '</span></button>';
+          const unread = unreadFor(item);
+          const searchText = [chatRoleLabel(item), chatContextLabel(item), latest?.body || ""].join(" ").toLowerCase();
+          return '<button class="chat-conversation ' + (item.id === chatState.activeId ? "active" : "") + '" data-chat-search="' + esc(searchText) + '" data-chat-unread="' + (unread ? "true" : "false") + '" onclick="App.openChat(\'' + item.id + '\')"><span class="chat-avatar">' + esc(chatRoleLabel(item)[0]) + '</span><span class="chat-conversation-copy"><strong>' + esc(chatRoleLabel(item)) + '</strong><small>' + esc(chatContextLabel(item)) + '</small><span>' + esc(latest?.body || "Start the conversation") + '</span></span><span class="chat-conversation-meta">' + (latest ? '<small>' + esc(new Date(latest.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + '</small>' : '') + (unread ? '<i class="chat-unread" aria-label="Unread message"></i>' : '') + '</span></button>';
         }).join("")
-      : '<div class="chat-empty"><span>✉</span><strong>No messages yet</strong><p>Start by opening a store and choosing Message this store. Order chats will appear here once ordering is enabled.</p><button class="btn btn-secondary" onclick="App.setPage(\'explore\')">Explore stores</button></div>';
-    const messages = chatState.messages.map((m) => '<div class="chat-message-row ' + (m.sender_id === runtime.user?.id ? "mine" : "theirs") + '"><div class="chat-bubble"><p>' + esc(m.body) + '</p><time>' + esc(new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + '</time></div></div>').join("");
+      : '<div class="chat-empty chat-list-empty"><span>✉</span><strong>No conversations yet</strong><p>Open a store and choose Message this store, or start an order to create a conversation.</p><button class="btn btn-secondary" onclick="App.setPage(\'explore\')">Explore stores</button></div>';
+    const messages = chatState.messages.map((m, index) => {
+      const own = m.sender_id === runtime.user?.id;
+      const others = (active?.participants || []).filter((p) => p.user_id !== runtime.user?.id);
+      const seen = own && others.length > 0 && others.every((p) => p.last_read_at && new Date(p.last_read_at) >= new Date(m.created_at));
+      const currentDay = new Date(m.created_at).toLocaleDateString("en-NG",{weekday:"long",day:"numeric",month:"short",year:"numeric"});
+      const previousDay = index ? new Date(chatState.messages[index-1].created_at).toDateString() : "";
+      const divider = !index || new Date(chatState.messages[index-1].created_at).toDateString() !== new Date(m.created_at).toDateString()
+        ? '<div class="chat-day-divider"><span>' + esc(currentDay) + '</span></div>' : "";
+      return divider + '<div class="chat-message-row ' + (own ? "mine" : "theirs") + '"><div class="chat-bubble"><p>' + esc(m.body) + '</p><time>' + esc(new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + (own ? '<span class="chat-receipt ' + (seen ? "seen" : "") + '" aria-label="' + (seen ? "Read" : "Sent") + '">' + (seen ? "✓✓" : "✓") + '</span>' : '') + '</time></div></div>';
+    }).join("");
     const thread = active
-      ? '<section class="chat-thread"><header class="chat-thread-head"><button class="chat-back" onclick="App.backToChats()" aria-label="Back to chats">←</button><span class="chat-avatar">' + esc(chatRoleLabel(active)[0]) + '</span><span><strong>' + esc(chatRoleLabel(active)) + '</strong><small>' + esc(chatContextLabel(active)) + ' · Secure chat</small></span><span class="chat-live-label"><i></i> Live</span></header><div class="chat-order-note">' + (active.order_id ? 'Keep delivery details and updates in this order conversation.' : 'Ask about products, availability and pickup details.') + ' Never share passwords or payment PINs.</div><div class="chat-messages" id="chat-messages">' + (messages || '<div class="chat-empty compact">Say hello to start this conversation.</div>') + '</div><form class="chat-compose" onsubmit="App.sendChatMessage(event)"><input id="chat-message-input" name="message" maxlength="4000" autocomplete="off" placeholder="Type a message…" required><button type="submit" aria-label="Send message">➤</button></form></section>'
-      : '<section class="chat-thread chat-thread-placeholder"><div class="chat-empty"><span>💬</span><strong>Your UNIVERY conversations</strong><p>Select an order chat to message the customer, merchant or rider. Messages update live.</p></div></section>';
-    return '<main class="page-content chat-page"><div class="page-heading"><div><span class="eyebrow">UNIVERY CONNECT</span><h1>Messages</h1><p>Customers, merchants and riders — together in one conversation.</p></div><span class="chat-secure-pill">🔒 Campus conversations</span></div><div class="chat-layout ' + (active ? "has-active" : "") + '"><aside class="chat-sidebar"><div class="chat-sidebar-head"><strong>Conversations</strong><span>' + chatState.conversations.length + '</span></div>' + (chatState.status === "loading" ? '<div class="chat-loading">Loading your conversations…</div>' : list) + (chatState.error ? '<div class="chat-error">' + esc(chatState.error) + '</div>' : '') + '</aside>' + thread + '</div></main>';
+      ? '<section class="chat-thread"><header class="chat-thread-head"><button class="chat-back" onclick="App.backToChats()" aria-label="Back to chats">←</button><span class="chat-avatar">' + esc(chatRoleLabel(active)[0]) + '</span><span class="chat-thread-person"><strong>' + esc(chatRoleLabel(active)) + '</strong><small>' + esc(chatContextLabel(active)) + ' · Private conversation</small></span><span class="chat-live-label"><i></i> Connected</span></header><div class="chat-order-note">' + (active.order_id ? 'Order conversation · Keep delivery details and updates here.' : 'Store conversation · Ask about products, availability and pickup details.') + ' Never share passwords or payment PINs.</div><div class="chat-messages" id="chat-messages" aria-live="polite">' + (messages || '<div class="chat-empty compact"><span>👋</span><strong>Say hello</strong><p>Your messages stay in this conversation.</p></div>') + '</div><div class="chat-emoji-tray" id="chat-emoji-tray" hidden>' + ["🙂","😂","😍","👍","🙏","❤️","🎉","😅","🔥","👌","🥳","😊"].map((emoji) => '<button type="button" onclick="App.insertChatEmoji(\'' + emoji + '\')">' + emoji + '</button>').join("") + '</div><form class="chat-compose" onsubmit="App.sendChatMessage(event)"><button class="chat-emoji-toggle" type="button" onclick="App.toggleChatEmoji()" aria-label="Choose emoji">☺</button><input id="chat-message-input" name="message" maxlength="4000" autocomplete="off" placeholder="Message…" aria-label="Message" required><button type="submit" aria-label="Send message">➤</button></form></section>'
+      : '<section class="chat-thread chat-thread-placeholder"><div class="chat-empty"><span>💬</span><strong>Your messages, all in one place</strong><p>Choose a conversation to continue chatting. New order conversations will appear here automatically.</p></div></section>';
+    return '<main class="page-content chat-page"><div class="page-heading"><div><span class="eyebrow">UNIVERY CONNECT</span><h1>Messages</h1><p>Stay connected with campus stores and your delivery team.</p></div><span class="chat-secure-pill">🔒 Private campus chats</span></div><div class="chat-layout ' + (active ? "has-active" : "") + '"><aside class="chat-sidebar"><div class="chat-sidebar-head"><strong>Chats</strong><span>' + chatState.conversations.length + '</span></div><label class="chat-search"><span>⌕</span><input type="search" placeholder="Search conversations" value="' + esc(chatState.query) + '" oninput="App.filterChatList(this.value)" aria-label="Search conversations"></label><div class="chat-filter-tabs"><button class="' + (chatState.filter === "all" ? "active" : "") + '" onclick="App.setChatFilter(\'all\')">All <span>' + chatState.conversations.length + '</span></button><button class="' + (chatState.filter === "unread" ? "active" : "") + '" onclick="App.setChatFilter(\'unread\')">Unread <span>' + unreadTotal + '</span></button></div><div class="chat-conversation-list" id="chat-conversation-list">' + (chatState.status === "loading" ? '<div class="chat-loading">Loading your conversations…</div>' : list) + '<div class="chat-empty chat-filter-empty" id="chat-filter-empty" hidden><strong>No matching chats</strong><p>Try another name or switch to All.</p></div></div>' + (chatState.error ? '<div class="chat-error">' + esc(chatState.error) + '</div>' : '') + '</aside>' + thread + '</div></main>';
+  }
+  function filterChatList(value) {
+    chatState.query = String(value || "").toLowerCase().trim();
+    applyChatListFilter();
+  }
+  function setChatFilter(filter) {
+    chatState.filter = filter === "unread" ? "unread" : "all";
+    render();
+  }
+  function applyChatListFilter() {
+    const rows = Array.from(document.querySelectorAll(".chat-conversation"));
+    let visible = 0;
+    rows.forEach((row) => {
+      const matchesText = !chatState.query || (row.dataset.chatSearch || "").includes(chatState.query);
+      const matchesFilter = chatState.filter !== "unread" || row.dataset.chatUnread === "true";
+      row.hidden = !(matchesText && matchesFilter);
+      if (!row.hidden) visible++;
+    });
+    const empty = document.getElementById("chat-filter-empty");
+    if (empty) empty.hidden = visible > 0 || rows.length === 0;
+    document.querySelectorAll(".chat-filter-tabs button").forEach((button, index) => button.classList.toggle("active", (index === 0 && chatState.filter === "all") || (index === 1 && chatState.filter === "unread")));
+  }
+  function toggleChatEmoji() {
+    const tray = document.getElementById("chat-emoji-tray");
+    if (tray) tray.hidden = !tray.hidden;
+  }
+  function insertChatEmoji(emoji) {
+    const input = document.getElementById("chat-message-input");
+    if (!input) return;
+    input.value = (input.value || "") + emoji;
+    input.focus();
   }
   async function startMerchantChat(businessId) {
     const client = window.UNIVERY_SUPABASE;
@@ -828,7 +874,10 @@
       const { data: conversations, error } = await client.from("chat_conversations").select("id,order_id,business_id,updated_at").order("updated_at", { ascending: false }).limit(50);
       if (error) throw error;
       const ids = (conversations || []).map((x) => x.id);
-      if (!ids.length) { chatState = { ...chatState, status: "ready", conversations: [], messages: [] }; render(); return; }
+      if (!ids.length) {
+        chatState = { ...chatState, status: "ready", conversations: [], messages: [] };
+        ensureChatRealtime(); render(); return;
+      }
       const [p,m] = await Promise.all([
         client.from("chat_participants").select("conversation_id,user_id,participant_role,last_read_at").in("conversation_id", ids),
         client.from("chat_messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(250)
@@ -844,38 +893,70 @@
       });
       chatState.status = "ready";
       if (chatState.activeId && !ids.includes(chatState.activeId)) { chatState.activeId = null; chatState.messages = []; }
+      ensureChatRealtime();
       render();
+      applyChatListFilter();
     } catch (error) {
       chatState.status = "error"; chatState.error = error?.message || "Could not load conversations."; render();
     }
+  }
+  function ensureChatRealtime() {
+    const client = window.UNIVERY_SUPABASE, userId = runtime.user?.id;
+    if (!client || !userId || chatState.channel) return;
+    chatState.channel = client.channel("univery-chat-user-" + userId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (payload) => {
+        const message = payload.new;
+        if (!message?.conversation_id) return;
+        const known = chatState.conversations.some((x) => x.id === message.conversation_id);
+        if (!known) { void loadChatConversations(); return; }
+        if (chatState.activeId === message.conversation_id && !chatState.messages.some((m) => m.id === message.id)) {
+          chatState.messages.push(message);
+          if (message.sender_id !== userId && data.page === "messages") void markChatRead(message.conversation_id);
+        }
+        chatState.conversations = chatState.conversations.map((x) => x.id === message.conversation_id ? { ...x, latest: message, updated_at: message.created_at } : x).sort((a,b) => new Date(b.updated_at)-new Date(a.updated_at));
+        if (data.page === "messages") render();
+        const box = document.getElementById("chat-messages"); if (box && chatState.activeId === message.conversation_id) box.scrollTop = box.scrollHeight;
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_participants", filter: "user_id=eq." + userId }, (payload) => {
+        const row = payload.new;
+        if (!row?.conversation_id) return;
+        chatState.conversations = chatState.conversations.map((x) => x.id === row.conversation_id ? {
+          ...x, myReadAt: row.user_id === userId ? row.last_read_at : x.myReadAt,
+          participants: (x.participants || []).map((p) => p.user_id === row.user_id ? { ...p, last_read_at: row.last_read_at } : p)
+        } : x);
+        if (data.page === "messages") render();
+      })
+      .subscribe();
+  }
+  async function markChatRead(id) {
+    const client = window.UNIVERY_SUPABASE, userId = runtime.user?.id;
+    if (!client || !userId || !id) return;
+    const readAt = new Date().toISOString();
+    const { error } = await client.from("chat_participants").update({ last_read_at: readAt }).eq("conversation_id", id).eq("user_id", userId);
+    if (error) return;
+    chatState.conversations = chatState.conversations.map((x) => x.id === id ? {
+      ...x, myReadAt: readAt, participants: (x.participants || []).map((p) => p.user_id === userId ? { ...p, last_read_at: readAt } : p)
+    } : x);
   }
   async function openChat(id) {
     const client = window.UNIVERY_SUPABASE;
     const conversation = chatState.conversations.find((item) => item.id === id);
     if (!client || !conversation) return;
     chatState.activeId = id; chatState.messages = []; render();
-    if (chatState.channel) { await client.removeChannel(chatState.channel); chatState.channel = null; }
     try {
       const { data: messages, error } = await client.from("chat_messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(200);
       if (error) throw error;
       chatState.messages = messages || [];
-      await client.from("chat_participants").update({ last_read_at: new Date().toISOString() }).eq("conversation_id", id).eq("user_id", runtime.user.id);
-      chatState.channel = client.channel("univery-chat-" + id).on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "conversation_id=eq." + id }, (payload) => {
-        if (payload.new && !chatState.messages.some((m) => m.id === payload.new.id)) {
-          chatState.messages.push(payload.new);
-          chatState.conversations = chatState.conversations.map((x) => x.id === id ? { ...x, latest: payload.new } : x);
-          render();
-          const box = document.getElementById("chat-messages"); if (box) box.scrollTop = box.scrollHeight;
-        }
-      }).subscribe();
+      await markChatRead(id);
+      ensureChatRealtime();
       render();
+      applyChatListFilter();
       const box = document.getElementById("chat-messages"); if (box) box.scrollTop = box.scrollHeight;
+      document.getElementById("chat-message-input")?.focus({ preventScroll: true });
     } catch (error) { chatState.error = error?.message || "Could not open this conversation."; render(); }
   }
   function backToChats() {
-    const client = window.UNIVERY_SUPABASE;
-    if (client && chatState.channel) void client.removeChannel(chatState.channel);
-    chatState.channel = null; chatState.activeId = null; chatState.messages = []; render();
+    chatState.activeId = null; chatState.messages = []; render(); applyChatListFilter();
   }
   async function sendChatMessage(event) {
     event.preventDefault();
@@ -890,6 +971,8 @@
     chatState.conversations = chatState.conversations.map((x) => x.id === id ? { ...x, latest: message, updated_at: message.created_at } : x).sort((a,b) => new Date(b.updated_at)-new Date(a.updated_at));
     render();
     const box = document.getElementById("chat-messages"); if (box) box.scrollTop = box.scrollHeight;
+    document.getElementById("chat-message-input")?.focus({ preventScroll: true });
+    applyChatListFilter();
   }
   function renderPage() {
     if (!runtime.preview && (data.mode === "merchant" || data.mode === "rider") && data.page !== "messages" && window.UNIVERY_PARTNER_WORKSPACE) return window.UNIVERY_PARTNER_WORKSPACE.render();
@@ -1634,7 +1717,7 @@
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
-    copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
+    copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }
