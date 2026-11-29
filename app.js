@@ -794,7 +794,6 @@
       const others = (active?.participants || []).filter((p) => p.user_id !== runtime.user?.id);
       const seen = own && others.length > 0 && others.every((p) => p.last_read_at && new Date(p.last_read_at) >= new Date(m.created_at));
       const currentDay = new Date(m.created_at).toLocaleDateString("en-NG",{weekday:"long",day:"numeric",month:"short",year:"numeric"});
-      const previousDay = index ? new Date(chatState.messages[index-1].created_at).toDateString() : "";
       const divider = !index || new Date(chatState.messages[index-1].created_at).toDateString() !== new Date(m.created_at).toDateString()
         ? '<div class="chat-day-divider"><span>' + esc(currentDay) + '</span></div>' : "";
       return divider + '<div class="chat-message-row ' + (own ? "mine" : "theirs") + '"><div class="chat-bubble"><p>' + esc(m.body) + '</p><time>' + esc(new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + (own ? '<span class="chat-receipt ' + (seen ? "seen" : "") + '" aria-label="' + (seen ? "Read" : "Sent") + '">' + (seen ? "✓✓" : "✓") + '</span>' : '') + '</time></div></div>';
@@ -810,7 +809,7 @@
   }
   function setChatFilter(filter) {
     chatState.filter = filter === "unread" ? "unread" : "all";
-    render();
+    render(); applyChatListFilter();
   }
   function applyChatListFilter() {
     const rows = Array.from(document.querySelectorAll(".chat-conversation"));
@@ -1693,6 +1692,7 @@
         await writeRiderLocation(riderLastPosition, "offline").catch(() => {});
       }
       stopCustomerOrderRealtime();
+      if (chatState.channel && window.UNIVERY_SUPABASE) { await window.UNIVERY_SUPABASE.removeChannel(chatState.channel); chatState.channel = null; }
       window.UNIVERY_PARTNER_WORKSPACE?.stopRealtime?.();
       void stopNotificationRealtime();
       if (window.UNIVERY_PUSH?.unsubscribe) await window.UNIVERY_PUSH.unsubscribe().catch(() => {});
