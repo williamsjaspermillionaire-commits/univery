@@ -7,7 +7,7 @@ module.exports = async function paystackWebhook(req, res) {
   if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed." });
   try {
     const rawBody = await readRawBody(req);
-    if (!verifyWebhookSignature(rawBody, req.headers["x-paystack-signature"])) {
+    if (!verifyWebhookSignature(rawBody, req.headers)) {
       return sendJson(res, 401, { error: "Invalid webhook signature." });
     }
     let event;
