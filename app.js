@@ -122,6 +122,7 @@
   let commerceLoadKey = "";
   let editingAddressId = null;
   let riderLocationWatchId = null;
+  let riderLocationHeartbeatId = null;
   let riderLocationSharing = false;
   let riderLastPosition = null;
   let liveMapNode = null;
