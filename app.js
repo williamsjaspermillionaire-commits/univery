@@ -121,6 +121,9 @@
   let liveOrderState = { status: "idle", orders: [], error: "" };
   let pushStatus = { loading: false, enabled: false, count: 0 };
   let commerceLoadKey = "";
+  let customerOrdersChannel = null;
+  let customerOrdersChannelUser = null;
+  let customerOrderRefreshTimer = null;
   let editingAddressId = null;
   let riderLocationWatchId = null;
   let riderLocationHeartbeatId = null;
@@ -386,6 +389,42 @@
       data.selectedAddress = liveAddressState.addresses.find((address) => address.isDefault)?.id || liveAddressState.addresses[0]?.id || null;
     }
     render();
+  }
+  function stopCustomerOrderRealtime() {
+    if (customerOrderRefreshTimer !== null) window.clearTimeout(customerOrderRefreshTimer);
+    customerOrderRefreshTimer = null;
+    if (customerOrdersChannel && window.UNIVERY_SUPABASE) {
+      void window.UNIVERY_SUPABASE.removeChannel(customerOrdersChannel);
+    }
+    customerOrdersChannel = null;
+    customerOrdersChannelUser = null;
+  }
+  function syncCustomerOrderRealtime() {
+    const userId = runtime.user?.id;
+    const client = window.UNIVERY_SUPABASE;
+    if (!client || !userId || !(runtime.roles || []).includes("customer")) {
+      stopCustomerOrderRealtime();
+      return;
+    }
+    if (customerOrdersChannelUser === userId && customerOrdersChannel) return;
+    stopCustomerOrderRealtime();
+    customerOrdersChannelUser = userId;
+    customerOrdersChannel = client.channel("univery-customer-orders-" + userId)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "orders",
+        filter: "customer_id=eq." + userId
+      }, () => {
+        if (customerOrderRefreshTimer !== null) window.clearTimeout(customerOrderRefreshTimer);
+        customerOrderRefreshTimer = window.setTimeout(() => {
+          customerOrderRefreshTimer = null;
+          if (runtime.user?.id === userId && (runtime.roles || []).includes("customer")) {
+            void refreshCustomerData(true);
+          }
+        }, 300);
+      })
+      .subscribe();
   }
   function pageHome() {
     const topPicks = [products[0], products[3], products[9], products[6]];
@@ -1400,6 +1439,7 @@
   async function signOut() {
     if (!window.UNIVERY_SIGN_OUT) { showToast("Sign out is unavailable right now."); return; }
     try {
+      stopCustomerOrderRealtime();
       if (window.UNIVERY_PUSH?.unsubscribe) await window.UNIVERY_PUSH.unsubscribe().catch(() => {});
       await window.UNIVERY_SIGN_OUT();
     }
@@ -1408,6 +1448,7 @@
   function setIdentity(nextRuntime) {
     if (runtime.user?.id !== nextRuntime.user?.id) { window.location.reload(); return; }
     runtime = nextRuntime;
+    syncCustomerOrderRealtime();
     if (!availableModes().includes(data.mode)) data.mode = defaultMode();
     data.campus = runtime.campusLabel || data.campus;
     render();
