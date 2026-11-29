@@ -88,7 +88,7 @@ begin
   where ur.role='admin'::public.univery_role
     and ur.status='approved'
     and (
-      pg_catalog.lower(pg_catalog.coalesce(au.email,''))='williamsjaspermillionaire@gmail.com'
+      pg_catalog.lower(coalesce(au.email,''))='williamsjaspermillionaire@gmail.com'
       or exists (
         select 1 from public.admin_staff_permissions sp
         where sp.user_id=ur.user_id and sp.permission in ('support','*')
