@@ -345,3 +345,128 @@ input:focus,textarea:focus,select:focus{
 .admin-quick-link:hover{transform:translateY(-2px);box-shadow:var(--u-shadow-sm)!important}
 .admin-table-tools input,.admin-table-tools select{border-radius:12px!important;background:var(--u-glass-soft)!important;color:var(--u-text)!important;border:1px solid var(--u-line)!important}
 @media(max-width:760px){.admin-card{padding:24px!important;border-radius:22px!important}.admin-quick-link{border-radius:15px!important}}
+
+
+/* Phase 5 — device-adaptive layouts: phone, tablet, laptop and wide desktop */
+:root{--u-page-gutter:clamp(14px,3vw,36px);--u-content-max:1440px}
+*,*::before,*::after{box-sizing:border-box}
+html{width:100%;min-width:320px;overflow-x:hidden;scroll-padding-top:88px}
+body{width:100%;min-width:320px;max-width:100%;overflow-x:hidden}
+img,video,canvas,svg{max-width:100%}
+button,a,input,select,textarea{touch-action:manipulation}
+button,a{ -webkit-tap-highlight-color:transparent}
+.app-shell,.admin-shell,.admin-layout,.admin-wrap,.admin-main,.main-column,.page-content,.content-wrap,.partner-workspace{min-width:0;max-width:100%}
+.page-content{width:100%;padding-inline:clamp(0px,1vw,12px)}
+.app-shell{width:min(100%,var(--u-content-max));margin-inline:auto}
+.page-intro,.section-title,.dash-head,.admin-overview-intro{min-width:0}
+.page-intro h1,.dash-head h1,.admin-card h1{overflow-wrap:anywhere}
+.card,.section,.metric,.admin-card,.product-card,.merchant-card,.partner-card,.auth-card,.auth-panel,.table-card,.table-wrap,.chat-layout,.chat-sidebar,.chat-thread{min-width:0;max-width:100%}
+.table-wrap,.table-card,.admin-table-wrap{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+table{max-width:100%;border-collapse:separate}
+td,th{overflow-wrap:anywhere}
+input,select,textarea{max-width:100%;min-width:0}
+.form-grid,.form-row,.field-grid{min-width:0}
+.form-grid>* ,.form-row>* ,.field-grid>*{min-width:0}
+button,.btn,.btn-primary,.btn-secondary,.primary,.primary-action{min-height:42px}
+:focus-visible{scroll-margin:100px}
+
+/* Tablet: use available width without forcing desktop sidebar density */
+@media (min-width:761px) and (max-width:1100px){
+  .app-shell{grid-template-columns:190px minmax(0,1fr)!important;gap:18px!important;padding-inline:20px!important}
+  .page-content{padding-inline:0}
+  .topbar-inner{padding-inline:20px!important;gap:14px!important}
+  .merchant-grid,.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .live-hero{grid-template-columns:minmax(0,1fr) minmax(200px,.8fr);min-height:340px}
+  .admin-sidebar{width:210px;min-width:0}
+  .admin-main{min-width:0;padding-inline:20px}
+  .admin-grid,.admin-kpi-grid,.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .admin-card{min-width:0}
+  .chat-layout{grid-template-columns:minmax(220px,.72fr) minmax(0,1.5fr)!important}
+  .profile-layout{grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr)!important}
+}
+
+/* Phones and narrow tablets: collapse sidebars and stack dense content */
+@media (max-width:760px){
+  html,body{overflow-x:hidden!important}
+  .app-shell{display:block!important;width:100%!important;padding-inline:14px!important;margin:0!important}
+  .main-column,.page-content,.content-wrap,.admin-main,.admin-wrap{width:100%!important;max-width:100%!important;min-width:0!important}
+  .page-content{padding-top:12px!important}
+  .topbar{width:100%;max-width:100%;position:sticky;top:0;z-index:80}
+  .topbar-inner{width:100%;min-width:0;gap:8px!important;padding-inline:12px!important}
+  .topbar-inner>*{min-width:0}
+  .brand,.auth-brand{flex-shrink:0}
+  .header-search,.mobile-search{min-width:0;width:100%;max-width:100%}
+  .page-intro{gap:12px!important;padding-block:18px!important}
+  .page-intro h1{font-size:clamp(27px,7vw,38px)!important;line-height:1.06}
+  .page-intro p{font-size:14px;line-height:1.55}
+  .content-section{margin-block:22px}
+  .merchant-grid,.product-grid,.category-grid,.card-grid,.stats-grid,.metrics-grid,.admin-grid,.admin-kpi-grid,.kpi-grid,.partner-grid,.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  .live-hero{grid-template-columns:minmax(0,1fr)!important;min-height:0!important;padding:24px!important}
+  .live-hero-art{min-height:190px;max-height:230px}
+  .live-hero h1{font-size:clamp(34px,9vw,48px)!important}
+  .intro-location{max-width:100%;white-space:normal}
+  .auth-shell,.auth-layout{display:block!important;width:100%!important;max-width:100%!important;padding:18px 14px!important}
+  .auth-card,.auth-panel,.auth-form{width:100%!important;max-width:520px!important;margin-inline:auto!important}
+  .form-grid,.form-row,.field-grid{grid-template-columns:minmax(0,1fr)!important}
+  .form-actions,.action-row,.toolbar,.filter-row{flex-wrap:wrap;gap:9px}
+  .form-actions>* ,.action-row>*{min-width:0;max-width:100%}
+  .chat-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;min-height:0!important}
+  .chat-sidebar{width:100%;max-height:240px;overflow:auto}
+  .chat-thread{min-height:420px;max-height:calc(100dvh - 190px)}
+  .chat-messages{min-height:220px}
+  .profile-layout,.settings-layout,.checkout-layout,.cart-layout,.order-layout,.tracking-layout{grid-template-columns:minmax(0,1fr)!important}
+  .modal,.drawer,.floating-panel,.modal-panel{width:min(100vw - 20px,560px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top))!important;overflow:auto!important}
+  .admin-shell,.admin-layout{display:block!important;width:100%!important;max-width:100%!important}
+  .admin-sidebar{display:none!important}
+  .admin-main{padding:70px 14px calc(24px + env(safe-area-inset-bottom))!important}
+  .admin-card{padding:18px!important}
+  .admin-table-tools{display:flex;flex-wrap:wrap;gap:8px}
+  .admin-table-tools>*{flex:1 1 140px;min-width:0}
+  .admin-menu-toggle{top:10px!important;left:10px!important}
+  .table-wrap table{min-width:620px}
+  .bottom-nav{padding-left:max(6px,env(safe-area-inset-left))!important;padding-right:max(6px,env(safe-area-inset-right))!important}
+  .bottom-nav button{min-width:0!important;overflow:hidden}
+  .bottom-nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .main-column,.page-content{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+}
+
+/* Small phones: one-column reading and touch-friendly controls */
+@media (max-width:420px){
+  .app-shell{padding-inline:11px!important}
+  .topbar-inner{padding-inline:10px!important}
+  .merchant-grid,.product-grid,.category-grid,.card-grid,.stats-grid,.metrics-grid,.admin-grid,.admin-kpi-grid,.kpi-grid,.partner-grid,.dashboard-grid{grid-template-columns:minmax(0,1fr)!important}
+  .merchant-card,.product-card{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:stretch}
+  .merchant-card .merchant-art,.product-card .product-art{min-height:100%;width:88px}
+  .card,.section,.metric,.admin-card,.auth-card,.auth-panel{border-radius:18px!important}
+  .admin-card{padding:15px!important}
+  .admin-main{padding-inline:11px!important}
+  .page-intro h1{font-size:29px!important}
+  .btn,.btn-primary,.btn-secondary,.primary-action{max-width:100%;white-space:normal}
+  .bottom-nav{left:8px!important;right:8px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;height:64px!important;border-radius:19px!important}
+  .bottom-nav button{font-size:9px!important;gap:3px!important}
+  .bottom-nav button .icon{width:20px!important;height:20px!important}
+  .modal,.drawer,.floating-panel,.modal-panel{width:calc(100vw - 12px)!important;max-width:calc(100vw - 12px)!important}
+}
+
+/* Landscape phones: keep navigation and dialogs inside the visible viewport */
+@media (max-width:900px) and (orientation:landscape){
+  .bottom-nav{height:56px!important}
+  .bottom-nav button{height:46px!important;gap:2px!important}
+  .bottom-nav button .icon{width:18px!important;height:18px!important}
+  .modal,.drawer,.floating-panel,.modal-panel{max-height:calc(100dvh - 12px)!important}
+  .chat-thread{max-height:calc(100dvh - 100px)!important}
+}
+
+/* Large desktop: preserve readable line lengths and use space intentionally */
+@media (min-width:1400px){
+  .app-shell{width:min(100% - 64px,1480px)!important;grid-template-columns:224px minmax(0,1fr)!important;gap:34px!important}
+  .page-content{max-width:1280px}
+  .merchant-grid,.product-grid{gap:22px!important}
+  .admin-main{max-width:1600px;margin-inline:auto}
+}
+
+/* Avoid hover-only affordances on touch devices */
+@media (hover:none){
+  .merchant-card:hover,.product-card:hover,.admin-quick-link:hover{transform:none!important}
+  button:hover{filter:none}
+}
