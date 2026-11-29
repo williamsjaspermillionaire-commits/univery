@@ -81,3 +81,8 @@ button:active{transform:scale(.98)}
 .admin-menu-drawer .drawer-close{background:var(--u-surface-2)!important;color:var(--u-text)!important}
 .table-wrap{border-color:var(--u-line)!important}th{color:var(--u-text-2)!important}td{color:var(--u-text)!important}
 @media(max-width:760px){.admin-menu-toggle{position:fixed!important;top:12px!important;left:12px!important;z-index:45!important;border-radius:999px!important;padding:10px 14px!important}.admin-main{padding-top:70px!important}.admin-menu-drawer{width:min(88vw,340px)!important}.mobile-nav{display:none!important}}
+
+/* Bridge legacy application tokens into the new design system */
+:root,html[data-theme="light"],html[data-theme="system"]{--lime:var(--u-lime);--ink:var(--u-ink);--ivory:var(--u-bg);--white:var(--u-surface);--muted:var(--u-text-2);--line:var(--u-line);--line-dark:var(--u-line-strong);--soft:var(--u-surface-2);--shadow:var(--u-shadow);--sans:Inter,"Manrope",system-ui,sans-serif;--display:Manrope,Inter,system-ui,sans-serif}
+html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u-bg);--white:var(--u-surface);--muted:var(--u-text-2);--line:var(--u-line);--line-dark:var(--u-line-strong);--soft:var(--u-surface-2);--shadow:var(--u-shadow);--sans:Inter,"Manrope",system-ui,sans-serif;--display:Manrope,Inter,system-ui,sans-serif}
+@media(prefers-color-scheme:dark){html[data-theme="system"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u-bg);--white:var(--u-surface);--muted:var(--u-text-2);--line:var(--u-line);--line-dark:var(--u-line-strong);--soft:var(--u-surface-2);--shadow:var(--u-shadow)}}
