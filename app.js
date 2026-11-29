@@ -1143,6 +1143,7 @@
     data.campus = runtime.campusLabel || data.campus;
     render();
     void refreshLiveCatalog();
+    if (window.UNIVERY_PARTNER_WORKSPACE) void window.UNIVERY_PARTNER_WORKSPACE.refresh();
   }
 
   window.App = {
