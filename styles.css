@@ -1076,3 +1076,17 @@ button { cursor: pointer; }
 .partner-skeleton{display:grid;gap:14px;padding:20px}.partner-skeleton span{height:120px;border-radius:22px;background:linear-gradient(90deg,#edf1e8 25%,#f8faf5 50%,#edf1e8 75%);background-size:220% 100%;animation:partner-shimmer 1.3s infinite}.partner-skeleton span:first-child{height:180px}@keyframes partner-shimmer{to{background-position:-220% 0}}
 @media(max-width:760px){.partner-workspace{padding:12px 12px 90px}.partner-hero{border-radius:23px;align-items:flex-start;flex-direction:column;padding:23px}.partner-hero h1{font-size:31px}.partner-tabs{padding:12px 0 18px}.partner-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.partner-metric{padding:15px;border-radius:18px}.partner-metric strong{font-size:24px}.partner-order-card{padding:14px;border-radius:17px}.partner-order-foot{align-items:flex-start;flex-direction:column}.partner-order-foot>div{width:100%}.partner-order-foot .partner-btn{flex:1}.partner-form{grid-template-columns:1fr}.partner-form button{grid-column:auto}.partner-quick-grid{grid-template-columns:1fr}.partner-product{gap:9px;padding:10px}.partner-product-thumb{width:50px;height:50px}.partner-product .partner-btn{padding:7px}.partner-modal-card{padding:20px;border-radius:22px}}
 @media(prefers-reduced-motion:reduce){.partner-workspace,.partner-order-card,.partner-modal,.partner-skeleton span{animation:none!important;transition:none!important}}
+
+
+/* FIX: restore legible contrast on the mobile onboarding flow */
+.auth-card, .auth-card-inner { color: var(--ink) !important; }
+.auth-card h1, .auth-card-inner h1, .auth-card-inner h2, .auth-card-inner strong { color: var(--ink); }
+.auth-card-inner p, .auth-card-inner .auth-copy { color: #686a60; }
+.auth-card-inner label, .auth-card-inner .auth-field { color: #3f4039 !important; }
+.auth-card-inner input, .auth-card-inner select, .auth-card-inner textarea { color: #20211c !important; }
+.auth-card-inner input::placeholder, .auth-card-inner textarea::placeholder { color: #8b8c82 !important; opacity: 1; }
+.auth-card-inner select option { color: #20211c; background: #fff; }
+.onboarding-progress li { color: #74756c !important; }
+.onboarding-progress li.is-current small { color: #20211c !important; }
+.onboarding-progress li > span { color: #56574f !important; }
+.onboarding-progress li.is-current > span, .onboarding-progress li.is-complete > span { color: #20211c !important; }
