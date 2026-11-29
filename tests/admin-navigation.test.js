@@ -17,5 +17,5 @@ test("admin dashboard path dispatches to the private portal", () => {
   assert.match(main, /startAdminPortal\(\)/);
   assert.match(admin, /location\.assign\("\/admin\/dashboard"\)/);
   assert.match(admin, /eq\("role","admin"\)\.eq\("status","approved"\)/);
-  assert.match(admin, /document\\.getElementById\\("app"\\)\\.innerHTML/);
+  assert.match(admin, /document\.getElementById\("app"\)\.innerHTML/);
 });
