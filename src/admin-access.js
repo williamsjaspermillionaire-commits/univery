@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "./lib/supabase.js";
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const OWNER="williamsjaspermillionaire@gmail.com";
 const GEOAPIFY_KEY=import.meta.env.VITE_GEOAPIFY_API_KEY||"";
 let adminLiveMap=null;
