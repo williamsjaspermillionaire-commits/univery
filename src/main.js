@@ -6,6 +6,7 @@ import { createCustomerCommerceService } from "./services/customer-commerce.mjs"
 import { createReferralService } from "./services/referrals.mjs";
 import { createPushNotificationService } from "./services/push-notifications.js";
 import { createMapService } from "./services/map.mjs";
+import { createNotificationService } from "./services/notifications.mjs";
 import { startAdminPortal } from "./admin-access.js";
 import "./partner-workspaces.js";
 
@@ -19,6 +20,7 @@ if (window.location.pathname.startsWith("/admin")) {
   window.UNIVERY_REFERRALS = createReferralService(supabase);
   window.UNIVERY_PUSH = createPushNotificationService(supabase);
   window.UNIVERY_MAP = createMapService({ client: supabase, apiKey: import.meta.env.VITE_GEOAPIFY_API_KEY });
+  window.UNIVERY_NOTIFICATIONS = createNotificationService(supabase);
   void startAuthentication(supabase);
 } else {
   renderMissingConfiguration();
