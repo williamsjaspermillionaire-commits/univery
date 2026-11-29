@@ -119,6 +119,7 @@
   let liveCartState = { status: "idle", carts: [], error: "" };
   let liveAddressState = { status: "idle", addresses: [], error: "" };
   let liveOrderState = { status: "idle", orders: [], error: "" };
+  let pushStatus = { loading: false, enabled: false, count: 0 };
   let commerceLoadKey = "";
   let editingAddressId = null;
   let riderLocationWatchId = null;
@@ -203,6 +204,7 @@
     persist();
     render();
     if (page === "orders" && data.mode === "customer" && !runtime.preview) void refreshCustomerData(true);
+    if (page === "profile" && !runtime.preview) void refreshPushStatus();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function merchantName(id) {
@@ -514,6 +516,39 @@
       '<div class="detail-panel"><div class="panel-title"><h2>Items</h2><span>' + o.items.reduce((s, r) => s + r.qty, 0) + " items</span></div>" + o.items.map((r) => '<div class="receipt-line"><span>' + esc(productOf(r.productId)?.name || "Item") + " <small>× " + r.qty + '</small></span><strong>' + money(r.qty * (productOf(r.productId)?.price || 0)) + "</strong></div>").join("") + '<div class="receipt-line"><span>Delivery fee</span><strong>' + money(o.deliveryFee) + '</strong></div><div class="receipt-line"><span>Service fee</span><strong>' + money(o.serviceFee) + '</strong></div><div class="receipt-line receipt-total"><span>Total paid</span><strong>' + money(o.total) + "</strong></div><small class=\"payment-note\">Demo checkout · " + esc(o.paymentMethod) + "</small></div></section>" +
       '<aside class="detail-side"><div class="detail-panel delivery-address"><div class="panel-title"><h2>Delivery to</h2>' + icon("pin", 18) + '</div><strong>' + esc(o.addressLabel) + '</strong><p>' + esc(o.addressDetail) + '</p><small>' + esc(o.phone) + '</small></div><div class="detail-panel help-panel"><span class="help-mark">' + icon("help", 20) + '</span><h3>Need a hand?</h3><p>Tell us what happened and we’ll look into it.</p><button class="text-link" onclick="App.openSupport(\'' + o.id + '\')">Get help with this order ' + icon("arrow", 15) + "</button></div></aside></div></main>";
   }
+  async function refreshPushStatus() {
+    if (runtime.preview || !window.UNIVERY_PUSH?.getStatus) return;
+    pushStatus = { ...pushStatus, loading: true };
+    render();
+    try {
+      const result = await window.UNIVERY_PUSH.getStatus();
+      pushStatus = { loading: false, enabled: result.enabled === true, count: Number(result.count || 0) };
+    } catch (_) {
+      pushStatus = { loading: false, enabled: false, count: 0 };
+    }
+    render();
+  }
+  async function togglePushNotifications() {
+    if (runtime.preview || !window.UNIVERY_PUSH) return showToast("Sign in to manage notifications.");
+    try {
+      pushStatus = { ...pushStatus, loading: true };
+      render();
+      if (pushStatus.enabled) {
+        await window.UNIVERY_PUSH.unsubscribe();
+        pushStatus = { loading: false, enabled: false, count: 0 };
+        showToast("Push notifications disabled on your devices.");
+      } else {
+        const result = await window.UNIVERY_PUSH.subscribe();
+        if (!result.enabled) throw new Error(result.permission === "denied" ? "Notifications are blocked in your browser settings." : "Notifications could not be enabled on this device.");
+        pushStatus = { loading: false, enabled: true, count: 1 };
+        showToast("Notifications enabled on this device.");
+      }
+    } catch (error) {
+      pushStatus = { loading: false, enabled: false, count: 0 };
+      showToast(error?.message || "Could not update notification settings.");
+    }
+    render();
+  }
   function pageProfile() {
     const address = runtime.preview
       ? byId(data.addresses, data.selectedAddress)
@@ -531,7 +566,7 @@
     const profileCard = '<section class="profile-card"><div class="profile-avatar">' + esc(name.charAt(0).toUpperCase()) + '</div><div><h2>' + esc(name) + '</h2><p>' + esc(approvedModes || "Customer") + (runtime.user?.email ? " · " + esc(runtime.user.email) : "") + '</p></div>' + (runtime.preview ? '<span class="session-chip preview-chip">PREVIEW</span>' : "") + '</section>';
     const addressLabel = address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a delivery point";
     const settings = '<section class="settings-list"><div class="settings-section"><h3>Campus & delivery</h3><button onclick="App.toggleCampus()">' + icon("pin", 18) + '<span><strong>University and campus</strong><small>' + esc(data.campus) + '</small></span>' + icon("chevron", 16) + '</button><button onclick="App.addAddress()">' + icon("store", 18) + '<span><strong>Saved addresses</strong><small>' + esc(addressLabel) + '</small></span>' + icon("plus", 17) + '</button></div>' +
-      '<div class="settings-section"><h3>Preferences</h3>' + appearanceSetting() + '<button onclick="App.showToast(\'Notifications are a local preview preference in this release.\')">' + icon("bell", 18) + '<span><strong>Notifications</strong><small>Order updates are on</small></span><span class="toggle-on"></span></button><button onclick="App.showToast(\'Security controls beyond sign-in are not connected yet.\')">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
+      '<div class="settings-section"><h3>Preferences</h3>' + appearanceSetting() + '<button onclick="App.togglePushNotifications()">' + icon("bell", 18) + '<span><strong>Notifications</strong><small>' + (pushStatus.loading ? "Checking…" : pushStatus.enabled ? "Enabled on " + pushStatus.count + (pushStatus.count === 1 ? " device" : " devices") : "Off · enable order alerts") + '</small></span>' + (pushStatus.enabled ? '<span class="toggle-on"></span>' : icon("chevron", 16)) + '</button><button onclick="App.showToast(\'Security controls beyond sign-in are not connected yet.\')">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
       '<div class="settings-section"><h3>More</h3><button onclick="App.openSupport()">' + icon("help", 18) + '<span><strong>Help & support</strong><small>We’re here when you need us</small></span>' + icon("chevron", 16) + '</button><button onclick="App.showToast(\'This release connects account identity and campus roles.\')">' + icon("logout", 18) + '<span><strong>About this release</strong><small>' + (runtime.preview ? "UNIVERY · Local preview" : "Phase A · Authentication connected") + '</small></span>' + icon("chevron", 16) + '</button></div></section>';
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ACCOUNT</span><h1>Profile</h1><p>Personal details and preferences.</p></div></div><div class="profile-layout">' + profileCard + settings + applicationPanel + '</div></main>';
   }  function riderOrders() {
@@ -771,7 +806,7 @@
       if (data.page === "merchant") return liveMerchantView();
       if (data.page === "orders") return pageOrders();
       if (data.page === "order") return pageOrderDetail();
-      if (data.page === "activity") return connectedFeatureNotice("Notifications are not connected yet.", "Live order updates and account notifications are not enabled in this release.");
+      if (data.page === "activity") return pageActivity();
       if (data.page === "profile") return pageProfile();
       return liveCatalogView();
     }
@@ -1361,6 +1396,7 @@
     data.campus = runtime.campusLabel || data.campus;
     render();
     void refreshLiveCatalog();
+    void refreshPushStatus();
     if (window.UNIVERY_PARTNER_WORKSPACE) void window.UNIVERY_PARTNER_WORKSPACE.refresh();
   }
 
@@ -1368,7 +1404,7 @@
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
-    copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
+    copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }
