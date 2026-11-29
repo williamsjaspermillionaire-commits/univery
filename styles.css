@@ -1328,3 +1328,9 @@ html[data-theme="dark"] .release-banner button{background:#2A2D27;border-color:#
 @media(max-width:760px){.live-order-map{height:260px;min-height:220px}.live-order-map-summary{font-size:10px}}
 html[data-theme="dark"] .live-order-map-shell,html[data-theme="dark"] .live-order-map{background:#252922;border-color:rgba(255,255,255,.12)}
 html[data-theme="dark"] .live-order-map-summary{background:#20231E;color:#C0C5B9}
+
+
+.order-card-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+.order-card-actions .text-link{font-size:12px;color:#777D70;background:transparent;border:0;padding:8px;cursor:pointer}
+.order-card-actions .text-link:hover{color:#171816;text-decoration:underline}
+@media(max-width:600px){.order-card-actions{width:100%;justify-content:stretch}.order-card-actions .order-view{flex:1}.order-card-actions .text-link{padding-inline:4px}}
