@@ -38,7 +38,7 @@ export async function enablePushNotifications(vapidPublicKey = import.meta.env.V
 }
 
 export async function getExistingPushToken(vapidPublicKey = import.meta.env.VITE_FIREBASE_VAPID_KEY) {
-  if (!vapidPublicKey || typeof window === "undefined" || !("serviceWorker" in navigator)) return null;
+  if (!vapidPublicKey || typeof window === "undefined" || !("serviceWorker" in navigator) || typeof Notification === "undefined") return null;
   if (Notification.permission !== "granted") return null;
   const messaging = await getFirebaseMessaging();
   if (!messaging) return null;
