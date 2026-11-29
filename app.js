@@ -572,11 +572,13 @@
   function chatContextLabel(conversation) {
     return conversation.order_id
       ? "Order " + String(conversation.order_id).slice(0, 8).toUpperCase()
-      : "Store conversation";
+      : (conversation.businessName || "Store conversation");
   }
   function chatRoleLabel(conversation) {
     const other = (conversation.participants || []).find((p) => p.user_id !== runtime.user?.id);
-    return other ? ({ customer: "Customer", merchant: "Merchant", rider: "Rider" }[other.participant_role] || "UNIVERY user") : "Your order chat";
+    if (!other) return "Your order chat";
+    if (other.participant_role === "merchant" && conversation.businessName) return conversation.businessName;
+    return ({ customer: "Customer", merchant: "Merchant", rider: "Rider" }[other.participant_role] || "UNIVERY user");
   }
   function renderChatPage() {
     if (runtime.preview) return connectedFeatureNotice("UNIVERY Connect", "Live conversations are available to signed-in customers, merchants and riders on connected orders.");
@@ -588,12 +590,12 @@
           const unread = latest && latest.sender_id !== runtime.user?.id && (!item.myReadAt || new Date(latest.created_at) > new Date(item.myReadAt));
           return '<button class="chat-conversation ' + (item.id === chatState.activeId ? "active" : "") + '" onclick="App.openChat(\'' + item.id + '\')"><span class="chat-avatar">' + esc(chatRoleLabel(item)[0]) + '</span><span class="chat-conversation-copy"><strong>' + esc(chatRoleLabel(item)) + '</strong><small>' + esc(chatContextLabel(item)) + '</small><span>' + esc(latest?.body || "Start the conversation") + '</span></span><span class="chat-conversation-meta">' + (latest ? '<small>' + esc(new Date(latest.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + '</small>' : '') + (unread ? '<i class="chat-unread"></i>' : '') + '</span></button>';
         }).join("")
-      : '<div class="chat-empty"><span>✉</span><strong>No messages yet</strong><p>Start a conversation from a store’s page. Order chats will appear here when campus ordering is available.</p></div>';
+      : '<div class="chat-empty"><span>✉</span><strong>No messages yet</strong><p>Start by opening a store and choosing Message this store. Order chats will appear here once ordering is enabled.</p><button class="btn btn-secondary" onclick="App.setPage(\'explore\')">Explore stores</button></div>';
     const messages = chatState.messages.map((m) => '<div class="chat-message-row ' + (m.sender_id === runtime.user?.id ? "mine" : "theirs") + '"><div class="chat-bubble"><p>' + esc(m.body) + '</p><time>' + esc(new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"})) + '</time></div></div>').join("");
     const thread = active
-      ? '<section class="chat-thread"><header class="chat-thread-head"><button class="chat-back" onclick="App.backToChats()" aria-label="Back to chats">←</button><span class="chat-avatar">' + esc(chatRoleLabel(active)[0]) + '</span><span><strong>' + esc(chatRoleLabel(active)) + '</strong><small>' + esc(chatContextLabel(active)) + ' · Secure chat</small></span><span class="chat-live-label"><i></i> Live</span></header><div class="chat-order-note">' + (active.order_id ? 'Keep delivery details and updates in this order conversation.' : 'Ask the merchant about products, availability and pickup details.') + ' Never share passwords or payment PINs.</div><div class="chat-messages" id="chat-messages">' + (messages || '<div class="chat-empty compact">Say hello to start this conversation.</div>') + '</div><form class="chat-compose" onsubmit="App.sendChatMessage(event)"><input id="chat-message-input" name="message" maxlength="4000" autocomplete="off" placeholder="Type a message…" required><button type="submit" aria-label="Send message">➤</button></form></section>'
+      ? '<section class="chat-thread"><header class="chat-thread-head"><button class="chat-back" onclick="App.backToChats()" aria-label="Back to chats">←</button><span class="chat-avatar">' + esc(chatRoleLabel(active)[0]) + '</span><span><strong>' + esc(chatRoleLabel(active)) + '</strong><small>' + esc(chatContextLabel(active)) + ' · Secure chat</small></span><span class="chat-live-label"><i></i> Live</span></header><div class="chat-order-note">' + (active.order_id ? 'Keep delivery details and updates in this order conversation.' : 'Ask about products, availability and pickup details.') + ' Never share passwords or payment PINs.</div><div class="chat-messages" id="chat-messages">' + (messages || '<div class="chat-empty compact">Say hello to start this conversation.</div>') + '</div><form class="chat-compose" onsubmit="App.sendChatMessage(event)"><input id="chat-message-input" name="message" maxlength="4000" autocomplete="off" placeholder="Type a message…" required><button type="submit" aria-label="Send message">➤</button></form></section>'
       : '<section class="chat-thread chat-thread-placeholder"><div class="chat-empty"><span>💬</span><strong>Your UNIVERY conversations</strong><p>Select an order chat to message the customer, merchant or rider. Messages update live.</p></div></section>';
-    return '<main class="page-content chat-page"><div class="page-heading"><div><span class="eyebrow">UNIVERY CONNECT</span><h1>Messages</h1><p>Customers, merchants and riders — together in one conversation.</p></div><span class="chat-secure-pill">🔒 Private order chats</span></div><div class="chat-layout ' + (active ? "has-active" : "") + '"><aside class="chat-sidebar"><div class="chat-sidebar-head"><strong>Conversations</strong><span>' + chatState.conversations.length + '</span></div>' + (chatState.status === "loading" ? '<div class="chat-loading">Loading your conversations…</div>' : list) + (chatState.error ? '<div class="chat-error">' + esc(chatState.error) + '</div>' : '') + '</aside>' + thread + '</div></main>';
+    return '<main class="page-content chat-page"><div class="page-heading"><div><span class="eyebrow">UNIVERY CONNECT</span><h1>Messages</h1><p>Customers, merchants and riders — together in one conversation.</p></div><span class="chat-secure-pill">🔒 Campus conversations</span></div><div class="chat-layout ' + (active ? "has-active" : "") + '"><aside class="chat-sidebar"><div class="chat-sidebar-head"><strong>Conversations</strong><span>' + chatState.conversations.length + '</span></div>' + (chatState.status === "loading" ? '<div class="chat-loading">Loading your conversations…</div>' : list) + (chatState.error ? '<div class="chat-error">' + esc(chatState.error) + '</div>' : '') + '</aside>' + thread + '</div></main>';
   }
   async function startMerchantChat(businessId) {
     const client = window.UNIVERY_SUPABASE;
@@ -631,7 +633,7 @@
     chatState.status = "loading"; chatState.error = "";
     render();
     try {
-      const { data: conversations, error } = await client.from("chat_conversations").select("id,order_id,updated_at").order("updated_at", { ascending: false }).limit(50);
+      const { data: conversations, error } = await client.from("chat_conversations").select("id,order_id,business_id,updated_at").order("updated_at", { ascending: false }).limit(50);
       if (error) throw error;
       const ids = (conversations || []).map((x) => x.id);
       if (!ids.length) { chatState = { ...chatState, status: "ready", conversations: [], messages: [] }; render(); return; }
@@ -642,10 +644,11 @@
       if (p.error) throw p.error;
       if (m.error) throw m.error;
       const participants = p.data || [], allMessages = m.data || [];
+      const storeNames = new Map((liveCatalog.businesses || []).map((b) => [b.id, b.name]));
       chatState.conversations = (conversations || []).map((item) => {
         const members = participants.filter((x) => x.conversation_id === item.id);
         const mine = members.find((x) => x.user_id === runtime.user.id);
-        return { ...item, participants: members, myReadAt: mine?.last_read_at || null, latest: allMessages.find((x) => x.conversation_id === item.id) || null };
+        return { ...item, businessName: item.business_id ? (storeNames.get(item.business_id) || "Campus store") : null, participants: members, myReadAt: mine?.last_read_at || null, latest: allMessages.find((x) => x.conversation_id === item.id) || null };
       });
       chatState.status = "ready";
       if (chatState.activeId && !ids.includes(chatState.activeId)) { chatState.activeId = null; chatState.messages = []; }
