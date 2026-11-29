@@ -13,6 +13,7 @@
   const accountStorageKey = runtime.preview || !runtime.user?.id ? STORAGE_KEY : STORAGE_KEY + ".account." + runtime.user.id;
   const campusList = ["University of Port Harcourt · Choba"];
   const liveServiceKeys = ["food", "groceries", "drinks", "snacks", "essentials"];
+  const previewServiceKeys = categories?.map?.(c=>c.key) || ["food","groceries","drinks","snacks","essentials","laundry","errands","parcels"];
   const categories = [
     { name: "Food", icon: "🍲", key: "food" },
     { name: "Groceries", icon: "🛒", key: "groceries" },
@@ -24,24 +25,39 @@
     { name: "Errands", icon: "🛵", key: "errands" }
   ];
   const merchants = [
-    { id: "m1", name: "The Trench Kitchen", category: "Nigerian · Rice & grills", eta: "20–30 min", rating: "4.8", fee: 350, min: 1500, accent: "sun", monogram: "TK", open: true },
-    { id: "m2", name: "Campus Bites", category: "Comfort food · Wraps", eta: "15–25 min", rating: "4.7", fee: 300, min: 1200, accent: "mint", monogram: "CB", open: true },
-    { id: "m3", name: "Choba Mini Mart", category: "Groceries · Essentials", eta: "25–35 min", rating: "4.9", fee: 400, min: 2000, accent: "blue", monogram: "CM", open: true },
-    { id: "m4", name: "Kettle & Cup", category: "Coffee · Cold drinks", eta: "10–20 min", rating: "4.6", fee: 250, min: 1000, accent: "rose", monogram: "KC", open: true }
+    { id: "m1", name: "The Trench Kitchen", category: "Nigerian · Rice & grills", eta: "20–30 min", rating: "4.8", fee: 350, min: 1500, accent: "sun", monogram: "TK", open: true, glyph:"🍛" },
+    { id: "m2", name: "Campus Bites", category: "Comfort food · Wraps", eta: "15–25 min", rating: "4.7", fee: 300, min: 1200, accent: "mint", monogram: "CB", open: true, glyph:"🌯" },
+    { id: "m3", name: "Choba Mini Mart", category: "Groceries · Essentials", eta: "25–35 min", rating: "4.9", fee: 400, min: 2000, accent: "blue", monogram: "CM", open: true, glyph:"🛒" },
+    { id: "m4", name: "Kettle & Cup", category: "Coffee · Cold drinks", eta: "10–20 min", rating: "4.6", fee: 250, min: 1000, accent: "rose", monogram: "KC", open: true, glyph:"🧋" },
+    { id: "m5", name: "FreshFold Laundry", category: "Laundry · Wash & fold", eta: "Same day · 2–4 hrs", rating: "4.9", fee: 500, min: 2500, accent: "mint", monogram: "FF", open: true, glyph:"🧺", service: true },
+    { id: "m6", name: "Choba Print House", category: "Printing · Photocopy · Binding", eta: "20–40 min", rating: "4.8", fee: 300, min: 500, accent: "blue", monogram: "PH", open: true, glyph:"🖨️", service: true },
+    { id: "m7", name: "Campus Cuts", category: "Barber · Grooming", eta: "30–45 min", rating: "4.7", fee: 350, min: 1500, accent: "rose", monogram: "CC", open: true, glyph:"💈", service: true },
+    { id: "m8", name: "Choba Errand Crew", category: "Pickups · Small errands", eta: "25–50 min", rating: "4.8", fee: 450, min: 1000, accent: "sun", monogram: "EC", open: true, glyph:"🛵", service: true }
   ];
   const products = [
-    { id: "p1", merchant: "m1", name: "Jollof rice & chicken", detail: "Smoky party jollof · grilled chicken", price: 3800, art: "🍗", tone: "peach", tag: "Popular" },
-    { id: "p2", merchant: "m1", name: "Ofada rice bowl", detail: "Ofada rice · ayamase · plantain", price: 4200, art: "🍚", tone: "green", tag: "Local favourite" },
-    { id: "p3", merchant: "m1", name: "Plantain & stew", detail: "Ripe plantain · rich tomato stew", price: 2600, art: "🍌", tone: "yellow", tag: "" },
-    { id: "p4", merchant: "m2", name: "Crispy chicken wrap", detail: "Seasoned chicken · crunchy slaw", price: 3200, art: "🌯", tone: "mint", tag: "Popular" },
-    { id: "p5", merchant: "m2", name: "Loaded chips", detail: "Golden chips · house pepper sauce", price: 2400, art: "🍟", tone: "cream", tag: "" },
-    { id: "p6", merchant: "m2", name: "Beef burger", detail: "Grilled beef · cheddar · pickles", price: 3900, art: "🍔", tone: "peach", tag: "" },
-    { id: "p7", merchant: "m3", name: "Fresh fruit pack", detail: "Seasonal fruit · ready to go", price: 1800, art: "🍊", tone: "yellow", tag: "Fresh" },
-    { id: "p8", merchant: "m3", name: "Study essentials kit", detail: "Notebook · pens · sticky notes", price: 2800, art: "📚", tone: "blue", tag: "" },
-    { id: "p9", merchant: "m3", name: "Instant noodles · 5 pack", detail: "A quick hostel cupboard staple", price: 2200, art: "🍜", tone: "cream", tag: "" },
-    { id: "p10", merchant: "m4", name: "Iced caramel latte", detail: "Double shot · chilled · 350 ml", price: 2500, art: "🧋", tone: "rose", tag: "New" },
-    { id: "p11", merchant: "m4", name: "Fresh lemonade", detail: "Real lemon · lightly sweetened", price: 1600, art: "🍋", tone: "yellow", tag: "" },
-    { id: "p12", merchant: "m4", name: "Chocolate chip cookie", detail: "Baked today · soft centre", price: 1200, art: "🍪", tone: "peach", tag: "" }
+    { id: "p1", merchant: "m1", name: "Jollof rice & chicken", detail: "Smoky party jollof · grilled chicken", price: 3800, art: "🍗", tone: "peach", tag: "Popular", category:"Food" },
+    { id: "p2", merchant: "m1", name: "Ofada rice bowl", detail: "Ofada rice · ayamase · plantain", price: 4200, art: "🍚", tone: "green", tag: "Local favourite", category:"Food" },
+    { id: "p3", merchant: "m1", name: "Plantain & stew", detail: "Ripe plantain · rich tomato stew", price: 2600, art: "🍌", tone: "yellow", tag: "", category:"Food" },
+    { id: "p4", merchant: "m2", name: "Crispy chicken wrap", detail: "Seasoned chicken · crunchy slaw", price: 3200, art: "🌯", tone: "mint", tag: "Popular", category:"Food" },
+    { id: "p5", merchant: "m2", name: "Loaded chips", detail: "Golden chips · house pepper sauce", price: 2400, art: "🍟", tone: "cream", tag: "", category:"Snacks" },
+    { id: "p6", merchant: "m2", name: "Beef burger", detail: "Grilled beef · cheddar · pickles", price: 3900, art: "🍔", tone: "peach", tag: "", category:"Food" },
+    { id: "p7", merchant: "m3", name: "Fresh fruit pack", detail: "Seasonal fruit · ready to go", price: 1800, art: "🍊", tone: "yellow", tag: "Fresh", category:"Groceries" },
+    { id: "p8", merchant: "m3", name: "Study essentials kit", detail: "Notebook · pens · sticky notes", price: 2800, art: "📚", tone: "blue", tag: "", category:"Essentials" },
+    { id: "p9", merchant: "m3", name: "Instant noodles · 5 pack", detail: "A quick hostel cupboard staple", price: 2200, art: "🍜", tone: "cream", tag: "", category:"Groceries" },
+    { id: "p10", merchant: "m4", name: "Iced caramel latte", detail: "Double shot · chilled · 350 ml", price: 2500, art: "🧋", tone: "rose", tag: "New", category:"Drinks" },
+    { id: "p11", merchant: "m4", name: "Fresh lemonade", detail: "Real lemon · lightly sweetened", price: 1600, art: "🍋", tone: "yellow", tag: "", category:"Drinks" },
+    { id: "p12", merchant: "m4", name: "Chocolate chip cookie", detail: "Baked today · soft centre", price: 1200, art: "🍪", tone: "peach", tag: "", category:"Snacks" },
+    { id: "p13", merchant: "m5", name: "Wash & fold · 3 kg", detail: "Wash, dry and neatly fold everyday clothes", price: 3500, art: "🧺", tone: "mint", tag: "Demo service", category:"Laundry", service:true },
+    { id: "p14", merchant: "m5", name: "Bedsheet & duvet wash", detail: "Fresh bedding, washed separately", price: 4500, art: "🛏️", tone: "blue", tag: "", category:"Laundry", service:true },
+    { id: "p15", merchant: "m5", name: "Express laundry", detail: "Priority same-day wash & fold", price: 5500, art: "✨", tone: "cream", tag: "Express", category:"Laundry", service:true },
+    { id: "p16", merchant: "m6", name: "Black & white printing · 20 pages", detail: "Upload or bring your document", price: 700, art: "📄", tone: "blue", tag: "Demo service", category:"Errands", service:true },
+    { id: "p17", merchant: "m6", name: "Colour printing · 5 pages", detail: "Clean colour prints on A4 paper", price: 1200, art: "🖨️", tone: "peach", tag: "", category:"Errands", service:true },
+    { id: "p18", merchant: "m6", name: "Spiral binding", detail: "Bind your notes or project neatly", price: 1800, art: "📚", tone: "mint", tag: "", category:"Essentials", service:true },
+    { id: "p19", merchant: "m7", name: "Classic haircut", detail: "Clean fade or your preferred style", price: 2500, art: "💈", tone: "rose", tag: "Demo service", category:"Essentials", service:true },
+    { id: "p20", merchant: "m7", name: "Haircut & beard trim", detail: "Fresh cut with beard line-up", price: 3500, art: "✂️", tone: "blue", tag: "", category:"Essentials", service:true },
+    { id: "p21", merchant: "m8", name: "Hostel pickup", detail: "Collect a small item within Choba", price: 1200, art: "🛵", tone: "yellow", tag: "Demo service", category:"Errands", service:true },
+    { id: "p22", merchant: "m8", name: "Queue & collect", detail: "Wait and collect a ready order for you", price: 1500, art: "📦", tone: "mint", tag: "", category:"Errands", service:true },
+    { id: "p23", merchant: "m8", name: "Small campus errand", detail: "A simple pickup or drop-off around campus", price: 2000, art: "🏃", tone: "peach", tag: "", category:"Errands", service:true }
   ];
   const navItems = {
     customer: [["home", "Home", "home"], ["explore", "Explore", "search"], ["orders", "Orders", "receipt"], ["messages", "Messages", "chat"], ["profile", "Profile", "user"]],
@@ -74,7 +90,7 @@
       search: "",
       selectedOrder: null,
       notifications: [],
-      services: categories.map((c) => ({ key: c.key, enabled: liveServiceKeys.includes(c.key) })),
+      services: categories.map((c) => ({ key: c.key, enabled: runtime.preview ? true : liveServiceKeys.includes(c.key) })),
       toast: "",
       drawer: "",
       demoCode: "",
@@ -234,14 +250,14 @@
   }
   function merchantCard(m) {
     const count = products.filter((p) => p.merchant === m.id).length;
-    return '<button class="merchant-card" onclick="App.openMerchant(\'' + m.id + '\')"><div class="merchant-art ' + m.accent + '"><span class="merchant-monogram">' + esc(m.monogram) + '</span><span class="merchant-art-glyph">' + ({ m1: "🍛", m2: "🌯", m3: "🧺", m4: "☕" })[m.id] + '</span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(m.name) + '</h3><p>' + esc(m.category) + '</p></div><span class="rating">★ ' + m.rating + '</span></div><div class="merchant-foot"><span>' + icon("clock", 14) + m.eta + '</span><span>Delivery ' + money(m.fee) + '</span><span>' + count + " items</span></div></button>";
+    return '<button class="merchant-card" onclick="App.openMerchant(\'' + m.id + '\')"><div class="merchant-art ' + m.accent + '"><span class="merchant-monogram">' + esc(m.monogram) + '</span><span class="merchant-art-glyph">' + m.glyph || ({ m1: "🍛", m2: "🌯", m3: "🧺", m4: "☕" })[m.id] + '</span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(m.name) + '</h3><p>' + esc(m.category) + '</p></div><span class="rating">★ ' + m.rating + '</span></div><div class="merchant-foot"><span>' + icon("clock", 14) + m.eta + '</span><span>Delivery ' + money(m.fee) + '</span><span>' + count + " items</span></div></button>";
   }
   function productCard(p) {
     const m = merchantOf(p.merchant);
     return '<article class="product-card"><button class="product-art ' + p.tone + '" onclick="App.addToCart(\'' + p.id + '\')" aria-label="Add ' + esc(p.name) + ' to cart"><span>' + p.art + '</span>' + (p.tag ? '<small class="product-tag">' + esc(p.tag) + "</small>" : "") + '<span class="quick-add">' + icon("plus", 18) + "</span></button><div class=\"product-info\"><button class=\"product-name\" onclick=\"App.addToCart('" + p.id + "')\">" + esc(p.name) + "</button><span class=\"product-merchant\">" + esc(m ? m.name : "") + "</span><div class=\"product-price-row\"><strong>" + money(p.price) + "</strong><span>" + button(icon("plus", 16), "App.addToCart('" + p.id + "')", "add-mini", ' aria-label="Add to cart"') + "</span></div></div></article>";
   }
   function categoryTiles() {
-    return '<div class="category-grid">' + categories.filter((c) => liveServiceKeys.includes(c.key) && data.services.find((s) => s.key === c.key)?.enabled !== false).map((c) => '<button class="category-tile" onclick="App.chooseCategory(\'' + c.name + '\')"><span class="category-icon">' + c.icon + '</span><span>' + esc(c.name) + '</span></button>').join("") + "</div>";
+    return '<div class="category-grid">' + categories.filter((c) => (runtime.preview || liveServiceKeys.includes(c.key)) && data.services.find((s) => s.key === c.key)?.enabled !== false).map((c) => '<button class="category-tile" onclick="App.chooseCategory(\'' + c.name + '\')"><span class="category-icon">' + c.icon + '</span><span>' + esc(c.name) + '</span></button>').join("") + "</div>";
   }
   function adminServiceRow(c) {
     if (!liveServiceKeys.includes(c.key)) return '<div class="service-toggle service-planned"><span>' + c.icon + " " + esc(c.name) + '</span><small>Planned</small></div>';
@@ -370,13 +386,13 @@
     return products.filter((p) => {
       const merchant = merchantOf(p.merchant);
       const matchesQuery = !query || (p.name + " " + p.detail + " " + merchant.name + " " + merchant.category).toLowerCase().includes(query);
-      const matchesCategory = data.category === "All" || (data.category === "Food" ? ["m1", "m2"].includes(p.merchant) : data.category === "Groceries" || data.category === "Essentials" ? p.merchant === "m3" : data.category === "Drinks" || data.category === "Snacks" ? p.merchant === "m4" || p.id === "p5" || p.id === "p12" : true);
+      const matchesCategory = data.category === "All" || (p.category ? p.category === data.category : data.category === "Food" ? ["m1","m2"].includes(p.merchant) : true);
       return matchesQuery && matchesCategory;
     });
   }
   function pageExplore() {
     const query = data.search.trim().toLowerCase();
-    const foundMerchants = merchants.filter((m) => !query || (m.name + " " + m.category).toLowerCase().includes(query));
+    const foundMerchants = merchants.filter((m) => (!query || (m.name + " " + m.category).toLowerCase().includes(query)) && (data.category === "All" || m.category.toLowerCase().includes(data.category.toLowerCase()) || products.some(p=>p.merchant===m.id&&p.category===data.category)));
     const foundProducts = filteredProducts();
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR CAMPUS, OPEN</span><h1>Explore</h1><p>Find a good meal, a quick shop or a new local favourite.</p></div><span class="intro-location">' + icon("pin", 16) + " UNIPORT · Choba</span></div><div class=\"filter-row\">" + [ "All", "Food", "Groceries", "Drinks", "Snacks", "Essentials" ].map((cat) => pill(cat, data.category === cat, "App.chooseCategory('" + cat + "')")).join("") + "</div>" +
       (foundMerchants.length ? '<section class="content-section">' + sectionTitle(query ? "Places matching “" + esc(data.search) + "”" : "Campus favourites") + '<div class="merchant-grid">' + foundMerchants.map(merchantCard).join("") + "</div></section>" : "") +
