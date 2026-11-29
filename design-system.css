@@ -52,3 +52,12 @@ button:active{transform:scale(.98)}
  .main-column,.page-content{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Floating glass navigation dock */
+@media(max-width:760px){
+ .bottom-nav{left:12px!important;right:12px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;height:70px!important;padding:6px!important;border:1px solid var(--u-glass-line)!important;border-radius:24px!important;background:var(--u-glass)!important;box-shadow:var(--u-shadow-float)!important;overflow:hidden!important}
+ .bottom-nav button{border-radius:17px!important;gap:3px!important;padding:4px 2px!important;font-size:10px!important}
+ .bottom-nav button.active:before{top:2px!important;width:22px!important;height:3px!important;border-radius:4px!important}
+ .main-column,.page-content{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+}
+@media(min-width:761px){.bottom-nav{display:none!important}}
