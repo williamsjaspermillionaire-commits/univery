@@ -127,7 +127,7 @@ async function readRawBody(req, maxBytes = 1024 * 1024) {
       chunks.push(part);
     });
     req.on("end", () => oversized
-      ? reject(new Error("Webhook payload is too large."))
+      ? reject(Object.assign(new Error("Webhook payload is too large."), { statusCode: 413 }))
       : resolve(Buffer.concat(chunks)));
     req.on("error", reject);
   });
