@@ -110,5 +110,5 @@ test("authenticated customer pages hide preview commerce and block local order c
   const saved = JSON.parse(values.get("univery.mvp.v1.account.user-test-1"));
   assert.deepEqual(saved.cart, []);
   assert.deepEqual(saved.orders, []);
-  assert.match(host.innerHTML, /Checkout and payment are not available yet/);
+  assert.match(host.innerHTML, /Choose a store checkout button to pay for that bag/);
 });
