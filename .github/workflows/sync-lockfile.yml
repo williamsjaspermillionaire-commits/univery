@@ -22,6 +22,12 @@ jobs:
           node-version: 24
       - name: Refresh lockfile
         run: npm install --package-lock-only --ignore-scripts
+      - name: Verify clean install
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: Verify production build
+        run: npm run build
       - name: Commit lockfile changes
         run: |
           if ! git diff --quiet -- package-lock.json; then
