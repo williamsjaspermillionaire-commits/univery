@@ -48,3 +48,10 @@ test("private admin chat inbox has matching tablet and mobile layouts", () => {
   assert.match(admin, /safe-area-inset-bottom/);
   assert.match(admin, /orientation:landscape/);
 });
+
+test("admin support inbox starts on the conversation list on mobile", () => {
+  assert.match(admin, /let adminChatMobileThread=false/);
+  assert.match(admin, /adminChatMobileThread\?"has-thread":""/);
+  assert.match(admin, /adminChatMobileThread=false;void load\("chats"\)/);
+  assert.match(admin, /adminChatMobileThread=true;void load\("chats"\)/);
+});
