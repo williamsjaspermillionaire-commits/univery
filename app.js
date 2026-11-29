@@ -769,7 +769,8 @@
     if (!runtime.preview && data.mode !== "customer") return connectedRoleNotice();
     if (!runtime.preview && data.mode === "customer") {
       if (data.page === "merchant") return liveMerchantView();
-      if (data.page === "orders" || data.page === "order") return connectedFeatureNotice("Orders are not connected yet.", "Checkout, payment confirmation and order tracking will appear here once the secure order workflow is enabled.");
+      if (data.page === "orders") return pageOrders();
+      if (data.page === "order") return pageOrderDetail();
       if (data.page === "activity") return connectedFeatureNotice("Notifications are not connected yet.", "Live order updates and account notifications are not enabled in this release.");
       if (data.page === "profile") return pageProfile();
       return liveCatalogView();
