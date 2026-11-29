@@ -101,7 +101,7 @@ begin
         raise exception 'This account already has a merchant store on this campus';
       end if;
 
-      v_slug := pg_catalog.trim(both '-' from pg_catalog.regexp_replace(pg_catalog.lower(v_name),'[^a-z0-9]+','-','g'));
+      v_slug := pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.lower(v_name),'[^a-z0-9]+','-','g'), '-');
       v_slug := pg_catalog.left(coalesce(nullif(v_slug,''),'campus-store'),80)
         || '-' || pg_catalog.substr(pg_catalog.replace(v_application.id::text,'-',''),1,8);
 
