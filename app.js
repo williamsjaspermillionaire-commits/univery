@@ -249,7 +249,7 @@
   }
   function merchantCard(m) {
     const count = products.filter((p) => p.merchant === m.id).length;
-    return '<button class="merchant-card" onclick="App.openMerchant(\'' + m.id + '\')"><div class="merchant-art ' + m.accent + '"><span class="merchant-monogram">' + esc(m.monogram) + '</span><span class="merchant-art-glyph">' + m.glyph || ({ m1: "🍛", m2: "🌯", m3: "🧺", m4: "☕" })[m.id] + '</span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(m.name) + '</h3><p>' + esc(m.category) + '</p></div><span class="rating">★ ' + m.rating + '</span></div><div class="merchant-foot"><span>' + icon("clock", 14) + m.eta + '</span><span>Delivery ' + money(m.fee) + '</span><span>' + count + " items</span></div></button>";
+    return '<button class="merchant-card" onclick="App.openMerchant(\'' + m.id + '\')"><div class="merchant-art ' + m.accent + '"><span class="merchant-monogram">' + esc(m.monogram) + '</span><span class="merchant-art-glyph">' + (m.glyph || ({ m1: "🍛", m2: "🌯", m3: "🧺", m4: "☕" })[m.id] || "🛍️") + '</span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(m.name) + '</h3><p>' + esc(m.category) + '</p></div><span class="rating">★ ' + m.rating + '</span></div><div class="merchant-foot"><span>' + icon("clock", 14) + m.eta + '</span><span>Delivery ' + money(m.fee) + '</span><span>' + count + " items</span></div></button>";
   }
   function productCard(p) {
     const m = merchantOf(p.merchant);
