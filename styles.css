@@ -1096,3 +1096,20 @@ button { cursor: pointer; }
 /* Navigation breakpoint guard: one primary navigation at a time */
 @media (min-width: 761px) { .bottom-nav { display: none !important; } }
 @media (max-width: 760px) { .side-nav { display: none !important; } .bottom-nav { display: grid !important; } }
+
+/* UNIVERY restrained brand refresh: original charcoal / ivory / lime */
+:root{--lime:#C8FF45;--ink:#151515;--ivory:#F2F2EC;--muted:#686960;--white:#F9F9F4;--line:#DFDFD7;--soft:#EAEAE3;--shadow:0 12px 32px rgba(21,21,21,.07)}
+html,body{background:#F2F2EC;color:var(--ink)}
+.topbar{background:rgba(242,242,236,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.header-search{background:#E8E8E1;border-color:#E0E0D8}.header-search:focus-within{background:#F9F9F4;border-color:#B6C887}
+.category-tile,.merchant-card,.product-card,.intro-location,.filter-pill,.detail-panel,.detail-card,.order-card,.profile-card,.notice-card,.panel,.admin-panel,.admin-kpi,.kpi-card,.support-card,.activity-card,.address-card,.saved-address-card,.cart-panel,.drawer-panel,.store-menu,.catalog-card,.receipt-card,.tracking-panel,.tracking-content,.order-summary,.form-card{background:#F8F8F3;border-color:#DFDFD7}
+.page-intro h1,.order-detail-heading h1,.rider-welcome h1,.merchant-welcome h1,.admin-welcome h1{color:#151515}.page-intro p,.order-detail-heading p,.rider-welcome p,.merchant-welcome p,.admin-welcome p{color:#686960}
+.filter-pill{background:#F8F8F3;border-color:#DFDFD7;color:#66675F}.filter-pill.selected{background:#151515;border-color:#151515;color:#F9F9F4}
+.btn-secondary{background:#F8F8F3;border-color:#DFDFD7;color:#151515}.btn-secondary:hover{background:#ECECE5;border-color:#BEBEB4}
+.bottom-nav{background:rgba(21,21,21,.97);border:1px solid rgba(255,255,255,.09);box-shadow:0 8px 24px rgba(21,21,21,.14);backdrop-filter:blur(16px)}.bottom-nav button{color:#B7B7AD}.bottom-nav button.active{color:#F9F9F4}.bottom-nav button.active .icon{color:var(--lime)}.bottom-nav button.active:before{background:var(--lime)}
+.chat-layout{background:#F8F8F3;border-color:#DFDFD7}.chat-sidebar{background:#F4F4EE}.chat-thread,.chat-messages{background:#ECECE5}.chat-thread-head,.chat-compose{background:#F8F8F3}.chat-conversation:hover,.chat-conversation.active{background:#E9EEDF}.chat-bubble{background:#F8F8F3;border-color:#E1E1D9}.chat-message-row.mine .chat-bubble{background:#EDF5D9;border-color:#DCE8C6}.chat-compose input{background:#EFEFE8;border-color:#DFDFD7}
+.page-content{animation:univery-enter .18s ease-out both}@keyframes univery-enter{from{opacity:.7;transform:translateY(4px)}to{opacity:1;transform:none}}
+.skeleton,.skeleton-block,.loading-skeleton{background:linear-gradient(100deg,#E5E5DE 18%,#F1F1EB 42%,#E5E5DE 68%);background-size:220% 100%;animation:univery-shimmer 1.2s ease-in-out infinite}@keyframes univery-shimmer{to{background-position:-220% 0}}
+@media(min-width:761px){.bottom-nav{display:none!important}}
+@media(max-width:760px){.side-nav{display:none!important}.bottom-nav{display:grid!important;right:9px;left:9px;bottom:max(8px,env(safe-area-inset-bottom));height:63px;border-radius:18px;padding:5px}.bottom-nav button{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.page-content,.skeleton,.skeleton-block,.loading-skeleton{animation:none!important;transition:none!important}}
