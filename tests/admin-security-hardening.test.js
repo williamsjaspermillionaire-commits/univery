@@ -68,6 +68,12 @@ test("merchant product creation relies on the inventory initialization trigger",
   assert.match(partner, /business_type==="grocery"/);
 });
 
+test("role application review shows submitted details and stores reviewer notes", () => {
+  assert.match(admin, /application_details/);
+  assert.match(admin, /jsonDetails\(x\.application_details\)/);
+  assert.match(admin, /p_reviewer_note:note\.trim\(\)\|\|null/);
+});
+
 test("support assignment handles stale records safely", () => {
   assert.match(admin, /Support ticket not found\. Refresh and try again/);
   assert.match(admin, /\?\.value\|\|null/);
