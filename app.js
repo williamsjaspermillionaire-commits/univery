@@ -2,6 +2,13 @@
   "use strict";
 
   const STORAGE_KEY = "univery.mvp.v1";
+  const THEME_KEY = "univery.appearance.v1";
+  function getThemePreference() { try { return localStorage.getItem(THEME_KEY) || "system"; } catch (_) { return "system"; } }
+  function applyThemePreference(preference = getThemePreference()) { const chosen = ["system", "light", "dark"].includes(preference) ? preference : "system"; document.documentElement.dataset.theme = chosen; document.documentElement.style.colorScheme = chosen === "system" ? "" : chosen; try { localStorage.setItem(THEME_KEY, chosen); } catch (_) {} return chosen; }
+  function appearanceSetting() { const choice = getThemePreference(); return '<button class="appearance-setting"><span class="appearance-icon">◐</span><span><strong>Appearance</strong><small>Match your device or choose a theme</small></span><select aria-label="Appearance theme" onchange="App.setTheme(this.value)"><option value="system" ' + (choice === "system" ? "selected" : "") + '>System</option><option value="light" ' + (choice === "light" ? "selected" : "") + '>Light</option><option value="dark" ' + (choice === "dark" ? "selected" : "") + '>Dark</option></select></button>'; }
+  applyThemePreference();
+  if (window.matchMedia) { const media = window.matchMedia("(prefers-color-scheme: dark)"); media.addEventListener?.("change", () => { if (getThemePreference() === "system") applyThemePreference("system"); }); }
+
   let runtime = window.UNIVERY_CONTEXT || { preview: false, roles: [] }; // Never launch demo data implicitly; preview must be explicitly selected.
   const accountStorageKey = runtime.preview || !runtime.user?.id ? STORAGE_KEY : STORAGE_KEY + ".account." + runtime.user.id;
   const campusList = ["University of Port Harcourt · Choba"];
@@ -442,7 +449,7 @@
     const profileCard = '<section class="profile-card"><div class="profile-avatar">' + esc(name.charAt(0).toUpperCase()) + '</div><div><h2>' + esc(name) + '</h2><p>' + esc(approvedModes || "Customer") + (runtime.user?.email ? " · " + esc(runtime.user.email) : "") + '</p></div>' + (runtime.preview ? '<span class="session-chip preview-chip">PREVIEW</span>' : "") + '</section>';
     const addressLabel = address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a delivery point";
     const settings = '<section class="settings-list"><div class="settings-section"><h3>Campus & delivery</h3><button onclick="App.toggleCampus()">' + icon("pin", 18) + '<span><strong>University and campus</strong><small>' + esc(data.campus) + '</small></span>' + icon("chevron", 16) + '</button><button onclick="App.addAddress()">' + icon("store", 18) + '<span><strong>Saved addresses</strong><small>' + esc(addressLabel) + '</small></span>' + icon("plus", 17) + '</button></div>' +
-      '<div class="settings-section"><h3>Preferences</h3><button onclick="App.showToast(\'Notifications are a local preview preference in this release.\')">' + icon("bell", 18) + '<span><strong>Notifications</strong><small>Order updates are on</small></span><span class="toggle-on"></span></button><button onclick="App.showToast(\'Security controls beyond sign-in are not connected yet.\')">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
+      '<div class="settings-section"><h3>Preferences</h3>' + appearanceSetting() + '<<button onclick="App.showToast(\'Notifications are a local preview preference in this release.\')">' + icon("bell", 18) + '<span><strong>Notifications</strong><small>Order updates are on</small></span><span class="toggle-on"></span></button><button onclick="App.showToast(\'Security controls beyond sign-in are not connected yet.\')">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
       '<div class="settings-section"><h3>More</h3><button onclick="App.openSupport()">' + icon("help", 18) + '<span><strong>Help & support</strong><small>We’re here when you need us</small></span>' + icon("chevron", 16) + '</button><button onclick="App.showToast(\'This release connects account identity and campus roles.\')">' + icon("logout", 18) + '<span><strong>About this release</strong><small>' + (runtime.preview ? "UNIVERY · Local preview" : "Phase A · Authentication connected") + '</small></span>' + icon("chevron", 16) + '</button></div></section>';
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ACCOUNT</span><h1>Profile</h1><p>Personal details and preferences.</p></div></div><div class="profile-layout">' + profileCard + settings + applicationPanel + '</div></main>';
   }  function riderOrders() {
@@ -1147,7 +1154,7 @@
   }
 
   window.App = {
-    setMode, setPage, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
+    setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
     copyReferral, toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
