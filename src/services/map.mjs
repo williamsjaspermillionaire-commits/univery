@@ -74,8 +74,12 @@ export function createMapService({ client, apiKey = "" } = {}) {
     let channel = null;
     let riderMarker = null;
     let active = true;
+    let cleaned = false;
     let routeLayer = null;
+    let initialRiderPositionApplied = false;
     const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
       active = false;
       if (channel) client?.removeChannel(channel);
       map.remove();
@@ -153,6 +157,11 @@ export function createMapService({ client, apiKey = "" } = {}) {
           riderMarker = L.circleMarker(point, {
             radius: 10, color: "#FFFFFF", weight: 3, fillColor: "#2F7D4A", fillOpacity: 1
           }).addTo(map).bindTooltip("Your rider · live GPS");
+          if (!initialRiderPositionApplied) {
+            bounds.extend(riderMarker.getLatLng());
+            map.fitBounds(bounds.pad(0.22), { maxZoom: 17 });
+            initialRiderPositionApplied = true;
+          }
         } else {
           riderMarker.setLatLng(point);
         }
