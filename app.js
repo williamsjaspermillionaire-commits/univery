@@ -1135,7 +1135,7 @@
       riderLocationWatchId = null;
       riderLocationSharing = false;
       if (riderLastPosition) void writeRiderLocation(riderLastPosition, "offline").catch(() => {});
-      showToast("Live location sharing stopped.");
+      showToast("Live location sharing stopped."); window.Partner?.refresh?.();
       return;
     }
     if (!(runtime.roles || []).includes("rider") || !navigator.geolocation || !window.UNIVERY_SUPABASE) {
@@ -1149,7 +1149,7 @@
         if (riderLocationWatchId !== null) navigator.geolocation.clearWatch(riderLocationWatchId);
         riderLocationWatchId = null;
         riderLocationSharing = false;
-        showToast(error.message || "Location permission was not granted.");
+        showToast(error.message || "Location permission was not granted."); window.Partner?.refresh?.();
       },
       { enableHighAccuracy: true, maximumAge: 12000, timeout: 20000 }
     );
