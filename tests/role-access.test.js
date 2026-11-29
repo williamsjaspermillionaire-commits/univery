@@ -101,7 +101,7 @@ test("an ordinary account cannot open the administrator console", () => {
 test("authenticated customer pages hide preview commerce and block local order creation", () => {
   const { app, host, values } = loadApp(["customer"]);
 
-  assert.match(host.innerHTML, /Supabase connected/);
+  assert.match(host.innerHTML, /Welcome to UNIVERY/);
   assert.match(host.innerHTML, /We could not load stores/);
   assert.doesNotMatch(host.innerHTML, /The Trench Kitchen|Jollof rice|LOCAL PREVIEW|demo order/i);
 
