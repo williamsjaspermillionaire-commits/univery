@@ -12,6 +12,7 @@ const grantByEmail = await readFile(new URL("../supabase/migrations/202611291200
 const verifiedStaffGrant = await readFile(new URL("../supabase/migrations/20261129120025_require_verified_active_staff_accounts.sql", import.meta.url), "utf8");
 const noStaffScope = await readFile(new URL("../supabase/migrations/20261129120026_remove_staff_directory_grant_option.sql", import.meta.url), "utf8");
 const ownerStaffRead = await readFile(new URL("../supabase/migrations/20261129120027_restore_owner_staff_permission_read.sql", import.meta.url), "utf8");
+const verifiedRecipientRpc = await readFile(new URL("../supabase/migrations/20261129120028_enforce_verified_staff_recipients_in_grant_rpc.sql", import.meta.url), "utf8");
 
 test("staff grants and revocations are owner-only transactional RPCs and audited", () => {
   assert.match(staff, /drop policy admin_staff_permissions_owner/i);
@@ -27,6 +28,7 @@ test("staff grants and revocations are owner-only transactional RPCs and audited
   assert.doesNotMatch(admin, /"audit","staff","settings"/);
   assert.match(ownerStaffRead, /create policy admin_staff_permissions_owner_read/i);
   assert.match(ownerStaffRead, /private\.is_univery_owner\(\)/i);
+  assert.match(verifiedRecipientRpc, /u\.email_confirmed_at is not null and p\.suspended_at is null/i);
   assert.match(admin, /name="email" type="email"/);
   assert.match(admin, /rpc\("admin_grant_staff_by_email"/);
   assert.match(admin, /rpc\("admin_set_staff_permission"/);
