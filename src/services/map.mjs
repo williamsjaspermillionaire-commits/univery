@@ -108,6 +108,7 @@ export function createMapService({ client, apiKey = "" } = {}) {
         const label = document.createElement("span");
         label.textContent = String(business.name || "Campus store");
         marker.bindTooltip(label);
+        marker.on("click", () => window.App?.openMerchant?.(business.id));
         bounds.extend(marker.getLatLng());
         count += 1;
       });
