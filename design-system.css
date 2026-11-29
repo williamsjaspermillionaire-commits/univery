@@ -192,3 +192,10 @@ html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u
 .admin-main .table-wrap td .btn.primary{background:var(--brand)!important;color:#151515!important}
 @media(prefers-color-scheme:dark){html[data-theme=system]{color-scheme:dark;--bg:#171816;--panel:rgba(34,36,32,.92);--line:rgba(255,255,255,.10);--ink:#F5F5EF;--muted:#C3C5BC;--brand:#C8FF45;--glass:rgba(29,31,28,.82);--shadow:0 16px 48px rgba(0,0,0,.35)}}
 .partner-product-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}.partner-product-actions .partner-btn{min-width:62px!important}@media(max-width:600px){.partner-product-actions{grid-column:1/-1;justify-content:flex-start}}
+/* Rider route details: make pickup and destination immediately scannable. */
+.partner-order-route{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;padding:14px;border:1px solid var(--ds-border,rgba(20,20,20,.1));border-radius:16px;background:var(--ds-surface-soft,rgba(128,128,128,.06))}
+.partner-order-route>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.partner-order-route small{font-size:10px;font-weight:800;letter-spacing:.12em;opacity:.65}
+.partner-order-route strong{font-size:13px;line-height:1.35}
+.partner-order-route span{font-size:12px;line-height:1.45;overflow-wrap:anywhere;opacity:.78}
+@media(max-width:520px){.partner-order-route{grid-template-columns:1fr;gap:10px;padding:12px}.partner-order-route>div+div{border-top:1px solid var(--ds-border,rgba(20,20,20,.1));padding-top:10px}}
