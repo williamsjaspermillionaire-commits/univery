@@ -23,6 +23,24 @@ export function createPushNotificationService(supabase) {
     return { permission, enabled: true };
   }
 
+  async function refresh() {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) return { enabled: false, refreshed: false };
+    const token = await getExistingPushToken();
+    if (!token) return { enabled: false, refreshed: false };
+    const now = new Date().toISOString();
+    const { error } = await supabase.from("push_subscriptions").upsert({
+      user_id: user.id,
+      token,
+      platform: "web",
+      updated_at: now,
+      last_seen_at: now,
+    }, { onConflict: "token" });
+    if (error) throw error;
+    return { enabled: true, refreshed: true };
+  }
+
   async function getStatus() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
@@ -52,5 +70,5 @@ export function createPushNotificationService(supabase) {
     return listenForForegroundPush(callback);
   }
 
-  return { subscribe, unsubscribe, getStatus, onForeground };
+  return { subscribe, refresh, unsubscribe, getStatus, onForeground };
 }
