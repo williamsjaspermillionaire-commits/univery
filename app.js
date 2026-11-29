@@ -310,13 +310,14 @@
     const categoryIcon = (name) => ({Food:"🍲",Groceries:"🛒",Drinks:"🥤",Snacks:"🍪",Essentials:"🧴",Parcels:"📦",Laundry:"🧺",Errands:"🛵"})[name] || "⌕";
     const categoryTiles = categoryNames.slice(0,6).map((name) => '<button class="live-category-tile '+(data.category===name?"selected":"")+'" onclick="App.chooseCategory('+esc(JSON.stringify(name))+')"><span class="live-category-icon">'+categoryIcon(name)+'</span><strong>'+esc(name)+'</strong></button>').join("");
     const filters = ["All", ...categoryNames].map((name) => pill(name, data.category === name, "App.chooseCategory(" + JSON.stringify(name) + ")")).join("");
+    const mapSection = '<section class="content-section live-map-section"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MAP</span><h2>Find stores around you</h2></div></div><div class="live-order-map-shell"><div id="campus-explore-map" class="live-order-map" role="img" aria-label="Map of approved campus stores"></div><p id="campus-explore-map-summary" class="live-order-map-summary">Loading campus store locations…</p></div></section>';
     const businessSection = businesses.length
       ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">REAL CAMPUS STORES</span><h2>'+ (query ? "Stores matching your search" : "Around your campus") +'</h2></div><span class="live-section-count">'+businesses.length+' '+(businesses.length===1?"store":"stores")+'</span></div><div class="merchant-grid">'+businesses.map(liveBusinessCard).join("")+'</div></section>'
       : '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>Stores are joining UNIVERY</h2></div></div><section class="live-empty-card"><div class="live-empty-art" aria-hidden="true"><span class="live-empty-bag">U</span><i></i><i></i></div><div><h3>No approved stores here yet</h3><p>We’re welcoming campus merchants. Once stores are approved, you’ll find their menus and services right here.</p><button class="btn btn-primary" onclick="App.setPage(\'profile\')">Register as a merchant <span aria-hidden="true">→</span></button></div></section></section>';
     const productSection = products.length
       ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">AVAILABLE NOW</span><h2>'+(query?"Products matching your search":"Popular on campus")+'</h2></div><span class="live-section-count">'+products.length+' items</span></div><div class="product-grid">'+products.map(liveProductCard).join("")+'</div></section>'
       : (liveCatalog.products.length ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">MARKETPLACE</span><h2>No matching products</h2></div></div><div class="live-empty-inline"><p>Try a different category or search.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear search</button></div></section>' : "");
-    return '<main class="page-content live-marketplace"><section class="live-hero"><div class="live-hero-copy"><span class="live-eyebrow"><i></i> CAMPUS LIFE, MADE EASIER</span><h1>Good things are<br><em>on the way.</em></h1><p>Meals, little essentials and campus errands. Right where you need them.</p><button class="btn btn-primary live-hero-cta" onclick="document.getElementById(\'campus-stores\')?.scrollIntoView({behavior:window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches?\'auto\':\'smooth\'})">Explore your campus <span aria-hidden="true">→</span></button><div class="live-hero-foot"><span class="live-brand-spark">✦</span><span><small>MADE FOR UNIPORT</small><strong>'+esc(runtime.campusLabel||"Your campus")+'</strong></span></div></div><div class="live-hero-art" aria-hidden="true"><div class="live-orbit live-orbit-a"></div><div class="live-orbit live-orbit-b"></div><div class="live-hero-bag"><span>U</span><small>ON CAMPUS</small></div><div class="live-float-chip live-chip-one">🥡</div><div class="live-float-chip live-chip-two">🥤</div></div><span class="live-hero-campus">'+esc((runtime.campusLabel||"CAMPUS").split("·").pop().trim().toUpperCase())+' <b>✦</b></span></section><section class="live-categories"><div class="live-section-heading"><div><span class="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><h2>Shop by category</h2></div></div><div class="live-category-grid">'+categoryTiles+'</div></section><div class="live-filter-wrap"><div class="filter-row">'+filters+'</div></div>'+businessSection+productSection+'</main>';
+    return '<main class="page-content live-marketplace"><section class="live-hero"><div class="live-hero-copy"><span class="live-eyebrow"><i></i> CAMPUS LIFE, MADE EASIER</span><h1>Good things are<br><em>on the way.</em></h1><p>Meals, little essentials and campus errands. Right where you need them.</p><button class="btn btn-primary live-hero-cta" onclick="document.getElementById(\'campus-stores\')?.scrollIntoView({behavior:window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches?\'auto\':\'smooth\'})">Explore your campus <span aria-hidden="true">→</span></button><div class="live-hero-foot"><span class="live-brand-spark">✦</span><span><small>MADE FOR UNIPORT</small><strong>'+esc(runtime.campusLabel||"Your campus")+'</strong></span></div></div><div class="live-hero-art" aria-hidden="true"><div class="live-orbit live-orbit-a"></div><div class="live-orbit live-orbit-b"></div><div class="live-hero-bag"><span>U</span><small>ON CAMPUS</small></div><div class="live-float-chip live-chip-one">🥡</div><div class="live-float-chip live-chip-two">🥤</div></div><span class="live-hero-campus">'+esc((runtime.campusLabel||"CAMPUS").split("·").pop().trim().toUpperCase())+' <b>✦</b></span></section><section class="live-categories"><div class="live-section-heading"><div><span class="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><h2>Shop by category</h2></div></div><div class="live-category-grid">'+categoryTiles+'</div></section><div class="live-filter-wrap"><div class="filter-row">'+filters+'</div></div>'+mapSection+businessSection+productSection+'</main>';
   }
   function liveMerchantView() {
     if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
@@ -996,17 +997,24 @@
     const mapOrder = !runtime.preview && data.page === "order" && data.mode === "customer"
       ? (liveOrderState.orders || []).find((item) => item.id === data.selectedOrder)
       : null;
-    const mapNode = mapOrder ? document.getElementById("order-map-" + mapOrder.id) : null;
+    const orderMapNode = mapOrder ? document.getElementById("order-map-" + mapOrder.id) : null;
+    const campusMapNode = !runtime.preview && data.page === "explore" && liveCatalog.status === "ready"
+      ? document.getElementById("campus-explore-map")
+      : null;
+    const mapNode = orderMapNode || campusMapNode;
     if (mapNode && window.UNIVERY_MAP && mapNode !== liveMapNode) {
       if (liveMapCleanup) liveMapCleanup();
       liveMapNode = mapNode;
       liveMapCleanup = null;
-      void window.UNIVERY_MAP.mountOrderMap(mapNode.id, mapOrder).then((cleanup) => {
+      const mount = orderMapNode
+        ? window.UNIVERY_MAP.mountOrderMap(mapNode.id, mapOrder)
+        : window.UNIVERY_MAP.mountCampusMap(mapNode.id, liveCatalog.businesses, runtime.campusLabel);
+      void mount.then((cleanup) => {
         if (liveMapNode === mapNode) liveMapCleanup = cleanup;
         else if (typeof cleanup === "function") cleanup();
       }).catch(() => {
         const summary = document.getElementById(mapNode.id + "-summary");
-        if (summary) summary.textContent = "The delivery map is temporarily unavailable.";
+        if (summary) summary.textContent = "The map is temporarily unavailable.";
       });
     } else if (!mapNode && liveMapNode) {
       if (liveMapCleanup) liveMapCleanup();
