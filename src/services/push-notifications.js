@@ -1,4 +1,4 @@
-import { enablePushNotifications, listenForForegroundPush } from "../firebase.js";
+import { enablePushNotifications, getExistingPushToken, listenForForegroundPush } from "../firebase.js";
 
 export function createPushNotificationService(supabase) {
   if (!supabase) throw new Error("UNIVERY backend is not configured.");
@@ -38,7 +38,12 @@ export function createPushNotificationService(supabase) {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
     if (!user) return { enabled: false };
-    const { error } = await supabase.from("push_subscriptions").delete().eq("user_id", user.id);
+    const token = await getExistingPushToken();
+    if (!token) return { enabled: false };
+    const { error } = await supabase.from("push_subscriptions")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("token", token);
     if (error) throw error;
     return { enabled: false };
   }
