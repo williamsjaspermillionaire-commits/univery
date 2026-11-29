@@ -439,10 +439,22 @@ function intendedRedirectTarget() {
   return safeRedirectTarget(params.get("next") || params.get("returnTo"), window.location.origin);
 }
 
+function signupReferralFromUrl() {
+  const params = new URLSearchParams(window.location.search || "");
+  const code = String(params.get("ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+  const requestedRole = String(params.get("role") || "customer").toLowerCase();
+  const role = ["customer", "merchant", "rider"].includes(requestedRole) ? requestedRole : "customer";
+  return { code, role };
+}
 function redirectUrl() {
   const callback = new URL(window.location.pathname, window.location.origin);
   const target = intendedRedirectTarget();
   if (target) callback.searchParams.set("next", target);
+  const referral = signupReferralFromUrl();
+  if (referral.code) {
+    callback.searchParams.set("ref", referral.code);
+    callback.searchParams.set("role", referral.role);
+  }
   return callback.href;
 }
 
@@ -490,7 +502,9 @@ async function handleSubmit(event) {
           emailRedirectTo: redirectUrl(),
           data: {
             full_name: String(state.values.full_name).trim(),
-            phone: normalizeNigerianPhone(state.values.phone)
+            phone: normalizeNigerianPhone(state.values.phone),
+            univery_referral_code: signupReferralFromUrl().code || null,
+            univery_referral_role: signupReferralFromUrl().role
           }
         }
       });
@@ -699,6 +713,19 @@ function enterApplication(identity) {
   state.screen = "app";
   window.UNIVERY_SUPABASE = supabaseClient;
   window.UNIVERY_CONTEXT = { ...identity, preview: false };
+  const referralCode = String(identity.user?.user_metadata?.univery_referral_code || "").trim();
+  const referralRole = String(identity.user?.user_metadata?.univery_referral_role || "customer");
+  if (referralCode && window.UNIVERY_REFERRALS?.submitSignupReferral) {
+    void (async () => {
+      try {
+        await window.UNIVERY_REFERRALS.submitSignupReferral(referralCode, ["customer","merchant","rider"].includes(referralRole) ? referralRole : "customer");
+      } catch (error) {
+        window.App?.showToast(error?.message || "Referral could not be applied.");
+      } finally {
+        await supabaseClient.auth.updateUser({ data: { univery_referral_code: null, univery_referral_role: null } }).catch(() => {});
+      }
+    })();
+  }
   window.UNIVERY_APPLY_ROLE = async (role, details = {}) => {
     try {
       await applyForRole(supabaseClient, role, identity, details);
