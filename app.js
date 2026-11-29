@@ -120,6 +120,10 @@
   let liveAddressState = { status: "idle", addresses: [], error: "" };
   let liveOrderState = { status: "idle", orders: [], error: "" };
   let pushStatus = { loading: false, enabled: false, count: 0 };
+  let liveNotificationsState = { status: "idle", notifications: [], error: "" };
+  let notificationChannel = null;
+  let notificationChannelUser = null;
+  let notificationRefreshTimer = null;
   let ambassadorState = { status: "idle", dashboard: null, error: "" };
   let ambassadorLoadUser = null;
   let commerceLoadKey = "";
@@ -210,6 +214,7 @@
     render();
     if (page === "orders" && data.mode === "customer" && !runtime.preview) void refreshCustomerData(true);
     if (page === "profile" && !runtime.preview) void refreshPushStatus();
+    if (page === "activity" && !runtime.preview) void refreshNotifications(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function merchantName(id) {
@@ -236,7 +241,7 @@
   }
   function renderHeader() {
     const selected = currentOrder();
-    const notifCount = data.notifications.length;
+    const notifCount = runtime.preview ? data.notifications.length : liveNotificationsState.notifications.filter((item) => !item.read_at).length;
     const cart = data.mode === "customer" ? '<button class="icon-btn cart-trigger" onclick="App.openCart()" aria-label="Open cart">' + icon("bag", 19) + (cartCount() ? '<span class="count-dot">' + cartCount() + "</span>" : "") + "</button>" : "";
     return '<header class="topbar"><div class="topbar-inner">' +
       '<button class="brand" onclick="App.setPage(\'home\')" aria-label="UNIVERY home"><span class="brand-mark"><span></span><span></span><span></span></span><span>univery</span></button>' +
@@ -496,6 +501,14 @@
       (past.length ? '<section class="content-section">' + sectionTitle("Order history") + '<div class="order-list">' + past.map(orderCard).join("") + "</div></section>" : "") + "</main>";
   }
   function pageActivity() {
+    if (!runtime.preview) {
+      if (liveNotificationsState.status === "idle") void refreshNotifications();
+      if (liveNotificationsState.status === "loading" || liveNotificationsState.status === "idle") return '<main class="page-content"><div class="empty-state"><h3>Loading your activity…</h3></div></main>';
+      if (liveNotificationsState.status === "error") return '<main class="page-content"><div class="notice-card"><p>' + esc(liveNotificationsState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshNotifications()">Try again</button></div></main>';
+      const items = liveNotificationsState.notifications || [];
+      return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">UPDATES</span><h1>Activity</h1><p>Real order and delivery updates from UNIVERY.</p></div>' + (items.some(item => !item.read_at) ? button("Mark all read", "App.clearNotifications()", "btn-secondary") : "") + '</div>' +
+        (items.length ? '<div class="activity-list">' + items.map((n) => '<article class="activity-row ' + (n.read_at ? "is-read" : "is-unread") + '"><span class="activity-icon">' + icon(n.kind === "rider_assigned" || n.kind === "delivery_assigned" ? "bike" : "receipt", 18) + '</span><div><strong>' + esc(n.title) + '</strong><p>' + esc(n.body) + '</p><small>' + fmtTime(n.created_at) + '</small></div>' + (!n.read_at ? '<button class="text-link" onclick="App.markNotificationRead(\\'' + esc(n.id) + '\\')">Mark read</button>' : '<i></i>') + '</article>').join("") + '</div>' : '<div class="empty-state"><span>✦</span><h3>All quiet here</h3><p>Order and delivery updates will appear here.</p></div>') + '</main>';
+    }
     const items = data.notifications.length ? data.notifications : [];
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">UPDATES</span><h1>Activity</h1><p>Order updates and campus news, all in one place.</p></div>' + (items.length ? button("Mark all read", "App.clearNotifications()", "btn-secondary") : "") + "</div>" +
       (items.length ? '<div class="activity-list">' + items.map((n) => '<article class="activity-row"><span class="activity-icon">' + icon(n.icon || "receipt", 18) + '</span><div><strong>' + esc(n.title) + '</strong><p>' + esc(n.body) + '</p><small>' + fmtTime(n.at) + "</small></div><i></i></article>").join("") + "</div>" : '<div class="empty-state"><span>✦</span><h3>All quiet here</h3><p>Order updates and useful notes will show up here.</p></div>') + "</main>";
@@ -1375,7 +1388,57 @@
     persist();
     render();
   }
-  function clearNotifications() { data.notifications = []; persist(); render(); }
+  async function refreshNotifications(force = false) {
+    if (runtime.preview || !window.UNIVERY_NOTIFICATIONS) return;
+    if (!force && liveNotificationsState.status !== "idle") return;
+    const userId = runtime.user?.id;
+    liveNotificationsState = { ...liveNotificationsState, status: "loading", error: "" };
+    render();
+    try {
+      const notifications = await window.UNIVERY_NOTIFICATIONS.list({ limit: 50 });
+      if (runtime.user?.id !== userId) return;
+      liveNotificationsState = { status: "ready", notifications, error: "" };
+    } catch (error) {
+      liveNotificationsState = { status: "error", notifications: [], error: error?.message || "Could not load activity." };
+    }
+    render();
+  }
+  async function markNotificationRead(id) {
+    try {
+      await window.UNIVERY_NOTIFICATIONS.markRead(id);
+      liveNotificationsState.notifications = liveNotificationsState.notifications.map(item => item.id === id ? { ...item, read_at: new Date().toISOString() } : item);
+      render();
+    } catch (error) { showToast(error?.message || "Could not mark this update as read."); }
+  }
+  async function clearNotifications() {
+    if (runtime.preview) { data.notifications = []; persist(); render(); return; }
+    try {
+      await window.UNIVERY_NOTIFICATIONS.markAllRead();
+      liveNotificationsState.notifications = liveNotificationsState.notifications.map(item => ({ ...item, read_at: item.read_at || new Date().toISOString() }));
+      render();
+    } catch (error) { showToast(error?.message || "Could not mark activity as read."); }
+  }
+  async function stopNotificationRealtime() {
+    if (notificationRefreshTimer !== null) window.clearTimeout(notificationRefreshTimer);
+    notificationRefreshTimer = null;
+    if (notificationChannel && window.UNIVERY_SUPABASE) await window.UNIVERY_SUPABASE.removeChannel(notificationChannel);
+    notificationChannel = null;
+    notificationChannelUser = null;
+  }
+  async function syncNotificationRealtime() {
+    const userId = runtime.user?.id;
+    if (runtime.preview || !userId || !window.UNIVERY_NOTIFICATIONS) { await stopNotificationRealtime(); return; }
+    if (notificationChannel && notificationChannelUser === userId) return;
+    await stopNotificationRealtime();
+    notificationChannelUser = userId;
+    notificationChannel = await window.UNIVERY_NOTIFICATIONS.subscribe(() => {
+      if (notificationRefreshTimer !== null) window.clearTimeout(notificationRefreshTimer);
+      notificationRefreshTimer = window.setTimeout(() => {
+        notificationRefreshTimer = null;
+        if (runtime.user?.id === userId) void refreshNotifications(true);
+      }, 250);
+    });
+  }
   function openSupport(orderId) {
     data.supportOrder = orderId || null;
     data.drawer = "support";
@@ -1493,6 +1556,7 @@
     try {
       stopCustomerOrderRealtime();
       window.UNIVERY_PARTNER_WORKSPACE?.stopRealtime?.();
+      void stopNotificationRealtime();
       if (window.UNIVERY_PUSH?.unsubscribe) await window.UNIVERY_PUSH.unsubscribe().catch(() => {});
       await window.UNIVERY_SIGN_OUT();
     }
@@ -1502,6 +1566,7 @@
     if (runtime.user?.id !== nextRuntime.user?.id) { window.location.reload(); return; }
     runtime = nextRuntime;
     syncCustomerOrderRealtime();
+    void syncNotificationRealtime();
     if (!availableModes().includes(data.mode)) data.mode = defaultMode();
     data.campus = runtime.campusLabel || data.campus;
     render();
@@ -1514,7 +1579,7 @@
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport,
-    copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
+    copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }
@@ -1537,5 +1602,5 @@
   const params = new URLSearchParams(location.search);
   if (params.get("ref")) data.pendingReferral = params.get("ref");
   render();
-  if (!runtime.preview) { syncCustomerOrderRealtime(); void refreshLiveCatalog(); void verifyReturnedPayment(); }
+  if (!runtime.preview) { syncCustomerOrderRealtime(); void syncNotificationRealtime(); void refreshLiveCatalog(); void verifyReturnedPayment(); }
 })();
