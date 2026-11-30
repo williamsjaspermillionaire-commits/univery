@@ -28,3 +28,10 @@ test("merchant and customer UI reveal scoped codes; customer never auto-shares",
  assert.match(app,/customer_get_delivery_code/);
  assert.match(app,/Reveal delivery PIN/);
 });
+test("customer can confirm delivery from the tracking view after PIN verification",()=>{
+ assert.match(app,/delivery_pending_confirmation/);
+ assert.match(app,/Confirm I received this order/);
+ assert.match(app,/App\.confirmDelivery/);
+ assert.match(app,/customer_confirm_delivery/);
+ assert.match(app,/Awaiting your confirmation/);
+});
