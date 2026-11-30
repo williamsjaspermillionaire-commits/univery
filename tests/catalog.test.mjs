@@ -50,7 +50,7 @@ const product = {
   slug: "jollof-rice",
   description: "Rice and chicken",
   price_kobo: 380000,
-  image_path: null,
+  image_path: "https://res.cloudinary.com/ubgfcxf0/image/upload/test.jpg",
   is_available: true
 };
 
@@ -65,7 +65,7 @@ test("loads only approved open businesses and active category products for the s
   assert.deepEqual(catalog.businesses.map((entry) => entry.name), ["Choba Kitchen"]);
   assert.deepEqual(catalog.categories.map((entry) => entry.name), ["Meals"]);
   assert.equal(catalog.products[0].priceKobo, 380000);
-  assert.equal(catalog.products[0].businessName, "Choba Kitchen");
+  assert.equal(catalog.products[0].businessName, "Choba Kitchen");\n  assert.equal(catalog.products[0].imagePath, product.image_path);
   assert.match(catalog.products[0].price, /₦3,800/);
   assert.deepEqual(calls.find((call) => call.table === "merchant_businesses").filters, [
     ["eq", "campus_id", "campus-1"],
