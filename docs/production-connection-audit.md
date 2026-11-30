@@ -3,6 +3,9 @@
 Last audited: 2026-11-30. This is an implementation checklist, not a claim that the whole product is complete. **Mark an item complete only after code/schema changes and a verification result.**
 
 ## Verified recently
+- [x] Merchant product creation grant was missing; restored authenticated INSERT while retaining the owner-only RLS insert policy. Verified authenticated INSERT is granted and anon INSERT is not.
+- [x] Product inventory initialization trigger verified to create inventory rows on product insertion.
+- [x] Merchant product editing added via SECURITY DEFINER RPC with active approved merchant and store ownership checks; authenticated execute granted, anon execute denied. Product editing UI added and connected.
 - [x] Production Vercel build for merchant store-description fix: READY.
 - [x] Merchant store profile description form field now submits under `description` (was missing its `name`).
 - [x] Payout history RPC is connected in partner workspace and payout entries are displayed without exposing payout private notes/bank details.
@@ -25,7 +28,8 @@ Last audited: 2026-11-30. This is an implementation checklist, not a claim that 
 
 ## P1 — Core marketplace
 - [ ] Product images and secure storage uploads; rotate any exposed legacy Cloudinary secret before enabling.
-- [ ] Product editing (name, description, price, category, image), product deletion/archive and variants.
+- [x] Product editing (name, description, price) via owner-checked RPC and merchant UI.
+- [ ] Category, image, deletion/archive and variants.
 - [ ] Merchant inventory, reserved stock, stock ledger, availability, low-stock warnings.
 - [ ] Merchant opening hours and campus delivery zones; enforce at browse/checkout.
 - [ ] Search, filters, sorting, favorites and reviews verified against live catalog.
