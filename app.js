@@ -564,7 +564,7 @@
     const statusNames = {
       awaiting_payment: "Awaiting payment", placed: "Order placed", merchant_accepted: "Accepted by the store",
       preparing: "Being prepared", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned",
-      picked_up: "Picked up", in_transit: "On the way", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled"
+      picked_up: "Picked up", in_transit: "On the way", delivery_pending_confirmation: "Awaiting your confirmation", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled"
     };
     const steps = [
       ["awaiting_payment", "Awaiting payment"], ["placed", "Order placed"], ["merchant_accepted", "Store accepted"],
