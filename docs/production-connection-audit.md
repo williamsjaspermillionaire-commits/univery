@@ -58,7 +58,7 @@ Last audited: 2026-11-30. This is an implementation checklist, not a claim that 
 ## P2 — Admin & operations
 - [ ] Merchant/rider/influencer application queue and secure review.
 - [ ] Product/listing moderation.
-- [ ] Orders, disputes, cancellations and refunds.
+- [x] Secure refund review RPCs, admin queue/status workflow and customer refund-status display/request for paid cancelled orders (pending authenticated E2E QA and production deployment).\n- [ ] Order disputes, broader cancellation policy, refund payment execution and reconciliation.
 - [ ] Manual payouts with references and reconciliation.
 - [ ] Campus/service-area/settings management.
 - [ ] Analytics based on production data (not local demo counts).
