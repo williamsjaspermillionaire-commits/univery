@@ -13,43 +13,7 @@
   </head>
   <body>
     <div id="app" aria-live="polite"></div>
-    <script>
-      (() => {
-        let shown = false;
-        function diagnostic(title, detail) {
-          if (shown) return;
-          shown = true;
-          const box = document.createElement('div');
-          box.setAttribute('role', 'alert');
-          box.style.cssText = 'position:fixed;z-index:2147483647;inset:12px;padding:20px;background:#fff;color:#171717;border:2px solid #c8ff45;border-radius:14px;font:14px/1.5 system-ui,sans-serif;overflow:auto;box-shadow:0 10px 40px #0003';
-          const heading = document.createElement('h2');
-          heading.textContent = title;
-          heading.style.cssText = 'margin:0 0 10px;font-size:20px';
-          const text = document.createElement('pre');
-          text.textContent = detail || 'No additional error details were provided.';
-          text.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace';
-          const note = document.createElement('p');
-          note.textContent = 'This temporary diagnostic is to help us identify why UNIVERY is not rendering. Refresh after we fix the issue.';
-          box.append(heading, text, note);
-          document.body.appendChild(box);
-        }
-        window.addEventListener('error', event => {
-          if (event.target && event.target !== window) {
-            diagnostic('UNIVERY resource failed to load', event.target.src || event.target.href || event.target.tagName);
-          } else {
-            diagnostic('UNIVERY startup error', [event.message, event.filename, event.lineno && ('Line ' + event.lineno)].filter(Boolean).join('\n'));
-          }
-        }, true);
-        window.addEventListener('unhandledrejection', event => {
-          const reason = event.reason;
-          diagnostic('UNIVERY startup promise failed', reason && (reason.message || String(reason)) || 'Unknown rejection');
-        });
-        window.setTimeout(() => {
-          const app = document.getElementById('app');
-          if (app && !app.textContent.trim() && !shown) diagnostic('UNIVERY did not start', 'The app container is still empty after 8 seconds. The JavaScript entry point may not have run.');
-        }, 8000);
-      })();
-    </script>
+
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
