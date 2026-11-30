@@ -1638,3 +1638,10 @@ html[data-theme="dark"] .chat-message-row.mine .chat-bubble{background:color-mix
  .admin-chat-compose{padding:8px}
  .admin-chat-compose textarea{font-size:16px}
 }
+
+.admin-chat-avatar img,.admin-chat-thread-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+.admin-chat-thread-avatar{width:42px;height:42px;flex:0 0 42px;display:inline-grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--u-lime,#c8ff45);font-weight:800}
+.admin-chat-header-copy{display:inline-grid;gap:4px;min-width:0}
+.admin-chat-header-copy small{display:block;font-size:11px;font-weight:400;color:var(--u-text-3,#777)}
+.admin-chat-sender{display:block;margin-bottom:5px;color:var(--u-text-3,#777);font-size:10px;font-weight:750}
+.admin-chat-bubble.mine .admin-chat-sender{color:#617c2d}
