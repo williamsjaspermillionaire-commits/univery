@@ -9,7 +9,7 @@ test("Cloudinary merchant product uploads are signed and scoped to owned approve
   assert.match(api, /auth\/v1\/user/);
   assert.match(api, /PUBLIC_KEY/);
   assert.doesNotMatch(api, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(api, /Authorization:"Bearer "\\+token/);
+  assert.match(api, /Authorization:"Bearer "\+token/);
   assert.match(api, /owner_id=eq\./);
   assert.match(api, /status!==\"approved\"/);
   assert.match(api, /CLOUDINARY_API_SECRET/);
