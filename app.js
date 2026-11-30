@@ -474,10 +474,12 @@
     const merchant = order.merchant_businesses || {};
     const items = order.order_items || [];
     const unpaid = order.payment_status !== "paid";
-    const status = ({ awaiting_payment: "Awaiting payment", placed: "New order", merchant_accepted: "Accepted", preparing: "Preparing", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned", picked_up: "Picked up", in_transit: "On the way", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled" })[order.status] || order.status;
+    const status = ({ awaiting_payment: "Awaiting payment", placed: "New order", merchant_accepted: "Accepted", preparing: "Preparing", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned", picked_up: "Picked up", in_transit: "On the way", delivery_pending_confirmation: "Awaiting your confirmation", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled" })[order.status] || order.status;
     const actions = unpaid && order.status === "awaiting_payment"
-      ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.payExistingOrder(\'' + esc(order.id) + '\')">Continue payment · ' + money(Number(order.total_kobo || 0) / 100) + '</button><button class="text-link" onclick="App.cancelPendingOrder(\'' + esc(order.id) + '\')">Cancel order</button></div>'
-      : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(\'' + esc(order.id) + '\')">Track order ' + icon("arrow", 15) + '</button>';
+      ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.payExistingOrder(\\'' + esc(order.id) + '\\')">Continue payment · ' + money(Number(order.total_kobo || 0) / 100) + '</button><button class="text-link" onclick="App.cancelPendingOrder(\\'' + esc(order.id) + '\\')">Cancel order</button></div>'
+      : order.status === "delivery_pending_confirmation"
+        ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.confirmDelivery(\\'' + esc(order.id) + '\\')">Confirm I received it</button><small>Only confirm if the rider handed you the order.</small></div>'
+        : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(\\'' + esc(order.id) + '\\')">Track order ' + icon("arrow", 15) + '</button>';
     return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + '</article>';
   }
   function pageOrders() {
@@ -1321,6 +1323,17 @@
       window.location.assign(result.authorizationUrl);
     } catch (error) { showToast(error?.message || "Could not continue payment."); }
   }
+  async function confirmDelivery(orderId) {
+    if (!confirm("Confirm that you personally received this order?")) return;
+    try {
+      const { error } = await window.UNIVERY_SUPABASE.rpc("customer_confirm_delivery", { p_order_id: orderId });
+      if (error) throw error;
+      await refreshCustomerData(true);
+      showToast("Delivery confirmed. Thank you!");
+    } catch (error) {
+      showToast(error?.message || "Could not confirm delivery. Please try again.");
+    }
+  }
   function openLiveOrder(orderId) {
     data.selectedOrder = orderId;
     data.page = "order";
@@ -1739,7 +1752,7 @@
 
   window.App = {
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
-    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
+    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
