@@ -1695,3 +1695,8 @@ html[data-theme="dark"] .chat-message-row.mine .chat-bubble{background:color-mix
 /* Filter empty-state must honor the hidden attribute despite component display styles */
 .chat-filter-empty[hidden],.chat-emoji-tray[hidden]{display:none!important}
 .chat-filter-empty:not([hidden]){display:block!important}
+
+/* Merchant product image upload */
+.partner-product-image-preview{margin:8px 0;max-width:240px;overflow:hidden;border:1px solid var(--border,#deded7);border-radius:14px;background:var(--surface,#f5f5f0)}
+.partner-product-image-preview img{display:block;width:100%;max-height:220px;object-fit:cover}
+.partner-product-add input[type=file]{display:block;width:100%;max-width:100%;padding:10px;border:1px dashed var(--border,#c9c9c0);border-radius:12px;background:var(--surface,#f5f5f0);font-size:14px}
