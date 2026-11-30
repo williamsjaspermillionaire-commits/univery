@@ -55,3 +55,11 @@ test("merchant inventory UI protects reserved stock and uses secure stock RPCs",
   assert.match(partnerUi, /merchant_set_product_availability/);
   assert.match(partnerUi, /stock\+' available/);
 });
+
+
+test("merchant sold-out action safely sets on-hand to reserved inventory", () => {
+  assert.match(partnerUi, /async function setSoldOut\(id\)/);
+  assert.match(partnerUi, /p_on_hand:reserved/);
+  assert.match(partnerUi, /Reserved orders remain protected/);
+  assert.match(partnerUi, /setSoldOut,toggleOnline/);
+});
