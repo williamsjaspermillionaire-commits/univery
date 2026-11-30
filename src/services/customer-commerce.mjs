@@ -295,6 +295,13 @@ export function createCustomerCommerceService(client) {
     return data || [];
   }
 
+  async function listMyRefundRequests({ userId } = {}) {
+    await clientUserId(client, userId);
+    const { data, error } = await client.rpc("get_my_refund_requests");
+    if (error) throw queryError(error, "Could not load refund updates.");
+    return data || [];
+  }
+
   async function createOrderFromCart({ userId, cartId, addressId, customerNote = null } = {}) {
     const ownerId = await clientUserId(client, userId);
     const selectedCartId = requireId(cartId, "Bag");
@@ -318,5 +325,5 @@ export function createCustomerCommerceService(client) {
     return data;
   }
 
-  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders });
+  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders, listMyRefundRequests });
 }
