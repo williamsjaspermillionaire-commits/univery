@@ -7,6 +7,9 @@ test("Cloudinary merchant product uploads are signed and scoped to owned approve
   const workspace = await readFile(new URL("../src/partner-workspaces.js", import.meta.url), "utf8");
   const migration = await readFile(new URL("../supabase/migrations/20261130062500_merchant_product_cloudinary_image_update.sql", import.meta.url), "utf8");
   assert.match(api, /auth\/v1\/user/);
+  assert.match(api, /PUBLIC_KEY/);
+  assert.doesNotMatch(api, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(api, /Authorization:\\?"Bearer/);
   assert.match(api, /owner_id=eq\./);
   assert.match(api, /status!==\"approved\"/);
   assert.match(api, /CLOUDINARY_API_SECRET/);
