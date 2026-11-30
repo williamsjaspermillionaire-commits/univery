@@ -295,6 +295,16 @@ export function createCustomerCommerceService(client) {
     return data || [];
   }
 
+  async function requestRefund({ userId, orderId, reason } = {}) {
+    await clientUserId(client, userId);
+    const selectedOrderId = requireId(orderId, "Order");
+    const requestReason = requiredText(reason, "Refund reason", 1000, 5);
+    const { data, error } = await client.rpc("customer_request_refund", { p_order_id: selectedOrderId, p_reason: requestReason });
+    if (error) throw queryError(error, "Could not submit your refund request.");
+    if (typeof data !== "string" || !data) throw new CustomerCommerceError("Refund request was not created.", "REFUND_CREATE_FAILED");
+    return data;
+  }
+
   async function listMyRefundRequests({ userId } = {}) {
     await clientUserId(client, userId);
     const { data, error } = await client.rpc("get_my_refund_requests");
@@ -325,5 +335,5 @@ export function createCustomerCommerceService(client) {
     return data;
   }
 
-  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders, listMyRefundRequests });
+  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders, listMyRefundRequests, requestRefund });
 }
