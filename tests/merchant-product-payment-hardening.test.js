@@ -45,3 +45,13 @@ test("verified late payment after cancellation is recorded and queued for refund
   assert.match(latePayment, /revoke all on function public\.finalize_paystack_payment\(text\) from public, anon, authenticated/i);
   assert.match(latePayment, /grant execute on function public\.finalize_paystack_payment\(text\) to service_role/i);
 });
+
+
+test("merchant inventory UI protects reserved stock and uses secure stock RPCs", () => {
+  assert.match(partnerUi, /availableNow=Math\.max\(0,Number\(current\.on_hand\|\|0\)-Number\(current\.reserved\|\|0\)\)/);
+  assert.match(partnerUi, /p_on_hand:on_hand/);
+  assert.match(partnerUi, /merchant_set_product_stock/);
+  assert.match(partnerUi, /reserved\|\|0/);
+  assert.match(partnerUi, /merchant_set_product_availability/);
+  assert.match(partnerUi, /stock\+' available/);
+});
