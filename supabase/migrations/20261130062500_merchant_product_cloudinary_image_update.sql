@@ -8,7 +8,7 @@ declare v_business_id uuid; v_owner_id uuid; v_status text; v_url text;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  v_url:=nullif(trim(p_image_url),'');
- if v_url is not null and (length(v_url)>2048 or v_url !~ '^https://res\.cloudinary\.com/[^/]+/image/upload/' or v_url !~ '/univery/merchant-products/') then
+ if v_url is not null and (length(v_url)>2048 or not starts_with(v_url,'https://res.cloudinary.com/') or position('/image/upload/' in v_url)=0 or v_url !~ '/univery/merchant-products/') then
   raise exception 'Invalid product image URL';
  end if;
  select p.business_id,b.owner_id,b.status into v_business_id,v_owner_id,v_status
