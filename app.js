@@ -296,7 +296,10 @@
   }
   function liveProductCard(product) {
     const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
-    return '<article class="product-card live-product-card"><div class="product-art live-product-art" aria-hidden="true"><span>' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span></div><div class="product-info"><strong class="product-name-text">' + esc(product.name) + '</strong><span class="product-merchant">' + esc(product.businessName) + (category ? " · " + esc(category.name) : "") + '</span><p class="live-product-description">' + esc(product.description || "") + '</p><div class="product-price-row"><strong>' + esc(product.price) + '</strong><button class="add-mini" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')" aria-label="Add ' + esc(product.name) + ' to bag" title="Add to your saved bag">' + icon("plus", 16) + '</button></div></div></article>';
+    const imageMarkup = product.imagePath && /^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\//i.test(product.imagePath)
+      ? '<img class="live-product-photo" loading="lazy" decoding="async" alt="' + esc(product.name) + '" src="' + esc(product.imagePath) + '">'
+      : '<span>' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span>';
+    return '<article class="product-card live-product-card"><div class="product-art live-product-art" aria-hidden="true">' + imageMarkup + '</div><div class="product-info"><strong class="product-name-text">' + esc(product.name) + '</strong><span class="product-merchant">' + esc(product.businessName) + (category ? " · " + esc(category.name) : "") + '</span><p class="live-product-description">' + esc(product.description || "") + '</p><div class="product-price-row"><strong>' + esc(product.price) + '</strong><button class="add-mini" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')" aria-label="Add ' + esc(product.name) + ' to bag" title="Add to your saved bag">' + icon("plus", 16) + '</button></div></div></article>';
   }
   function liveCatalogView() {
     if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
