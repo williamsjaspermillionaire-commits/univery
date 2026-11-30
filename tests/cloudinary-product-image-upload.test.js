@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("Cloudinary merchant product uploads are signed and scoped to owned approved store", async () => {
+  const api = await readFile(new URL("../api/cloudinary/product-image-signature.js", import.meta.url), "utf8");
+  const workspace = await readFile(new URL("../src/partner-workspaces.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261130062500_merchant_product_cloudinary_image_update.sql", import.meta.url), "utf8");
+  assert.match(api, /auth\/v1\/user/);
+  assert.match(api, /owner_id=eq\./);
+  assert.match(api, /status!==\"approved\"/);
+  assert.match(api, /CLOUDINARY_API_SECRET/);
+  assert.match(api, /createHash\(\"sha1\"\)/);
+  assert.match(workspace, /uploadProductImage/);
+  assert.match(workspace, /5\*1024\*1024/);
+  assert.match(workspace, /image\/jpeg,image\/png,image\/webp/);
+  assert.match(workspace, /merchant_update_product_image/);
+  assert.match(migration, /auth\.uid\(\)/);
+  assert.match(migration, /owner_id/);
+  assert.match(migration, /merchant-products/);
+});
