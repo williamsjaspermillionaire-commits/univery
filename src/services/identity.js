@@ -115,12 +115,18 @@ export async function applyForRole(supabase, role, identity, details = {}) {
   if (!["merchant", "rider", "influencer"].includes(role)) {
     throw new Error("That role cannot be requested.");
   }
-  const { error } = await supabase.from("role_applications").insert({
-    role,
-    university_id: identity.profile.university_id,
-    campus_id: identity.profile.campus_id,
-    application_details: details,
-    applicant_note: role === 'merchant' ? 'Store: ' + (details.business_name || '') : role === 'rider' ? 'Vehicle: ' + (details.vehicle_type || '') : null
+  if (!identity?.profile?.university_id || !identity?.profile?.campus_id) {
+    throw new Error("Complete your university and campus profile before applying.");
+  }
+  const applicantNote = role === "merchant"
+    ? "Store: " + String(details.business_name || "").trim()
+    : role === "rider"
+      ? "Vehicle: " + String(details.vehicle_type || "").trim()
+      : null;
+  const { error } = await supabase.rpc("submit_role_application", {
+    p_role: role,
+    p_application_details: details,
+    p_applicant_note: applicantNote
   });
   if (error) throw error;
 }
