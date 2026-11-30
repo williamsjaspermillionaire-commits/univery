@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const root=path.join(__dirname,"..");
-const sql=fs.readFileSync(path.join(root,"supabase/migrations/20261130063000_admin_refund_review_workflow.sql"),"utf8");
+const sql=fs.readFileSync(path.join(root,"supabase/migrations/20261130060944_admin_refund_review_workflow.sql"),"utf8");
 const admin=fs.readFileSync(path.join(root,"src/admin-access.js"),"utf8");
 test("refund queue is protected by owner or finance admin authorization",()=>{
  assert.match(sql,/admin_list_refund_requests/i);
