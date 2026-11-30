@@ -480,8 +480,6 @@
       : order.status === "delivery_pending_confirmation"
         ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.confirmDelivery(&quot;' + esc(order.id) + '&quot;)">Confirm I received it</button><small>Only confirm if the rider handed you the order.</small></div>'
         : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(&quot;' + esc(order.id) + '&quot;)">Track order ' + icon("arrow", 15) + '</button>';
-        ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.confirmDelivery(\\'' + esc(order.id) + '\\')">Confirm I received it</button><small>Only confirm if the rider handed you the order.</small></div>'
-        : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(\\'' + esc(order.id) + '\\')">Track order ' + icon("arrow", 15) + '</button>';
     return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + '</article>';
   }
   function pageOrders() {
