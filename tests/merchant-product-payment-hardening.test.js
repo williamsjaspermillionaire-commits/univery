@@ -14,7 +14,7 @@ test("merchant product creation remains constrained by owner RLS and least-privi
   assert.match(productCreate, /grant insert on public\.products to authenticated/i);
   assert.match(productCreate, /revoke insert on public\.products from anon/i);
   const base = fs.readFileSync(path.join(migrations, "20261128140247_merchant_catalog_carts_orders.sql"), "utf8");
-  assert.match(base, /create policy products_owner_create on public\.products for insert to authenticated[\s\S]*?with check/i);
+  assert.match(base, /create policy products_owner_create on public\.products\s+for insert to authenticated[\s\S]*?with check/i);
   assert.match(base, /b\.owner_id = \(select auth\.uid\(\)\)/i);
   assert.match(base, /b\.status = 'approved'/i);
 });
