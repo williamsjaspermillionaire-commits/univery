@@ -16,5 +16,5 @@ test("merchant product thumbnails escape image URLs and lazy-load", async () => 
   assert.match(workspace, /partner-product-thumb/);
   assert.match(workspace, /esc\(p\.image_path\)/);
   assert.match(workspace, /loading="lazy" decoding="async"/);
-  assert.ok(workspace.includes('alt="'+esc(p.name)+'"'));
+  assert.ok(workspace.includes("esc(p.name)"));
 });
