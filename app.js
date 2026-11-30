@@ -119,6 +119,7 @@
   let liveCartState = { status: "idle", carts: [], error: "" };
   let liveAddressState = { status: "idle", addresses: [], error: "" };
   let liveOrderState = { status: "idle", orders: [], error: "" };
+  let liveRefundState = { status: "idle", refunds: [], error: "" };
   let pushStatus = { loading: false, enabled: false, count: 0 };
   let liveNotificationsState = { status: "idle", notifications: [], error: "" };
   let notificationChannel = null;
@@ -375,10 +376,11 @@
     if (liveCartState.status === "idle" || force) liveCartState = { ...liveCartState, status: "loading", error: "" };
     if (liveOrderState.status === "idle" || force) liveOrderState = { ...liveOrderState, status: "loading", error: "" };
     render();
-    const [addressesResult, cartsResult, ordersResult] = await Promise.allSettled([
+    const [addressesResult, cartsResult, ordersResult, refundsResult] = await Promise.allSettled([
       service.listAddresses({ userId, campusId }),
       service.listCarts({ userId, businessIds: liveCatalog.businesses.map((business) => business.id) }),
-      service.listOrders({ userId })
+      service.listOrders({ userId }),
+      service.listMyRefundRequests({ userId })
     ]);
     if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey) return;
     liveAddressState = addressesResult.status === "fulfilled"
@@ -390,6 +392,9 @@
     liveOrderState = ordersResult.status === "fulfilled"
       ? { status: "ready", orders: ordersResult.value, error: "" }
       : { status: "error", orders: [], error: ordersResult.reason?.message || "Could not load your orders." };
+    liveRefundState = refundsResult.status === "fulfilled"
+      ? { status: "ready", refunds: refundsResult.value, error: "" }
+      : { status: "error", refunds: [], error: refundsResult.reason?.message || "Could not load refund updates." };
     if (!data.selectedAddress || !liveAddressState.addresses.some((address) => address.id === data.selectedAddress)) {
       data.selectedAddress = liveAddressState.addresses.find((address) => address.isDefault)?.id || liveAddressState.addresses[0]?.id || null;
     }
@@ -482,6 +487,14 @@
         : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(&quot;' + esc(order.id) + '&quot;)">Track order ' + icon("arrow", 15) + '</button>';
     return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + '</article>';
   }
+  function refundStatusSection() {
+    if (liveRefundState.status === "loading" || liveRefundState.status === "idle") return '<section class="content-section"><div class="empty-state"><h3>Loading refund updates…</h3></div></section>';
+    if (liveRefundState.status === "error") return '<section class="content-section"><div class="notice-card"><h3>Refund updates</h3><p>' + esc(liveRefundState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshCustomerData(true)">Retry</button></div></section>';
+    const refunds = liveRefundState.refunds || [];
+    if (!refunds.length) return '';
+    const labels = { requested: "Submitted · awaiting review", under_review: "Under review", approved: "Approved", rejected: "Declined", processing: "Refund processing", refunded: "Refund completed" };
+    return '<section class="content-section"><div class="section-title"><div><h2>Refund updates</h2><p>Refund status and resolution details.</p></div></div><div class="order-list">' + refunds.map(r => '<article class="order-card"><div class="order-card-top"><strong>' + money(Number(r.amount_kobo||0)/100) + '</strong><span class="order-status">' + esc(labels[r.status]||r.status) + '</span></div><p>' + esc(r.reason||"Refund request") + '</p><small>Order · ' + esc(String(r.order_id||"").slice(0,8)) + ' · ' + esc(new Date(r.created_at).toLocaleDateString()) + '</small>' + (r.resolution_note ? '<p class="order-note">' + esc(r.resolution_note) + '</p>' : '') + (r.provider_reference ? '<small>Reference · ' + esc(r.provider_reference) + '</small>' : '') + '</article>').join('') + '</div></section>';
+  }
   function pageOrders() {
     if (!runtime.preview) {
       if (liveOrderState.status === "loading" || liveOrderState.status === "idle") return '<main class="page-content"><div class="empty-state"><h3>Loading your orders…</h3></div></main>';
@@ -491,7 +504,7 @@
       const pastLive = orders.filter((o) => ["delivered", "completed", "cancelled"].includes(o.status));
       return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ORDERS</span><h1>Orders</h1><p>Real orders from your campus stores.</p></div><button class="btn btn-secondary" onclick="App.setPage(\'explore\')">Explore campus ' + icon("arrow", 15) + '</button></div>' +
         (activeLive.length ? '<section class="content-section">' + sectionTitle("In progress · " + activeLive.length) + '<div class="order-list">' + activeLive.map(liveOrderCard).join("") + '</div></section>' : '<div class="empty-state orders-empty"><span class="empty-illustration">🥡</span><h3>Your next good thing starts here</h3><p>Your paid orders and their progress will appear here.</p><button class="btn btn-lime" onclick="App.setPage(\'explore\')">Explore campus ' + icon("arrow", 16) + '</button></div>') +
-        (pastLive.length ? '<section class="content-section">' + sectionTitle("Order history") + '<div class="order-list">' + pastLive.map(liveOrderCard).join("") + '</div></section>' : '') + '</main>';
+        (pastLive.length ? '<section class="content-section">' + sectionTitle("Order history") + '<div class="order-list">' + pastLive.map(liveOrderCard).join("") + '</div></section>' : '') + refundStatusSection() + '</main>';
     }
     const active = data.orders.filter((o) => !["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status));
     const past = data.orders.filter((o) => ["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status));
