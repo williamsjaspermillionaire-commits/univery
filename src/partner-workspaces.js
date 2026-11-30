@@ -23,6 +23,12 @@ function syncRealtime(){
         orderRefreshTimer=null;
         if(ctx().user?.id===userId)void load();
       },400);
+    }).on("postgres_changes",{event:"*",schema:"public",table:"rider_dispatch_offers",filter:"rider_id=eq."+userId},()=>{
+      if(orderRefreshTimer!==null)window.clearTimeout(orderRefreshTimer);
+      orderRefreshTimer=window.setTimeout(()=>{
+        orderRefreshTimer=null;
+        if(ctx().user?.id===userId)void load();
+      },400);
     }).subscribe();
 }
 function metric(label,value,caption,icon){return '<article class="partner-metric"><span class="partner-metric-icon">'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong><p>'+caption+'</p></article>'}
