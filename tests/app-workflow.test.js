@@ -87,3 +87,7 @@ test("customer order flows through merchant, rider verification, and operations 
   assert.match(host.innerHTML, new RegExp(order.id));
   assert.match(host.innerHTML, /Completed/);
 });
+test("app source parses",()=>{
+ const source=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8");
+ new vm.Script(source,{filename:"app.js"});
+});
