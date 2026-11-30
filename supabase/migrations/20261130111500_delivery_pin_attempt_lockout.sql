@@ -1,6 +1,6 @@
 alter table private.order_verification_codes add column if not exists failed_attempts integer not null default 0;
 alter table private.order_verification_codes add column if not exists locked_until timestamptz;
-create or replace function public.rider_verify_pickup(p_order_id uuid,p_code text) returns public.orders language plpgsql security definer set search_path='' as $$ declare u uuid:=auth.uid();o public.orders%rowtype;c public.order_verification_codes%rowtype;begin
+create or replace function public.rider_verify_pickup(p_order_id uuid,p_code text) returns public.orders language plpgsql security definer set search_path='' as $$ declare u uuid:=auth.uid();o public.orders%rowtype;c private.order_verification_codes%rowtype;begin
  if u is null or not private.is_current_user_active() or not private.has_approved_role('rider'::public.univery_role) then raise exception 'Approved rider access required';end if;
  select * into o from public.orders where id=p_order_id for update;if not found or o.assigned_rider_id is distinct from u or o.status<>'rider_assigned' or o.payment_status<>'paid' then raise exception 'Assigned paid order is not awaiting pickup';end if;
  select * into c from private.order_verification_codes where order_id=p_order_id for update;if c.locked_until>now() then raise exception 'PIN temporarily locked. Please contact support.';end if;
@@ -9,7 +9,7 @@ create or replace function public.rider_verify_pickup(p_order_id uuid,p_code tex
  update public.orders set status='picked_up',updated_at=statement_timestamp() where id=p_order_id returning * into o;
  insert into public.order_events(order_id,actor_id,from_status,to_status,from_payment_status,to_payment_status) values(p_order_id,u,'rider_assigned','picked_up','paid','paid');
  insert into public.audit_logs(actor_id,action,entity_type,entity_id,before_state,after_state) values(u,'order.pickup_verified','orders',p_order_id::text,jsonb_build_object('status','rider_assigned'),jsonb_build_object('status','picked_up'));return o;end $$;
-create or replace function public.rider_submit_delivery(p_order_id uuid,p_code text) returns public.orders language plpgsql security definer set search_path='' as $$ declare u uuid:=auth.uid();o public.orders%rowtype;c public.order_verification_codes%rowtype;f text;begin
+create or replace function public.rider_submit_delivery(p_order_id uuid,p_code text) returns public.orders language plpgsql security definer set search_path='' as $$ declare u uuid:=auth.uid();o public.orders%rowtype;c private.order_verification_codes%rowtype;f text;begin
  if u is null or not private.is_current_user_active() or not private.has_approved_role('rider'::public.univery_role) then raise exception 'Approved rider access required';end if;
  select * into o from public.orders where id=p_order_id for update;if not found or o.assigned_rider_id is distinct from u then raise exception 'Only assigned rider can submit delivery';end if;if o.status not in('picked_up','in_transit','arriving') or o.payment_status<>'paid' then raise exception 'Order is not ready for delivery verification';end if;
  select * into c from private.order_verification_codes where order_id=p_order_id for update;if c.locked_until>now() then raise exception 'PIN temporarily locked. Please contact support.';end if;
