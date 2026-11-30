@@ -146,10 +146,10 @@ async function uploadAvatarData(userId, dataUrl) {
 }
 async function uploadPendingAvatar(userId) {
   let dataUrl = "";
-  try { dataUrl = sessionStorage.getItem(AVATAR_PENDING_KEY) || ""; } catch {}
+  try { dataUrl = localStorage.getItem(AVATAR_PENDING_KEY) || ""; } catch {}
   if (!dataUrl) return null;
   const path = await uploadAvatarData(userId, dataUrl);
-  try { sessionStorage.removeItem(AVATAR_PENDING_KEY); } catch {}
+  try { localStorage.removeItem(AVATAR_PENDING_KEY); } catch {}
   state.avatarPreview = "";
   return path;
 }
@@ -443,7 +443,7 @@ async function handleAvatarSelection(event) {
   const file = event.target.files?.[0]; if (!file) return;
   try {
     const dataUrl = await prepareAvatarData(file); state.avatarPreview = dataUrl;
-    try { sessionStorage.setItem(AVATAR_PENDING_KEY, dataUrl); } catch {}
+    try { localStorage.setItem(AVATAR_PENDING_KEY, dataUrl); } catch {}
     const preview = host.querySelector("#auth-avatar-preview");
     if (preview) preview.innerHTML = '<img src="' + dataUrl + '" alt="Selected profile photo">';
     const error = host.querySelector("#error-avatar"); if (error) error.hidden = true;
