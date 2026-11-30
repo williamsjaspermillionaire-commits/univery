@@ -15,7 +15,7 @@ test("refund queue is protected by owner or finance admin authorization",()=>{
 test("refund state transitions are constrained and require real reference to finalize",()=>{
  assert.match(sql,/requested' and p_next_status in ('under_review','approved','rejected')/i);
  assert.match(sql,/processing' and p_next_status='refunded'/i);
- assert.match(sql,/p_next_status='refunded' and (v_reference is null/i);
+ assert.match(sql,/p_next_status='refunded' and \\(v_reference is null/i);
  assert.match(sql,/length(v_note)>1000/i);
 });
 test("admin UI exposes finance-permission refund review and calls protected RPC",()=>{
