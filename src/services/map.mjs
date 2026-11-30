@@ -88,6 +88,8 @@ export function createMapService({ client, apiKey = "" } = {}) {
       campusTip.textContent = "Campus centre";
       campusMarker.bindTooltip(campusTip);
       const mapped = await Promise.all((businesses || []).map(async (business) => {
+        const lat=Number(business.latitude),lon=Number(business.longitude);
+        if(Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180)return {business,point:{lat,lon,confidence:1,formatted:business.publicAddress||business.name}};
         const address = String(business.publicAddress || "").trim();
         if (!address) return null;
         try {
