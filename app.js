@@ -1354,6 +1354,14 @@
       window.location.assign(result.authorizationUrl);
     } catch (error) { showToast(error?.message || "Could not continue payment."); }
   }
+  async function showDeliveryCode(orderId) {
+    try {
+      const { data, error } = await window.UNIVERY_SUPABASE.rpc("customer_get_delivery_code", { p_order_id: orderId });
+      if (error) throw error;
+      if (!/^\\d{6}$/.test(String(data || ""))) throw new Error("Delivery PIN is unavailable. Refresh and try again.");
+      alert("Your delivery PIN: " + data + "\\nShare it only with your assigned rider at handoff.");
+    } catch (error) { showToast(error?.message || "Could not retrieve delivery PIN."); }
+  }
   async function confirmDelivery(orderId) {
     if (!confirm("Confirm that you personally received this order?")) return;
     try {
