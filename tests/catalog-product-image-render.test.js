@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("live marketplace product cards render only Cloudinary-hosted images with lazy loading", async () => {
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(app, /res\\\\.cloudinary\\\\.com/);
+  assert.ok(app.includes(String.raw`res\.cloudinary\.com`));
   assert.match(app, /live-product-photo/);
   assert.match(app, /loading="lazy"/);
   assert.match(app, /decoding="async"/);
