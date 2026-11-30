@@ -1700,3 +1700,10 @@ html[data-theme="dark"] .chat-message-row.mine .chat-bubble{background:color-mix
 .partner-product-image-preview{margin:8px 0;max-width:240px;overflow:hidden;border:1px solid var(--border,#deded7);border-radius:14px;background:var(--surface,#f5f5f0)}
 .partner-product-image-preview img{display:block;width:100%;max-height:220px;object-fit:cover}
 .partner-product-add input[type=file]{display:block;width:100%;max-width:100%;padding:10px;border:1px dashed var(--border,#c9c9c0);border-radius:12px;background:var(--surface,#f5f5f0);font-size:14px}
+
+/* Cloudinary merchant product photography in the live catalog */
+.live-product-art{overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;}
+.live-product-photo{width:100%;height:100%;min-height:150px;max-height:220px;object-fit:cover;display:block;border-radius:inherit;}
+.live-product-art:has(.live-product-photo){padding:0;background:#f5f4ef;}
+.live-product-art:has(.live-product-photo)>span{display:none;}
+@media(max-width:560px){.live-product-photo{min-height:120px;max-height:170px;}}
