@@ -74,6 +74,8 @@ Last audited: 2026-11-30. This is an implementation checklist, not a claim that 
 - [ ] Browser/PWA compatibility and recovery after interrupted requests.
 
 ## Current known caveats
+- Vercel API deployment quota was reached (100 deployments/day); the latest merchant product editing UI commit has not yet been confirmed deployed. The latest confirmed READY production commit is `6d1721a5fdc0df4cd93e42d5a030d7abdf18cc63`. Avoid repeated deployment attempts until the quota window resets.
+- Supabase advisor reports 31 RLS-enabled tables without policies; direct anon/authenticated table grants were checked and none were present on the flagged tables, so these are currently inaccessible through ordinary client table grants. Keep the no-grant posture until a reviewed RPC/policy is intentionally added.
 - Build success does not prove an authenticated workflow works end-to-end.
 - Live push sender is not connected.
 - Payout history is record display only; no automatic bank transfer/withdrawal.
