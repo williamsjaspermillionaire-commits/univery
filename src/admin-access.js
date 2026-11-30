@@ -137,12 +137,12 @@ chats:async()=>{
   const [pr,mr,profiles]=await Promise.all([
     supabase.from("chat_participants").select("conversation_id,user_id,participant_role,last_read_at").in("conversation_id",ids),
     supabase.from("chat_messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id",ids).order("created_at",{ascending:true}).limit(1200),
-    supabase.from("profiles").select("id,full_name").in("id",[...new Set(conversations.map(x=>x.created_by))])
+    supabase.from("profiles").select("id,full_name,avatar_path").in("id",[...new Set(conversations.map(x=>x.created_by))])
   ]);
   if(pr.error)throw pr.error;if(mr.error)throw mr.error;
-  const participants=pr.data||[],messages=mr.data||[],names=new Map((profiles.data||[]).map(x=>[x.id,x.full_name]));
+  const participants=pr.data||[],messages=mr.data||[],profileMap=new Map((profiles.data||[]).map(x=>[x.id,x])),names=new Map((profiles.data||[]).map(x=>[x.id,x.full_name]));
   const selected=conversations.find(x=>x.id===adminChatActiveId)||conversations[0];adminChatActiveId=selected.id;
-  const customerName=names.get(selected.created_by)||("Customer "+selected.created_by.slice(0,8));
+  const customerProfile=profileMap.get(selected.created_by)||{},customerName=names.get(selected.created_by)||("Customer "+selected.created_by.slice(0,8)),customerAvatar=customerProfile.avatar_path?supabase.storage.from("avatars").getPublicUrl(customerProfile.avatar_path).data.publicUrl:"";
   const selectedMessages=messages.filter(x=>x.conversation_id===selected.id);
   const list=conversations.map(c=>{
     const latest=messages.filter(m=>m.conversation_id===c.id).slice(-1)[0],name=names.get(c.created_by)||("Customer "+c.created_by.slice(0,8));
