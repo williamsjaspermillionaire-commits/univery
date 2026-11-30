@@ -1,11 +1,13 @@
 const supabase=()=>window.UNIVERY_SUPABASE, ctx=()=>window.UNIVERY_CONTEXT||{}, esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])), money=n=>"₦"+(Number(n||0)/100).toLocaleString("en-NG",{maximumFractionDigits:0}), date=s=>s?new Date(s).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"—";
 let state={loading:false,error:"",business:null,orders:[],products:[],inventory:[],payoutHistory:[],payoutError:"",riderProfile:null,applications:[],merchantApplications:[],dispatchOffers:[],page:"overview",online:false,channel:null};
-let orderRealtimeChannel=null,orderRealtimeUser=null,orderRefreshTimer=null,productPreviewObjectUrl=null;
+let orderRealtimeChannel=null,orderRealtimeUser=null,orderRefreshTimer=null,dispatchPollTimer=null,productPreviewObjectUrl=null;
 const statusLabel=s=>({placed:"New order",merchant_accepted:"Accepted",preparing:"Preparing",ready_for_pickup:"Ready for pickup",rider_assigned:"Rider assigned",picked_up:"Picked up",in_transit:"On the way",arriving:"Arriving",delivered:"Delivered",delivery_pending_confirmation:"Awaiting customer confirmation",completed:"Completed",cancelled:"Cancelled",rejected:"Rejected"})[s]||s;
 function shell(mode,heading,sub,body){const isM=mode==="merchant",links=isM?[["overview","Overview"],["orders","Orders"],["products","Products"],["earnings","Earnings"],["store","Store"],["messages","Messages"]]:[["overview","Home"],["deliveries","Deliveries"],["earnings","Earnings"],["messages","Messages"],["profile","My profile"]];return '<main class="partner-workspace '+mode+'"><header class="partner-hero"><div class="partner-hero-copy"><span class="partner-eyebrow">'+(isM?"MERCHANT STUDIO":"RIDER HUB")+' · UNIVERY</span><h1>'+heading+'</h1><p>'+sub+'</p></div><div class="partner-hero-actions">'+(isM?'<button class="partner-status" onclick="Partner.toggleStore()"><span class="pulse"></span>'+(state.business?.is_open?"Store open":"Store closed")+'</button>':'<button class="partner-status '+(state.online?"online":"")+'" onclick="Partner.toggleOnline()"><span class="pulse"></span>'+(state.online?"Available for dispatch":"Go online")+'</button>')+'</div></header><nav class="partner-tabs">'+links.map(([p,l])=>'<button class="'+(state.page===p?"active":"")+'" onclick="Partner.go(\''+p+'\')">'+l+'</button>').join("")+'</nav>'+body+'</main>'}
 function stopRealtime(){
   if(orderRefreshTimer!==null)window.clearTimeout(orderRefreshTimer);
+  if(dispatchPollTimer!==null)window.clearInterval(dispatchPollTimer);
   orderRefreshTimer=null;
+  dispatchPollTimer=null;
   if(orderRealtimeChannel&&supabase())void supabase().removeChannel(orderRealtimeChannel);
   orderRealtimeChannel=null;
   orderRealtimeUser=null;
@@ -30,6 +32,11 @@ function syncRealtime(){
         if(ctx().user?.id===userId)void load();
       },400);
     }).subscribe();
+  if(roles.includes("rider")){
+    dispatchPollTimer=window.setInterval(()=>{
+      if(ctx().user?.id===userId&&ctx().roles?.includes("rider"))void load();
+    },30000);
+  }
 }
 function metric(label,value,caption,icon){return '<article class="partner-metric"><span class="partner-metric-icon">'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong><p>'+caption+'</p></article>'}
 function actionBtn(label,action,cls=""){return '<button class="partner-btn '+cls+'" onclick="Partner.action(\''+action+'\')">'+label+'</button>'}
