@@ -8,7 +8,7 @@ Last audited: 2026-11-30. This is an implementation checklist, not a claim that 
 - [x] Payout history RPC is connected in partner workspace and payout entries are displayed without exposing payout private notes/bank details.
 - [x] Delivery-submit and customer-confirm-delivery backend flow exists.
 - [x] Push registration UI accurately warns that server-side push delivery is not active.
-- [x] Public-table grants narrowed on selected sensitive tables to match existing RLS policies; SQL privilege verification returned no anon grants and only intended authenticated privileges.
+- [x] Public-table grants narrowed on selected sensitive tables to match existing RLS policies; SQL privilege verification returned no anon grants and only intended authenticated privileges. Customer-address CRUD was preserved/restored because the authenticated commerce service uses direct insert/update/delete protected by owner RLS.
 - [x] Changes are tracked in GitHub migrations/source.
 
 ## P0 — Launch blockers
