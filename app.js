@@ -475,16 +475,29 @@
     const active = !["COMPLETED", "CANCELLED", "REJECTED"].includes(order.status);
     return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (active ? "live" : "") + '">' + (merchant ? esc(merchant.monogram) : "U") + '</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant ? merchant.name : "Campus delivery") + '</strong><span class="status-pill status-' + order.status.toLowerCase() + '">' + esc(statusLabel(order.status)) + '</span></div><p>' + order.items.reduce((s, r) => s + r.qty, 0) + " items · " + money(order.total) + " · " + fmtTime(order.createdAt) + '</p><div class="order-card-items">' + order.items.map((r) => esc(productOf(r.productId)?.name || "Item") + " × " + r.qty).join(" · ") + '</div></div></div><button class="btn btn-secondary order-view" onclick="App.openOrder(\'' + order.id + '\')">' + (active ? "Track order " : "View details ") + icon("arrow", 15) + "</button></article>";
   }
+  async function requestRefund(orderId) {
+    const reason = window.prompt("Why are you requesting a refund? (At least 5 characters)");
+    if (!reason || reason.trim().length < 5) return;
+    if (!window.confirm("Submit a refund review request for this cancelled, paid order?")) return;
+    try {
+      const service = window.UNIVERY_CUSTOMER_COMMERCE;
+      await service.requestRefund({ userId: runtime.user?.id, orderId, reason });
+      await refreshCustomerData(true);
+      showToast("Refund request submitted for review.");
+    } catch (error) {
+      showToast(error?.message || "Could not submit your refund request.");
+    }
+  }
   function liveOrderCard(order) {
     const merchant = order.merchant_businesses || {};
     const items = order.order_items || [];
     const unpaid = order.payment_status !== "paid";
     const status = ({ awaiting_payment: "Awaiting payment", placed: "New order", merchant_accepted: "Accepted", preparing: "Preparing", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned", picked_up: "Picked up", in_transit: "On the way", delivery_pending_confirmation: "Awaiting your confirmation", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled" })[order.status] || order.status;
-    const actions = unpaid && order.status === "awaiting_payment"
+    const existingRefund = (liveRefundState.refunds || []).find(r => r.order_id === order.id && r.status !== "rejected");\n    const refundAction = order.status === "cancelled" && order.payment_status === "paid" && !existingRefund ? '<button class="btn btn-secondary" onclick="App.requestRefund(&quot;' + esc(order.id) + '&quot;)">Request refund review</button>' : "";\n    const actions = unpaid && order.status === "awaiting_payment"
       ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.payExistingOrder(&quot;' + esc(order.id) + '&quot;)">Continue payment · ' + money(Number(order.total_kobo || 0) / 100) + '</button><button class="text-link" onclick="App.cancelPendingOrder(&quot;' + esc(order.id) + '&quot;)">Cancel order</button></div>'
       : order.status === "delivery_pending_confirmation"
         ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.confirmDelivery(&quot;' + esc(order.id) + '&quot;)">Confirm I received it</button><small>Only confirm if the rider handed you the order.</small></div>'
-        : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(&quot;' + esc(order.id) + '&quot;)">Track order ' + icon("arrow", 15) + '</button>';
+        : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(&quot;' + esc(order.id) + '&quot;)">Track order ' + icon("arrow", 15) + '</button>' + refundAction;
     return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + '</article>';
   }
   function refundStatusSection() {
@@ -1766,7 +1779,7 @@
   window.App = {
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
-    openOrder, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
+    openOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
