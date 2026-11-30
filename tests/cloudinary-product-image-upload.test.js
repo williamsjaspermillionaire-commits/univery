@@ -20,5 +20,6 @@ test("Cloudinary merchant product uploads are signed and scoped to owned approve
   assert.match(workspace, /merchant_update_product_image/);
   assert.match(migration, /auth\.uid\(\)/);
   assert.match(migration, /owner_id/);
-  assert.match(migration, /starts_with\(v_url,\x27https:\/\/res\.cloudinary\.com\/\x27\)/);\n  assert.match(migration, /position\(\x27\/image\/upload\/\x27 in v_url\)/);\n  assert.match(migration, /merchant-products/);
+  assert.match(migration, /starts_with\(v_url,\x27https:\/\/res\.cloudinary\.com\/\x27\)/);
+  assert.match(migration, /position\(\x27\/image\/upload\/\x27 in v_url\)/);\n  assert.match(migration, /merchant-products/);
 });
