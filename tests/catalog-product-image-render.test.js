@@ -8,5 +8,5 @@ test("live marketplace product cards render only Cloudinary-hosted images with l
   assert.match(app, /live-product-photo/);
   assert.match(app, /loading="lazy"/);
   assert.match(app, /decoding="async"/);
-  assert.match(app, /product\\.imagePath/);
+  assert.match(app, /product.imagePath/);
 });
