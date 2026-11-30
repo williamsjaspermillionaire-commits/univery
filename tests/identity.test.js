@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  applyForRole,
   getIdentity,
   normalizeNigerianPhone,
   safeRedirectTarget,
@@ -87,6 +88,54 @@ test("onboarding rejects an invalid phone before making network calls", async ()
   await assert.rejects(
     saveOnboardingProgress(supabase, { step: 1, fullName: "Member", phone: "bad", campusId: "campus-1", preferences: [], acceptPolicies: false }),
     /valid Nigerian mobile number/
+  );
+  assert.equal(called, false);
+});
+
+
+test("partner role applications use the permission-checked submit RPC", async () => {
+  const calls = [];
+  const supabase = {
+    async rpc(name, parameters) {
+      calls.push({ name, parameters });
+      return { error: null };
+    },
+    from() { throw new Error("Role applications must not insert directly from the browser."); }
+  };
+  const identity = { profile: { university_id: "university-1", campus_id: "campus-1" } };
+  const details = {
+    business_name: "Choba Kitchen",
+    location_confirmed: "yes",
+    latitude: "4.9",
+    longitude: "6.9",
+    location_accuracy: "12"
+  };
+  await applyForRole(supabase, "merchant", identity, details);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, "submit_role_application");
+  assert.deepEqual(calls[0].parameters, {
+    p_role: "merchant",
+    p_application_details: details,
+    p_applicant_note: "Store: Choba Kitchen"
+  });
+});
+
+test("partner role application rejects incomplete campus identity before calling backend", async () => {
+  let called = false;
+  const supabase = { async rpc() { called = true; return { error: null }; } };
+  await assert.rejects(
+    applyForRole(supabase, "rider", { profile: { university_id: null, campus_id: "campus-1" } }, {}),
+    /Complete your university and campus profile/
+  );
+  assert.equal(called, false);
+});
+
+test("customer role cannot be requested as a partner application", async () => {
+  let called = false;
+  const supabase = { async rpc() { called = true; return { error: null }; } };
+  await assert.rejects(
+    applyForRole(supabase, "customer", { profile: { university_id: "u", campus_id: "c" } }, {}),
+    /role cannot be requested/
   );
   assert.equal(called, false);
 });
