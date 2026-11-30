@@ -1690,3 +1690,8 @@ html[data-theme="dark"] .chat-message-row.mine .chat-bubble{background:color-mix
  .chat-thread{display:flex!important;width:auto!important;height:auto!important;min-height:0!important}
  .chat-back{display:none!important}
 }
+
+
+/* Filter empty-state must honor the hidden attribute despite component display styles */
+.chat-filter-empty[hidden],.chat-emoji-tray[hidden]{display:none!important}
+.chat-filter-empty:not([hidden]){display:block!important}
