@@ -20,6 +20,7 @@ const state = {
   busy: false,
   identity: null,
   values: { email: "", full_name: "", phone: "", password: "", confirm_password: "", remember_session: readRememberPreference() },
+  avatarPreview: "",
   errors: {},
   visiblePasswords: {},
   verification: { email: "", resendAt: 0 },
@@ -115,6 +116,52 @@ function policyAcceptance() {
   return '<div class="auth-policy-consent"><label class="auth-check auth-policy-check"><input type="checkbox" name="accept_policies" ' + (state.values.accept_policies ? "checked" : "") + ' aria-invalid="' + Boolean(state.errors.accept_policies) + '" aria-describedby="error-accept_policies"><span class="auth-checkmark" aria-hidden="true"></span><span>I agree to UNIVERY’s Terms and acknowledge the Privacy Notice.</span></label><div class="auth-policy-links"><button type="button" class="auth-inline-link" data-policy="terms">Read the Terms</button><button type="button" class="auth-inline-link" data-policy="privacy">Read the Privacy Notice</button></div>' + fieldError("accept_policies") + '</div>';
 }
 
+
+const AVATAR_PENDING_KEY = "univery.pending-avatar.v1";
+async function prepareAvatarData(file) {
+  if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) throw new Error("Choose a JPG, PNG or WebP image.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Please choose a photo under 5 MB.");
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height, 640);
+  const sx = (bitmap.width - side) / 2, sy = (bitmap.height - side) / 2;
+  const canvas = document.createElement("canvas"); canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 512, 512); bitmap.close?.();
+  return canvas.toDataURL("image/jpeg", 0.82);
+}
+function dataUrlToBlob(dataUrl) {
+  const [meta, data] = dataUrl.split(",");
+  const mime = meta.match(/data:([^;]+)/)?.[1] || "image/jpeg";
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  return new Blob([bytes], { type: mime });
+}
+async function uploadAvatarData(userId, dataUrl) {
+  if (!supabaseClient || !userId || !dataUrl) return null;
+  const blob = dataUrlToBlob(dataUrl), path = userId + "/avatar.jpg";
+  const { error: uploadError } = await supabaseClient.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", cacheControl: "3600", upsert: true });
+  if (uploadError) throw uploadError;
+  const { error: profileError } = await supabaseClient.from("profiles").update({ avatar_path: path }).eq("id", userId);
+  if (profileError) throw profileError;
+  return path;
+}
+async function uploadPendingAvatar(userId) {
+  let dataUrl = "";
+  try { dataUrl = sessionStorage.getItem(AVATAR_PENDING_KEY) || ""; } catch {}
+  if (!dataUrl) return null;
+  const path = await uploadAvatarData(userId, dataUrl);
+  try { sessionStorage.removeItem(AVATAR_PENDING_KEY); } catch {}
+  state.avatarPreview = "";
+  return path;
+}
+window.UNIVERY_UPLOAD_AVATAR = async (file) => {
+  if (!state.identity?.user?.id) throw new Error("Sign in to update your profile photo.");
+  const dataUrl = await prepareAvatarData(file);
+  await uploadAvatarData(state.identity.user.id, dataUrl);
+  state.identity = await getIdentity(supabaseClient, state.identity.user);
+  window.UNIVERY_CONTEXT = { ...state.identity, preview: false };
+  window.App?.setIdentity(window.UNIVERY_CONTEXT);
+};
+
 function renderMainAuth() {
   const register = state.screen === "register";
   const login = state.screen === "login";
@@ -128,6 +175,7 @@ function renderMainAuth() {
     fields = regularField({ name: "full_name", label: "Full name", autocomplete: "name", placeholder: "Your name", maxlength: 120 })
       + regularField({ name: "email", label: "Email address", type: "email", autocomplete: "email", placeholder: "you@example.com" })
       + regularField({ name: "phone", label: "Nigerian phone number", type: "tel", autocomplete: "tel", inputmode: "tel", placeholder: "0801 234 5678", maxlength: 18 })
+      + '<div class="auth-avatar-field"><label for="register-avatar"><span class="auth-avatar-preview" id="auth-avatar-preview">' + (state.avatarPreview ? '<img src="' + state.avatarPreview + '" alt="Selected profile photo">' : '<span>＋</span>') + '</span><span><strong>Profile photo <small>Optional</small></strong><small>Choose a clear photo of yourself. JPG, PNG or WebP · max 5 MB</small></span></label><input id="register-avatar" name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" class="auth-avatar-input"><p class="auth-field-error" id="error-avatar" hidden></p></div>'
       + passwordField("password", "Password", "new-password", { name: state.values.full_name, email: state.values.email })
       + passwordField("confirm_password", "Confirm password", "new-password", { name: state.values.full_name, email: state.values.email })
       + rememberCheckbox()
@@ -344,6 +392,7 @@ function wireAuthForm() {
   host.querySelector('[data-action="google"]')?.addEventListener("click", startGoogleSignIn);
   host.querySelector('[data-action="retry-campuses"]')?.addEventListener("click", loadCampuses);
   host.querySelector("#auth-form")?.addEventListener("input", handleAuthInput);
+  host.querySelector("#register-avatar")?.addEventListener("change", handleAvatarSelection);
   host.querySelector("#auth-form")?.addEventListener("change", handleAuthInput);
   host.querySelector("#auth-form")?.addEventListener("submit", handleSubmit);
   wirePolicyDialog();
@@ -387,6 +436,20 @@ function updatePasswordPresentation(form) {
       if (error) { error.textContent = ""; error.hidden = true; }
       confirm.setAttribute("aria-invalid", "false");
     }
+  }
+}
+
+async function handleAvatarSelection(event) {
+  const file = event.target.files?.[0]; if (!file) return;
+  try {
+    const dataUrl = await prepareAvatarData(file); state.avatarPreview = dataUrl;
+    try { sessionStorage.setItem(AVATAR_PENDING_KEY, dataUrl); } catch {}
+    const preview = host.querySelector("#auth-avatar-preview");
+    if (preview) preview.innerHTML = '<img src="' + dataUrl + '" alt="Selected profile photo">';
+    const error = host.querySelector("#error-avatar"); if (error) error.hidden = true;
+  } catch (error) {
+    const box = host.querySelector("#error-avatar"); if (box) { box.textContent = error.message; box.hidden = false; }
+    event.target.value = "";
   }
 }
 
@@ -651,6 +714,7 @@ async function activate(user) {
         renderAuth();
         return;
       }
+      try { await uploadPendingAvatar(data.user.id); } catch (avatarError) { console.warn("UNIVERY avatar upload deferred:", avatarError?.message || avatarError); }
       const identity = await getIdentity(supabaseClient, data.user);
       const profile = identity.profile || {};
       const affiliation = profile.affiliation_type || "student";
