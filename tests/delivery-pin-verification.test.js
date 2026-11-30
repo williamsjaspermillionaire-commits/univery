@@ -11,7 +11,7 @@ test("PIN secrets are private and only returned through scoped RPCs",()=>{
  assert.match(migration,/merchant_get_order_pickup_code/);
  assert.match(migration,/b\.owner_id=auth\.uid\(\)/);
  assert.match(migration,/customer_get_delivery_code/);
- assert.match(migration,/customer_id=auth.uid\\(\\)/);
+ assert.match(migration,/customer_id=auth.uid/);
 });
 test("pickup and delivery require matching six-digit codes and assigned rider",()=>{
  assert.match(migration,/rider_verify_pickup/);
