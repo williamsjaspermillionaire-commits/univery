@@ -497,7 +497,8 @@
     const unpaid = order.payment_status !== "paid";
     const status = ({ awaiting_payment: "Awaiting payment", placed: "New order", merchant_accepted: "Accepted", preparing: "Preparing", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned", picked_up: "Picked up", in_transit: "On the way", delivery_pending_confirmation: "Awaiting your confirmation", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled" })[order.status] || order.status;
     const existingRefund = (liveRefundState.refunds || []).find(r => r.order_id === order.id && r.status !== "rejected");
-    const refundAction = order.status === "cancelled" && order.payment_status === "paid" && !existingRefund ? '<button class="btn btn-secondary" onclick="App.requestRefund(&quot;' + esc(order.id) + '&quot;)">Request refund review</button>' : "";\n    const actions = unpaid && order.status === "awaiting_payment"
+    const refundAction = order.status === "cancelled" && order.payment_status === "paid" && !existingRefund ? '<button class="btn btn-secondary" onclick="App.requestRefund(&quot;' + esc(order.id) + '&quot;)">Request refund review</button>' : "";
+    const actions = unpaid && order.status === "awaiting_payment"
       ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.payExistingOrder(&quot;' + esc(order.id) + '&quot;)">Continue payment · ' + money(Number(order.total_kobo || 0) / 100) + '</button><button class="text-link" onclick="App.cancelPendingOrder(&quot;' + esc(order.id) + '&quot;)">Cancel order</button></div>'
       : order.status === "delivery_pending_confirmation"
         ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.confirmDelivery(&quot;' + esc(order.id) + '&quot;)">Confirm I received it</button><small>Only confirm if the rider handed you the order.</small></div>'
