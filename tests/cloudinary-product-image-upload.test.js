@@ -14,7 +14,10 @@ test("Cloudinary merchant product uploads are signed and scoped to owned approve
   assert.match(api, /status!==\"approved\"/);
   assert.match(api, /CLOUDINARY_API_SECRET/);
   assert.match(api, /createHash\(\"sha1\"\)/);
-  assert.match(workspace, /uploadProductImage/);\n  assert.ok(workspace.includes("URL.revokeObjectURL"));\n  assert.match(workspace, /clearProductImagePreviewUrl/);\n  assert.match(workspace, /5\*1024\*1024/);
+  assert.match(workspace, /uploadProductImage/);
+  assert.ok(workspace.includes("URL.revokeObjectURL"));
+  assert.match(workspace, /clearProductImagePreviewUrl/);
+  assert.match(workspace, /5\*1024\*1024/);
   assert.match(workspace, /image\/jpeg,image\/png,image\/webp/);
   assert.match(workspace, /merchant_update_product_image/);
   assert.match(migration, /auth\.uid\(\)/);
