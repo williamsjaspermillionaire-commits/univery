@@ -208,6 +208,10 @@
   }
   function setPage(page) {
     data.page = page;
+    if (page === "home" && data.mode === "customer") {
+      data.search = "";
+      data.category = "All";
+    }
     data.drawer = "";
     persist();
     render();
@@ -238,26 +242,51 @@
   function cartTotals() {
     return window.UniveryDomain.calculateTotals(data.cart, products, merchants);
   }
+  function renderNavItem(item) {
+    const active = data.page === item[0];
+    return '<button class="desktop-nav-link ' + (active ? "active" : "") + '" onclick="App.setPage(\'' + item[0] + '\')"' + (active ? ' aria-current="page"' : "") + '><span>' + esc(item[1]) + "</span>" + (item[0] === "orders" && data.orders.length ? '<small class="nav-count">' + data.orders.length + "</small>" : "") + "</button>";
+  }
+  function renderNav() {
+    const items = navItems[data.mode] || navItems.customer;
+    const primaryItems = items.slice(0, 3);
+    const remainingItems = items.slice(3);
+    const ctas = {
+      customer: ["explore", "Explore campus"],
+      merchant: ["store", "Manage store"],
+      rider: ["deliveries", "My deliveries"],
+      ambassador: ["campaigns", "View campaigns"],
+      admin: ["overview", "Operations"]
+    };
+    const [ctaPage, ctaLabel] = ctas[data.mode] || ctas.customer;
+    const overflowIsActive = remainingItems.some((item) => item[0] === data.page);
+    return '<nav class="desktop-navigation" aria-label="Primary navigation"><div class="desktop-nav-links">' +
+      items.map(renderNavItem).join("") +
+      (remainingItems.length ? '<details class="nav-more' + (overflowIsActive ? " has-active" : "") + '"><summary>More' + (overflowIsActive ? '<span class="more-active-mark" aria-hidden="true"></span>' : "") + "</summary><div class=\"nav-more-menu\">" + remainingItems.map(renderNavItem).join("") + "</div></details>" : "") +
+      '</div><button class="nav-cta" onclick="App.setPage(\'' + ctaPage + '\')">' + esc(ctaLabel) + icon("arrow", 16) + "</button></nav>";
+  }
+  function renderAccountMenu() {
+    const campusName = data.campus.replace("University of Port Harcourt · ", "");
+    const accountActions = data.mode === "admin"
+      ? '<span class="account-admin-badge">ADMIN CONSOLE</span><button class="account-menu-action" onclick="App.exitAdminConsole()">Back to account</button>'
+      : (hasAdminRole() ? '<button class="account-menu-action" onclick="App.openAdminConsole()">' + icon("grid", 16) + "<span>Admin console</span></button>" : "") +
+        (runtime.preview ? '<span class="session-chip preview-chip">LOCAL PREVIEW</span>' : '<button class="account-menu-action" onclick="App.signOut()">' + icon("logout", 16) + "<span>Sign out</span></button>");
+    return '<details class="account-menu"><summary class="account-menu-trigger" aria-label="Open account menu"><span class="account-avatar">' + esc(roleLabels[data.mode]?.[0] || "U") + '</span><span class="account-menu-label">Account</span>' + icon("chevron", 14) + '</summary><div class="account-menu-panel"><div class="account-menu-heading"><span class="account-avatar">' + esc(roleLabels[data.mode]?.[0] || "U") + '</span><span><strong>' + esc(roleLabels[data.mode] || "Account") + '</strong><small>UNIVERY account</small></span></div><button class="account-menu-action account-campus-action" onclick="App.toggleCampus()">' + icon("pin", 16) + "<span>" + esc(campusName) + "</span></button>" +
+      (data.mode === "admin" ? "" : '<label class="account-role"><span>Switch role</span><select aria-label="Switch role" onchange="App.setMode(this.value)">' + availableModes().map((role) => '<option value="' + role + '"' + (data.mode === role ? " selected" : "") + ">" + esc(roleLabels[role]) + " mode</option>").join("") + "</select></label>") +
+      '<button class="account-menu-action" onclick="App.openSupport()">' + icon("help", 16) + "<span>Help & support</span></button>" + accountActions + "</div></details>";
+  }
   function renderHeader() {
     const selected = currentOrder();
     const notifCount = runtime.preview ? data.notifications.length : liveNotificationsState.notifications.filter((item) => !item.read_at).length;
     const cart = data.mode === "customer" ? '<button class="icon-btn cart-trigger" onclick="App.openCart()" aria-label="Open cart">' + icon("bag", 19) + (cartCount() ? '<span class="count-dot">' + cartCount() + "</span>" : "") + "</button>" : "";
     return '<header class="topbar"><div class="topbar-inner">' +
       '<button class="brand" onclick="App.setPage(\'home\')" aria-label="UNIVERY home"><span class="brand-mark"><span></span><span></span><span></span></span><span>univery</span></button>' +
-      '<button class="campus-select" onclick="App.toggleCampus()" aria-label="Change campus">' + icon("pin", 16) + '<span><small>DELIVERING TO</small><strong>' + esc(data.campus.replace("University of Port Harcourt · ", "")) + '</strong></span>' + icon("chevron", 15) + "</button>" +
+      renderNav() +
+      '<div class="top-actions"><button class="campus-select" onclick="App.toggleCampus()" aria-label="Change campus" title="Change campus">' + icon("pin", 16) + '<span><small>CAMPUS</small><strong>' + esc(data.campus.replace("University of Port Harcourt · ", "")) + "</strong></span></button>" +
       '<div class="header-search">' + icon("search", 18) + '<input id="global-search" aria-label="Search campus" placeholder="Food, groceries, errands…" value="' + esc(data.search) + '" oninput="App.searchFor(this.value)"></div>' +
-      '<div class="top-actions"><button class="icon-btn notification-btn" onclick="App.setPage(\'activity\')" aria-label="Notifications">' + icon("bell", 19) + (notifCount ? '<span class="count-dot">' + notifCount + "</span>" : "") + "</button>" + cart +
-      (data.mode === "admin"
-        ? '<span class="session-chip">ADMIN CONSOLE</span><button class="session-chip" onclick="App.exitAdminConsole()">Back to account</button>'
-        : '<label class="mode-label"><span class="mode-initial" aria-hidden="true">' + esc(roleLabels[data.mode][0]) + '</span><span class="sr-only">Switch role</span><select aria-label="Switch role" onchange="App.setMode(this.value)">' + availableModes().map((role) => '<option value="' + role + '"' + (data.mode === role ? " selected" : "") + ">" + roleLabels[role] + " mode</option>").join("") + "</select>" + icon("chevron", 14) + "</label>") +
-      (hasAdminRole() && data.mode !== "admin" ? '<button class="session-chip" onclick="App.openAdminConsole()">Admin console</button>' : "") + (runtime.preview ? '<span class="session-chip preview-chip">LOCAL PREVIEW</span>' : '<button class="session-chip signout-chip" onclick="App.signOut()">Sign out</button>') + "</div></div></header>" +
+      '<button class="icon-btn notification-btn" onclick="App.setPage(\'activity\')" aria-label="Notifications">' + icon("bell", 19) + (notifCount ? '<span class="count-dot">' + notifCount + "</span>" : "") + "</button>" + cart +
+      renderAccountMenu() + "</div></div></header>" +
       '<div class="mobile-search">' + icon("search", 18) + '<input id="global-search-mobile" aria-label="Search campus" placeholder="Find food, shops and more" value="' + esc(data.search) + '" oninput="App.searchFor(this.value)"></div>' +
       (selected && data.mode === "customer" && !["COMPLETED", "CANCELLED", "REJECTED"].includes(selected.status) ? '<button class="live-order-strip" onclick="App.openOrder(\'' + selected.id + '\')"><span class="live-pulse"></span><span>Your order · ' + esc(statusLabel(selected.status)) + '</span><strong>Track ' + icon("arrow", 16) + "</strong></button>" : "");
-  }
-  function renderNav() {
-    const items = navItems[data.mode] || navItems.customer;
-    return '<nav class="side-nav" aria-label="Main navigation">' + items.map((item) => '<button class="nav-item ' + (data.page === item[0] ? "active" : "") + '" onclick="App.setPage(\'' + item[0] + '\')">' + icon(item[2], 19) + "<span>" + item[1] + "</span>" + (item[0] === "orders" && data.orders.length ? '<small class="nav-count">' + data.orders.length + "</small>" : "") + "</button>").join("") +
-      '<div class="nav-spacer"></div><button class="nav-item support-nav" onclick="App.openSupport()">' + icon("help", 19) + "<span>Help & support</span></button><div class=\"nav-campus\"><div class=\"nav-campus-mark\">U</div><div><small>YOUR CAMPUS</small><strong>" + esc(runtime.campusLabel || "Choose your campus") + "</strong></div></div></nav>";
   }
   function renderBottomNav() {
     const items = navItems[data.mode] || navItems.customer;
@@ -311,15 +340,22 @@
   function liveCatalogView() {
     if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
     if (liveCatalog.status === "error") return catalogFailure();
+    const isHome = data.page === "home";
     const query = data.search.trim().toLocaleLowerCase();
-    const businesses = liveCatalog.businesses.filter((business) => !query || (business.name + " " + business.description + " " + business.type).toLocaleLowerCase().includes(query));
     const products = liveCatalog.products.filter((product) => {
       const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
       const queryMatch = !query || (product.name + " " + product.description + " " + product.businessName + " " + (category?.name || "")).toLocaleLowerCase().includes(query);
       const categoryMatch = data.category === "All" || category?.name.toLocaleLowerCase() === data.category.toLocaleLowerCase();
       return queryMatch && categoryMatch;
     });
-    const categoryNames = liveCatalog.categories.length ? liveCatalog.categories.map((item) => item.name) : categories.slice(0,5).map((item) => item.name);
+    const matchingBusinessIds = new Set(products.map((product) => product.businessId));
+    const businesses = liveCatalog.businesses.filter((business) => {
+      const queryMatch = !query || (business.name + " " + business.description + " " + business.type).toLocaleLowerCase().includes(query) || matchingBusinessIds.has(business.id);
+      return queryMatch && (data.category === "All" || matchingBusinessIds.has(business.id));
+    });
+    const visibleBusinesses = isHome ? businesses.slice(0, 3) : businesses;
+    const visibleProducts = isHome ? products.slice(0, 4) : products;
+    const categoryNames = [...new Set(liveCatalog.categories.map((item) => item.name).filter((name) => typeof name === "string" && name.trim()))];
     const featuredProduct = liveCatalog.products.find((product) => isSafeCloudinaryImageUrl(product.imagePath));
     const heroPhoto = featuredProduct
       ? '<img class="live-hero-photo" src="' + esc(featuredProduct.imagePath) + '" loading="lazy" decoding="async" alt="" onerror="var art=this.parentElement;art.classList.remove(\'has-featured-photo\');var label=art.querySelector(\'.live-hero-featured-copy\');if(label)label.remove();this.remove()">'
@@ -328,16 +364,34 @@
       ? '<div class="live-hero-featured-copy"><small>AVAILABLE ON CAMPUS</small><strong>' + esc(featuredProduct.name) + '</strong><span>' + esc(featuredProduct.price) + '</span></div>'
       : "";
     const categoryIcon = (name) => ({Food:"🍲",Groceries:"🛒",Drinks:"🥤",Snacks:"🍪",Essentials:"🧴",Parcels:"📦",Laundry:"🧺",Errands:"🛵"})[name] || "⌕";
-    const categoryTiles = categoryNames.slice(0,6).map((name) => '<button class="live-category-tile '+(data.category===name?"selected":"")+'" onclick="App.chooseCategory('+esc(JSON.stringify(name))+')"><span class="live-category-icon">'+categoryIcon(name)+'</span><strong>'+esc(name)+'</strong></button>').join("");
+    const categoryTiles = categoryNames.slice(0,6).map((name) => '<button class="live-category-tile" type="button" aria-pressed="false" onclick="App.chooseCategory('+esc(JSON.stringify(name))+')"><span class="live-category-icon" aria-hidden="true">'+categoryIcon(name)+'</span><strong>'+esc(name)+'</strong></button>').join("");
     const filters = ["All", ...categoryNames].map((name) => pill(name, data.category === name, "App.chooseCategory(" + JSON.stringify(name) + ")")).join("");
-    const mapSection = '<section class="content-section live-map-section"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MAP</span><h2>Find stores around you</h2></div></div><div class="live-order-map-shell"><div id="campus-explore-map" class="live-order-map" role="img" aria-label="Map of approved campus stores"></div><p id="campus-explore-map-summary" class="live-order-map-summary">Loading campus store locations…</p></div></section>';
-    const businessSection = businesses.length
-      ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">REAL CAMPUS STORES</span><h2>'+ (query ? "Stores matching your search" : "Around your campus") +'</h2></div><span class="live-section-count">'+businesses.length+' '+(businesses.length===1?"store":"stores")+'</span></div><div class="merchant-grid">'+businesses.map(liveBusinessCard).join("")+'</div></section>'
-      : '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>Stores are joining UNIVERY</h2></div></div><section class="live-empty-card"><div class="live-empty-art" aria-hidden="true"><span class="live-empty-bag">U</span><i></i><i></i></div><div><h3>No approved stores here yet</h3><p>We’re welcoming campus merchants. Once stores are approved, you’ll find their menus and services right here.</p><button class="btn btn-primary" onclick="App.setPage(\'profile\')">Register as a merchant <span aria-hidden="true">→</span></button></div></section></section>';
-    const productSection = products.length
-      ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">AVAILABLE NOW</span><h2>'+(query?"Products matching your search":"Popular on campus")+'</h2></div><span class="live-section-count">'+products.length+' items</span></div><div class="product-grid">'+products.map(liveProductCard).join("")+'</div></section>'
+    const exploreHero = '<section class="live-explore-heading"><span class="live-eyebrow"><i></i> YOUR CAMPUS, OPEN</span><h1>Explore your campus.</h1><p>Search approved stores and items available to your campus.</p></section>';
+    const mapSection = !isHome
+      ? '<section class="content-section live-map-section"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MAP</span><h2>Find stores around you</h2></div></div><div class="live-order-map-shell"><div id="campus-explore-map" class="live-order-map" role="img" aria-label="Map of approved campus stores"></div><p id="campus-explore-map-summary" class="live-order-map-summary">Loading campus store locations…</p></div></section>'
+      : "";
+    const businessMore = isHome && businesses.length > visibleBusinesses.length
+      ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">See all stores <span aria-hidden="true">→</span></button>'
+      : "";
+    const businessSection = visibleBusinesses.length
+      ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">REAL CAMPUS STORES</span><h2>'+ (query ? "Stores matching your search" : "Around your campus") +'</h2></div><div class="live-section-meta">'+businessMore+'<span class="live-section-count">'+businesses.length+' '+(businesses.length===1?"store":"stores")+'</span></div></div><div class="merchant-grid">'+visibleBusinesses.map(liveBusinessCard).join("")+'</div></section>'
+      : liveCatalog.businesses.length
+        ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>No matching stores</h2></div></div><div class="live-empty-inline"><p>No approved stores match this search or category. Try changing your filters.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear filters</button></div></section>'
+        : '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>Stores are joining UNIVERY</h2></div></div><section class="live-empty-card"><div class="live-empty-art" aria-hidden="true"><span class="live-empty-bag">U</span><i></i><i></i></div><div><h3>No approved stores here yet</h3><p>We’re welcoming campus merchants. Once stores are approved, you’ll find their menus and services right here.</p><button class="btn btn-primary" onclick="App.setPage(\'profile\')">Register as a merchant <span aria-hidden="true">→</span></button></div></section></section>';
+    const productMore = isHome && products.length > visibleProducts.length
+      ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">Browse all items <span aria-hidden="true">→</span></button>'
+      : "";
+    const productSection = visibleProducts.length
+      ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">AVAILABLE NOW</span><h2>'+(query?"Products matching your search":"Available campus items")+'</h2></div><div class="live-section-meta">'+productMore+'<span class="live-section-count">'+products.length+' '+(products.length===1?"item":"items")+'</span></div></div><div class="product-grid">'+visibleProducts.map(liveProductCard).join("")+'</div></section>'
       : (liveCatalog.products.length ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">MARKETPLACE</span><h2>No matching products</h2></div></div><div class="live-empty-inline"><p>Try a different category or search.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear search</button></div></section>' : "");
-    return '<main class="page-content live-marketplace"><section class="live-hero"><div class="live-hero-copy"><span class="live-eyebrow"><i></i> CAMPUS LIFE, MADE EASIER</span><h1>Good things are<br><em>on the way.</em></h1><p>Meals, little essentials and campus errands. Right where you need them.</p><button class="btn btn-primary live-hero-cta" onclick="document.getElementById(\'campus-stores\')?.scrollIntoView({behavior:window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches?\'auto\':\'smooth\'})">Explore your campus <span aria-hidden="true">→</span></button><div class="live-hero-foot"><span class="live-brand-spark">✦</span><span><small>MADE FOR UNIPORT</small><strong>'+esc(runtime.campusLabel||"Your campus")+'</strong></span></div></div><div class="live-hero-art' + (featuredProduct ? ' has-featured-photo' : '') + '" aria-hidden="true">' + heroPhoto + heroFeatureLabel + '<div class="live-orbit live-orbit-a"></div><div class="live-orbit live-orbit-b"></div><div class="live-hero-bag"><span>U</span><small>ON CAMPUS</small></div><div class="live-float-chip live-chip-one">🥡</div><div class="live-float-chip live-chip-two">🥤</div></div><span class="live-hero-campus">'+esc((runtime.campusLabel||"CAMPUS").split("·").pop().trim().toUpperCase())+' <b>✦</b></span></section><section class="live-categories"><div class="live-section-heading"><div><span class="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><h2>Shop by category</h2></div></div><div class="live-category-grid">'+categoryTiles+'</div></section><div class="live-filter-wrap"><div class="filter-row">'+filters+'</div></div>'+mapSection+businessSection+productSection+'</main>';
+    const homeHero = isHome
+      ? '<section class="live-hero"><div class="live-hero-copy"><span class="live-eyebrow"><i></i> CAMPUS LIFE, MADE EASIER</span><h1>Good things are<br><em>on the way.</em></h1><p>Meals, little essentials and campus errands. Right where you need them.</p><button class="btn btn-primary live-hero-cta" onclick="App.setPage(\'explore\')">Explore your campus <span aria-hidden="true">→</span></button><div class="live-hero-foot"><span class="live-brand-spark">✦</span><span><small>DELIVERING TO</small><strong>'+esc(runtime.campusLabel||"Your campus")+'</strong></span></div></div><div class="live-hero-art' + (featuredProduct ? ' has-featured-photo' : '') + '" aria-hidden="true">' + heroPhoto + heroFeatureLabel + '<div class="live-orbit live-orbit-a"></div><div class="live-orbit live-orbit-b"></div><div class="live-hero-bag"><span>U</span><small>ON CAMPUS</small></div><div class="live-float-chip live-chip-one">🥡</div><div class="live-float-chip live-chip-two">🥤</div></div><span class="live-hero-campus">'+esc((runtime.campusLabel||"CAMPUS").split("·").pop().trim().toUpperCase())+' <b>✦</b></span></section>'
+      : exploreHero;
+    const categorySection = isHome && categoryTiles
+      ? '<section class="live-categories"><div class="live-section-heading"><div><span class="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><h2>Shop by category</h2></div></div><div class="live-category-grid">'+categoryTiles+'</div></section>'
+      : "";
+    const filterSection = !isHome ? '<div class="live-filter-wrap"><div class="filter-row">'+filters+'</div></div>' : "";
+    return '<main class="page-content live-marketplace'+(isHome?" live-marketplace-home":" live-marketplace-explore")+'">'+homeHero+categorySection+filterSection+mapSection+businessSection+productSection+'</main>';
   }
   function liveMerchantView() {
     if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
@@ -1163,7 +1217,7 @@
     const releaseBanner = runtime.preview
       ? '<div class="release-banner preview-banner"><strong>Sample marketplace</strong><span>Demo businesses and sample listings · No real orders or payments.</span><button onclick="App.exitPreview()">Return to account</button></div>'
       : '<div class="release-banner"><strong>Welcome to UNIVERY</strong><span>Campus stores and services will appear here as they join and are approved.</span></div>';
-    host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell">' + renderNav() + '<div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span><a class="admin-portal-link" href="/admin/login">Admin portal ↗</a></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
+    host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell"><div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
     if (activeId) {
       const input = document.getElementById(activeId);
       if (input) {
@@ -1203,7 +1257,8 @@
   }
   function searchFor(value) {
     data.search = value;
-    if (data.mode === "customer" && !["home", "explore", "merchant"].includes(data.page)) data.page = "explore";
+    if (data.mode === "customer" && value.trim()) data.page = "explore";
+    else if (data.mode === "customer" && !["home", "explore", "merchant"].includes(data.page)) data.page = "explore";
     render();
   }
   function chooseCategory(value) {

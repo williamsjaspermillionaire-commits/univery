@@ -42,7 +42,7 @@ function clearResendTicker() {
 }
 
 function visualPanel() {
-  return '<aside class="auth-visual" aria-label="UNIVERY campus life"><div class="auth-visual-orbit auth-orbit-one"></div><div class="auth-visual-orbit auth-orbit-two"></div><div class="auth-glass-card"><div class="auth-glass-top"><span class="auth-glass-dot"></span><span>UNIPORT · CHOBA</span><span class="auth-glass-live"><i></i> CAMPUS READY</span></div><div class="auth-glass-mark" aria-hidden="true">u</div><p class="auth-glass-title">Good things<br><strong>are on the way.</strong></p><div class="auth-glass-bottom"><span>Food, errands & campus life</span><span aria-hidden="true">↗</span></div></div><div class="auth-visual-copy"><p>Made for campus.<br><strong>Built around you.</strong></p><span>ONE CAMPUS. A HUNDRED POSSIBILITIES.</span></div><span class="auth-visual-grain" aria-hidden="true"></span></aside>';
+  return '<aside class="auth-visual" aria-label="Campus life near the University of Port Harcourt"><div class="auth-campus-photo" role="img" aria-label="Two young people in Lagos looking together at a smartphone"></div><div class="auth-visual-wash"></div><small class="auth-photo-credit">Photo by Francis Odeyemi · Unsplash</small><figure class="auth-campus-inset"><img src="/uniport-campus-library.jpg" alt="Donald E. U. Ekong Library at the University of Port Harcourt" loading="eager" decoding="async"><figcaption><span>UNIPORT · CHOBA</span><small>Library exterior · Wikimedia Commons · CC0</small></figcaption></figure><div class="auth-visual-copy"><span class="auth-visual-kicker">MADE FOR CAMPUS LIFE</span><p>Campus life,<br><strong>delivered.</strong></p><span>Everything your campus needs, in one place.</span></div></aside>';
 }
 
 function shell(content, screen = state.screen) {
@@ -105,7 +105,7 @@ function tabMarkup() {
 }
 
 function googleButton() {
-  return '<button class="auth-google" type="button" data-action="google" ' + (state.busy ? "disabled" : "") + '><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.9 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.9 1.3-4.1 2.1-6.8 2.1-5.2 0-9.6-3.5-11.2-8.2H5.9v5.2A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.8 27.9a12 12 0 0 1 0-7.7V15H5.9a20 20 0 0 0 0 17.9l6.9-5z"/><path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3.1l5.8-5.8C34 5.9 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.2C14.4 15.5 18.8 12 24 12z"/></svg><span>Continue with Google</span><span aria-hidden="true">↗</span></button>';
+  return '<button class="auth-google" type="button" data-action="google" ' + (state.busy ? "disabled" : "") + '><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.9 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.9 1.3-4.1 2.1-6.8 2.1-5.2 0-9.6-3.5-11.2-8.2H5.9v5.2A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.8 27.9a12 12 0 0 1 0-7.7V15H5.9a20 20 0 0 0 0 17.9l6.9-5z"/><path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3.1l5.8-5.8C34 5.9 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.2C14.4 15.5 18.8 12 24 12z"/></svg><span>Continue with Google</span></button>';
 }
 
 function rememberCheckbox() {
