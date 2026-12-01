@@ -10,6 +10,10 @@ UNIVERY is a mobile-first campus marketplace for customers, merchants, riders, c
 - `npm test`
 - `npm run build`
 
+## Native mobile app
+
+The Expo/React Native Android and iOS workspace is in [mobile/](./mobile/). It currently provides shared-account sign-in and recovery, a protected customer shell, campus catalog reads, order history and profile sign-out. It is an initial mobile slice, not a complete feature-parity release; see [mobile/README.md](./mobile/README.md) for implemented scope, local setup, and external build requirements.
+
 Browser configuration is provided through Vite environment variables. Public client keys (Supabase publishable key and Geoapify browser key) may be used in the client; never expose Supabase service-role keys, Paystack secret keys, Firebase service-account credentials, or other server secrets through `VITE_*`.
 
 ## Connected components

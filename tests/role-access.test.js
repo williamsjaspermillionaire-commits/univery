@@ -12,6 +12,7 @@ function loadApp(roles) {
   const navigations = [];
   const fakeWindow = {
     UniveryDomain: domain,
+    UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL: () => false,
     UNIVERY_CONTEXT: {
       preview: false,
       roles,

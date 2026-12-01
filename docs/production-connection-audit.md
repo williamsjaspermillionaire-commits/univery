@@ -82,3 +82,54 @@ Last audited: 2026-11-30. This is an implementation checklist, not a claim that 
 - Payment paths are implemented but not confirmed through real test transactions in this audit.
 - Preview mode remains local/demo-only and must be clearly distinguished from production data.
 - No real cross-account E2E testing was performed in this audit.
+
+## Native mobile progress — 2026-12-01
+
+### Completed
+- Added an Expo/TypeScript app using the existing Supabase project and secure persisted auth sessions.
+- Implemented email sign-up/sign-in, email verification and password-recovery links, shared account access, campus onboarding, customer catalog search, customer order history, and account sign-out.
+- Added UNIVERY app branding, Android/iOS identifiers, EAS build profiles, and safe-area-aware screens.
+- Added mobile typecheck, unit-test, SDK-version, and iOS/Android JavaScript bundle validation to CI.
+
+### Fixed and integrated
+- Aligned `react-dom` with the Expo app's React version to keep lockfile installation deterministic.
+- Surfaced session restoration errors on sign-in and guarded password-reset access behind an authenticated recovery session.
+- Reused the existing onboarding RPC, policy copy, phone normalization and shared Supabase source of truth. No production migration was applied.
+
+### Verified
+- Mobile TypeScript check passed.
+- Mobile utility tests passed.
+- Expo JavaScript exports passed for iOS and Android. These validate the JS bundles, not installable native binaries.
+- `expo install --check` passed before the explicit `react-dom` pin; rerun it after the lockfile installation completes.
+
+### Remaining features
+- Mobile role parity is incomplete: merchant, rider, ambassador and admin experiences, checkout/payment, order placement/details, tracking/maps, chat, push delivery, uploads/camera, and full lifecycle E2E are not implemented or verified.
+- No APK, AAB, IPA or native development build has been produced.
+- Web, backend, payment, dispatch, refund, RLS cross-account, realtime and mobile end-to-end journeys still need authenticated test coverage.
+
+### Security and dependency status
+- Mobile dependency audit reports three moderate advisories in the Expo fingerprint/minimatch dependency chain. The suggested automatic fix would downgrade Expo to a major-incompatible SDK; no forced downgrade or override was applied. Recheck after a compatible Expo patch is available.
+- Expo Doctor could not finish its Expo API schema check because the current environment could not establish the external TLS connection. CI uses the local Expo SDK dependency check and platform bundle exports instead.
+- A complete cross-platform security audit is still outstanding. Production Supabase migration drift remains a separate blocker; do not apply migrations until reconciled.
+
+### Android, iOS and release blockers
+- Android/iOS JavaScript bundles compile. Android native builds still need an Android SDK/device or authenticated EAS build; the local environment has no detected Android SDK/ADB.
+- Local iOS builds require macOS/Xcode. EAS cloud builds require an authenticated Expo account, app signing setup, and authorization to use the service.
+- Production releases remain blocked on provider credentials, verified sandbox and cross-account E2E testing, migration reconciliation, final legal review, and store privacy/permission disclosures.
+
+## Marketplace visual refinement — 2026-12-01
+
+### Implemented
+- Reused approved catalog product images and merchant cover/logo paths in the authenticated web marketplace and storefront, validating every rendered remote image against the shared HTTPS Cloudinary URL guard.
+- Added image-load fallbacks, a real catalog-product feature image when available, and horizontally browsable mobile web categories.
+- Updated the native customer marketplace to show catalog product imagery, merchant/category names, active catalog category filters, a personalized profile greeting, campus location, and loading skeleton cards.
+- Corrected the narrow-phone live merchant card layout so its text and delivery details remain inside the card.
+
+### Verified
+- Web tests: 127 passed; Vite production build passed.
+- Native TypeScript check passed; 4 native utility tests passed; Expo SDK dependency compatibility check passed.
+- iOS and Android JavaScript bundle exports passed. No native APK/AAB/IPA was produced.
+- Browser QA covered desktop and 390px mobile widths using a temporary local visual fixture; the mobile page had no horizontal overflow and product/store image layouts rendered. This was not authenticated live-catalog or backend E2E testing.
+
+### Remaining
+- This is a focused marketplace refinement, not a complete platform-wide redesign. Customer checkout/tracking, role dashboards, shared forms/dialogs, accessibility/performance audits, authenticated live-data QA, and full native role parity remain outstanding.

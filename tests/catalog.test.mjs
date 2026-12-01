@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CatalogError, createCatalogService, formatNaira } from "../src/services/catalog.mjs";
+import { CatalogError, createCatalogService, formatNaira, isSafeCloudinaryImageUrl } from "../src/services/catalog.mjs";
 
 function fakeSupabase(results) {
   const calls = [];
@@ -125,4 +125,12 @@ test("requires a campus and rejects unsafe prices", async () => {
   assert.equal(formatNaira(380000), "₦3,800");
   assert.throws(() => formatNaira(-1), /non-negative/);
   assert.throws(() => formatNaira(Number.MAX_SAFE_INTEGER + 1), /non-negative/);
+});
+
+test("accepts only bounded HTTPS Cloudinary image URLs for catalog presentation", () => {
+  assert.equal(isSafeCloudinaryImageUrl("https://res.cloudinary.com/univery/image/upload/store/meal.jpg"), true);
+  assert.equal(isSafeCloudinaryImageUrl("http://res.cloudinary.com/univery/image/upload/store/meal.jpg"), false);
+  assert.equal(isSafeCloudinaryImageUrl("https://images.example.com/meal.jpg"), false);
+  assert.equal(isSafeCloudinaryImageUrl("javascript:alert(1)"), false);
+  assert.equal(isSafeCloudinaryImageUrl(`https://res.cloudinary.com/univery/image/upload/${"a".repeat(2050)}`), false);
 });

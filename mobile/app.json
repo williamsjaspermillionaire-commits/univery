@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "UNIVERY",
+    "slug": "univery",
+    "scheme": "univery",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "imageWidth": 240,
+      "resizeMode": "contain",
+      "backgroundColor": "#f7f7f2"
+    },
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f7f7f2",
+    "primaryColor": "#1c5a3b",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": "Allow UNIVERY to access secure sign-in storage."
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.univery.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.univery.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#f7f7f2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

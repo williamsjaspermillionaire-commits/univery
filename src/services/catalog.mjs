@@ -19,6 +19,7 @@ const BUSINESS_FIELDS = [
 
 const CATEGORY_FIELDS = "id,business_id,name,slug,sort_order";
 const PRODUCT_FIELDS = "id,business_id,category_id,name,slug,description,price_kobo,image_path,is_available";
+const CLOUDINARY_IMAGE_URL = /^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\/[^\s"'<>]+$/i;
 
 const formatCurrency = new Intl.NumberFormat("en-NG", {
   style: "currency",
@@ -41,6 +42,10 @@ export function formatNaira(priceKobo) {
     throw new TypeError("Catalog prices must be non-negative integer kobo amounts.");
   }
   return formatCurrency.format(amount / 100);
+}
+
+export function isSafeCloudinaryImageUrl(value) {
+  return typeof value === "string" && value.length <= 2048 && CLOUDINARY_IMAGE_URL.test(value);
 }
 
 function requireCampusId(campusId) {
