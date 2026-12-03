@@ -36,6 +36,20 @@ export async function getCampusOptions(supabase) {
   }));
 }
 
+export function isMissingMerchantIdentitySchema(error) {
+  const code = String(error?.code || "");
+  const message = String(error?.message || "");
+  return ["42703", "PGRST204"].includes(code)
+    && /\bidentity_(?:document_(?:path|type|delete_after|deleted_at)|applicant_name|verified_(?:at|by)|consent_(?:at|version))\b/iu.test(message);
+}
+
+export function isMissingRiderApplicationSchema(error) {
+  const code = String(error?.code || "");
+  const message = String(error?.message || "");
+  return ["42703", "PGRST204"].includes(code)
+    && /\bvehicle_(?:make_model|color)|rider_(?:identity_document_(?:path|type)|face_photo_path|vehicle_photo_path|documents_consent_at|verified_(?:at|by)|identity_delete_after|documents_delete_after|identity_deleted_at|documents_deleted_at)\b/iu.test(message);
+}
+
 export async function getIdentity(supabase, user) {
   const [profileResult, rolesResult, applicationsResult] = await Promise.all([
     supabase.from("profiles")
@@ -47,13 +61,41 @@ export async function getIdentity(supabase, user) {
       .eq("user_id", user.id)
       .eq("status", "approved"),
     supabase.from("role_applications")
-      .select("id,role,status,created_at")
+      .select("id,role,status,created_at,identity_document_path,identity_document_type,identity_verified_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
   ]);
   if (profileResult.error) throw profileResult.error;
   if (rolesResult.error) throw rolesResult.error;
-  if (applicationsResult.error) throw applicationsResult.error;
+  let applications = applicationsResult.data || [];
+  let identityVerificationAvailable = true;
+  let riderApplicationAvailable = true;
+  if (applicationsResult.error) {
+    if (!isMissingMerchantIdentitySchema(applicationsResult.error)) throw applicationsResult.error;
+    const fallbackApplicationsResult = await supabase.from("role_applications")
+      .select("id,role,status,created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    if (fallbackApplicationsResult.error) throw fallbackApplicationsResult.error;
+    applications = fallbackApplicationsResult.data || [];
+    identityVerificationAvailable = false;
+    riderApplicationAvailable = false;
+  } else {
+    const riderApplicationsResult = await supabase.from("role_applications")
+      .select("id,rider_identity_document_path,rider_identity_document_type,rider_face_photo_path,rider_vehicle_photo_path,rider_verified_at,rider_verified_by,rider_identity_delete_after,rider_documents_delete_after,rider_identity_deleted_at,rider_documents_deleted_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    if (riderApplicationsResult.error) {
+      if (!isMissingRiderApplicationSchema(riderApplicationsResult.error)) throw riderApplicationsResult.error;
+      riderApplicationAvailable = false;
+    } else {
+      const riderApplications = new Map((riderApplicationsResult.data || []).map((application) => [application.id, application]));
+      applications = applications.map((application) => ({
+        ...application,
+        ...(riderApplications.get(application.id) || {})
+      }));
+    }
+  }
   if (!profileResult.data) throw new Error("Your profile is not ready yet. Apply the UNIVERY identity and onboarding migrations, then sign in again.");
 
   const profile = profileResult.data;
@@ -73,7 +115,9 @@ export async function getIdentity(supabase, user) {
     profile,
     suspendedAt: profile.suspended_at || null,
     roles: rolesResult.data.map((item) => item.role),
-    applications: applicationsResult.data,
+    applications,
+    identityVerificationAvailable,
+    riderApplicationAvailable,
     onboarding: {
       completed: Boolean(profile.onboarding_completed_at),
       step: profile.onboarding_step || 1,

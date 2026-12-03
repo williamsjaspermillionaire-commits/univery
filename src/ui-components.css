@@ -4,6 +4,133 @@
   --univery-control-ease: cubic-bezier(.2, .75, .25, 1);
 }
 
+.auth-shell[data-auth-screen="loading"] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  place-items: center;
+  height: 100svh !important;
+  min-height: 100svh !important;
+  overflow: hidden !important;
+  padding: clamp(18px, 4vw, 48px) !important;
+  background:
+    radial-gradient(ellipse at 18% 12%, color-mix(in srgb, var(--u-lime) 12%, transparent), transparent 38%),
+    var(--u-bg) !important;
+}
+
+.auth-shell[data-auth-screen="loading"] .auth-card {
+  display: grid !important;
+  place-items: center;
+  width: min(100%, 520px) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.auth-shell[data-auth-screen="loading"] .auth-card-inner {
+  max-width: none !important;
+  padding: clamp(24px, 6vw, 44px) !important;
+  border: 1px solid var(--u-line) !important;
+  border-radius: 28px !important;
+  background: linear-gradient(145deg, var(--u-glass-strong), var(--u-glass-soft)) !important;
+  box-shadow: var(--u-shadow-sm), inset 0 1px 0 var(--u-glass-highlight) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+.auth-shell[data-auth-screen="loading"] .auth-visual {
+  display: none !important;
+}
+
+.auth-loading-content {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.auth-loading-content .auth-brand {
+  margin: 0 0 10px !important;
+}
+
+.auth-loading-emblem {
+  position: relative;
+  display: grid;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 4px;
+  place-items: center;
+}
+
+.auth-loading-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--u-line);
+  border-top-color: var(--u-lime);
+  border-right-color: var(--u-lime);
+  border-radius: 50%;
+  animation: univery-loading-spin 1.05s linear infinite;
+}
+
+.auth-loading-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--u-lime) 45%, transparent);
+  border-radius: 14px;
+  background: var(--u-ink);
+  box-shadow: 0 7px 18px rgba(21, 21, 21, .14);
+  color: var(--u-lime);
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: -.08em;
+}
+
+.auth-loading-content .auth-eyebrow {
+  margin: 0;
+  color: var(--u-text-3);
+}
+
+.auth-loading-content h1 {
+  max-width: 13ch;
+  font-size: clamp(30px, 5vw, 42px) !important;
+}
+
+.auth-loading-content .auth-copy {
+  margin: 0;
+  color: var(--u-text-2);
+}
+
+.auth-loading-progress {
+  width: min(100%, 280px);
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--u-surface-2);
+}
+
+.auth-loading-progress span {
+  display: block;
+  width: 34%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--u-lime);
+  animation: univery-loading-sweep 1.4s var(--univery-control-ease) infinite;
+}
+
+@keyframes univery-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes univery-loading-sweep {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(320%); }
+}
+
 .settings-section button {
   background: var(--u-surface) !important;
   color: var(--u-text) !important;
@@ -216,6 +343,15 @@ html[data-theme="dark"] .settings-section button small {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .auth-loading-ring,
+  .auth-loading-progress span {
+    animation: none !important;
+  }
+
+  .auth-loading-progress span {
+    margin-left: 33%;
+  }
+
   .univery-ui-button,
   .btn,
   .partner-btn,

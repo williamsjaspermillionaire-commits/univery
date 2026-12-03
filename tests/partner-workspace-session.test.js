@@ -10,6 +10,7 @@ const source = fs.readFileSync(
 );
 
 test("merchant workspace waits for identity, loads lazily, then rerenders with the session", async () => {
+  const { MERCHANT_OPERATING_DAYS, buildMerchantOperatingHours } = await import("../src/services/merchant-onboarding.mjs");
   const queriedTables = [];
   let workspace;
   let rendered = "";
@@ -48,7 +49,10 @@ test("merchant workspace waits for identity, loads lazily, then rerenders with t
   };
   const document = { getElementById: () => null };
 
-  vm.runInNewContext(source, { window, document, console }, { filename: "partner-workspaces.js" });
+  vm.runInNewContext(source.replace(/^import .*;\r?\n/gm, ""), {
+    window, document, console, crypto: require("node:crypto").webcrypto,
+    MERCHANT_OPERATING_DAYS, buildMerchantOperatingHours
+  }, { filename: "partner-workspaces.js" });
   workspace = window.UNIVERY_PARTNER_WORKSPACE;
 
   assert.equal(queriedTables.length, 0);

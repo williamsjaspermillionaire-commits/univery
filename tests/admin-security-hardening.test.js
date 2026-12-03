@@ -43,7 +43,7 @@ test("merchant profile changes use a validated owner RPC instead of direct updat
   assert.match(merchantProfile, /private\.has_approved_role\('merchant'/i);
   assert.match(merchantProfile, /p_delivery_fee_kobo<0/i);
   assert.match(merchantProfile, /insert into public\.audit_logs/i);
-  assert.match(partner, /rpc\("merchant_update_store_profile"/);
+  assert.match(partner, /rpc\("merchant_update_store_profile_extended"/);
   assert.doesNotMatch(partner, /from\("merchant_businesses"\)\.update\(/);
 });
 

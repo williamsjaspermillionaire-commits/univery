@@ -6,6 +6,16 @@ Project: **UNIVERY**, reference `xjdxzwwbltifrzxwvmhj`. The browser uses the pro
 
 Remote Auth provider settings, confirmation email delivery, recovery templates, rate limits, storage buckets, and allowed redirects were not exposed by the connected management tools. Verify them in **Supabase Dashboard → Authentication → Providers / URL Configuration / Email Templates / Rate Limits** before public signup. An end-to-end email or OAuth test has not been run; no test user was created.
 
+## Maps and campus places
+
+The website uses Leaflet with OpenStreetMap tiles, a Supabase `campus_locations` directory, and Geoapify walking routes. The public Explore map reads only active, verified directory entries inside the configured UNIPORT–Choba corridor; approved UNIVERY businesses are rendered separately. OpenStreetMap/Geoapify search results are private admin review candidates, not verified public locations. Provider object IDs prevent repeat imports; normalized-name matches warn reviewers, and possible duplicates require an explicit audited merge after source and coordinate review. No proximity-only automatic merge is performed.
+
+Apply `supabase/migrations/20261203152500_campus_location_directory.sql` before enabling the directory. It adds public read access only to verified/active locations, permission-gated admin review RPCs, source/identity fields, audited merge actions and draft-by-default delivery zones. No reviewed location dataset or approved delivery polygon is seeded by this change; until verified entries exist, the public map correctly has no public landmark pins. Do not populate or activate records using unreviewed provider results.
+
+Tapping walking directions requests browser location only after user action and sends coordinates to Geoapify for routing; Google Maps is an external fallback. Map visibility does not establish delivery eligibility. Delivery-zone polygons are admin-managed drafts until reviewed, and customer checkout/order enforcement against a polygon is not implemented because customer addresses currently have no coordinates.
+
+Set `VITE_GEOAPIFY_API_KEY` in local/deployment environment configuration for walking routes and the admin-only candidate search. The browser key is visible by design; use a restricted browser key, never a private/service key, and monitor the provider's current quotas and terms. The verified directory and OpenStreetMap base tiles do not depend on Geoapify search results. OpenStreetMap attribution is shown on the map. Google Maps places data is not scraped or copied into the directory; only external directions links are provided.
+
 ## Cloudinary
 
 Cloud name: `ubgfcxf0`. The Cloudinary Edge Function validates the signed-in user's account, role and merchant ownership, file bytes, image formats, and a 5 MiB limit before server-side upload. It is not deployed or configured with credentials.

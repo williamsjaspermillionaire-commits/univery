@@ -12,6 +12,8 @@ const BUSINESS_FIELDS = [
   "location_accuracy_m",
   "logo_path",
   "cover_path",
+  "operating_hours",
+  "location_note",
   "delivery_fee_kobo",
   "is_open",
   "status"
@@ -108,6 +110,8 @@ export function createCatalogService(client) {
       locationAccuracyM: business.location_accuracy_m == null ? null : Number(business.location_accuracy_m),
       logoPath: business.logo_path || null,
       coverPath: business.cover_path || null,
+      operatingHours: business.operating_hours || null,
+      locationNote: business.location_note || null,
       deliveryFeeKobo: safeKobo(business.delivery_fee_kobo ?? 0),
       deliveryFee: formatNaira(safeKobo(business.delivery_fee_kobo ?? 0)),
       isOpen: business.is_open === true

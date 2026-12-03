@@ -105,7 +105,7 @@ test("an ordinary account cannot open the administrator console", () => {
 test("authenticated customer pages hide preview commerce and block local order creation", () => {
   const { app, host, values } = loadApp(["customer"]);
 
-  assert.match(host.innerHTML, /Welcome to UNIVERY/);
+  assert.doesNotMatch(host.innerHTML, /Welcome to UNIVERY|Campus stores and services will appear here/);
   assert.match(host.innerHTML, /We could not load stores/);
   assert.doesNotMatch(host.innerHTML, /The Trench Kitchen|Jollof rice|LOCAL PREVIEW|demo order/i);
 
@@ -115,4 +115,11 @@ test("authenticated customer pages hide preview commerce and block local order c
   assert.deepEqual(saved.cart, []);
   assert.deepEqual(saved.orders, []);
   assert.match(host.innerHTML, /Choose a store checkout button to pay for that bag/);
+});
+
+test("local marketplace preview stays clearly labeled without the customer welcome banner", () => {
+  const { app, host } = loadApp(["customer"]);
+  app.startPreview();
+  assert.match(host.innerHTML, /Sample marketplace/);
+  assert.doesNotMatch(host.innerHTML, /Welcome to UNIVERY|Campus stores and services will appear here/);
 });

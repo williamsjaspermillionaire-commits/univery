@@ -210,7 +210,7 @@ function renderMainAuth() {
 }
 
 function renderLoading(title = "Opening your campus", copy = "Checking your account and approved access.") {
-  shell(brand() + '<div class="loading-mark" aria-hidden="true"></div><span class="auth-eyebrow">UNIVERY ACCOUNT</span><h1>' + escapeHtml(title) + '</h1><p class="auth-copy">' + escapeHtml(copy) + '</p>', "loading");
+  shell('<div class="auth-loading-content" role="status" aria-live="polite">' + brand() + '<div class="auth-loading-emblem" aria-hidden="true"><span class="auth-loading-ring"></span><span class="auth-loading-mark">U</span></div><span class="auth-eyebrow">UNIVERY ACCOUNT</span><h1>' + escapeHtml(title) + '</h1><p class="auth-copy">' + escapeHtml(copy) + '</p><div class="auth-loading-progress" aria-hidden="true"><span></span></div></div>', "loading");
 }
 
 function renderVerification() {

@@ -373,7 +373,7 @@
     const filters = ["All", ...categoryNames].map((name) => pill(name, data.category === name, "App.chooseCategory(" + JSON.stringify(name) + ")")).join("");
     const exploreHero = '<section class="live-explore-heading"><span class="live-eyebrow"><i></i> YOUR CAMPUS, OPEN</span><h1>Explore your campus.</h1><p>Search approved stores and items available to your campus.</p></section>';
     const mapSection = !isHome
-      ? '<section class="content-section live-map-section"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MAP</span><h2>Find stores around you</h2></div></div><div class="live-order-map-shell"><div id="campus-explore-map" class="live-order-map" role="img" aria-label="Map of approved campus stores"></div><p id="campus-explore-map-summary" class="live-order-map-summary">Loading campus store locations…</p></div></section>'
+      ? '<section class="content-section live-map-section"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MAP</span><h2>Places around Choba</h2><p class="live-map-intro">Explore reviewed public landmarks and UNIVERY stores around UNIPORT, Choba, Alakahia and Umoku.</p></div></div><div class="live-campus-directory"><aside class="live-place-sidebar" aria-label="Campus places"><label class="live-place-search"><span aria-hidden="true">⌕</span><input id="campus-place-search" type="search" placeholder="Search places" autocomplete="off" aria-label="Search mapped places"></label><div class="live-place-categories" aria-label="Filter places">' + ["All","Academic","Library","Accommodation","Food","Groceries","Shops","Laundry","Transport","Services","Health","Admin","Sports","Worship","Landmarks","Businesses"].map((name,index)=>'<button type="button" class="live-place-filter'+(index===0?" active":"")+'" data-place-category="'+name.toLowerCase()+'" aria-pressed="'+(index===0?'true':'false')+'">'+name+'</button>').join("") + '</div><div id="campus-place-results" class="live-place-results" aria-live="polite"><p class="live-place-loading">Loading verified places and approved stores…</p></div></aside><div class="live-map-canvas"><button id="campus-locate-me" class="live-map-locate" type="button">Use my location</button><div id="campus-explore-map" class="live-order-map" role="application" aria-label="Interactive map of mapped places near Choba, UNIPORT, Alakahia and Umoku"></div><p id="campus-explore-map-summary" class="live-order-map-summary" role="status">Loading verified public places and approved UNIVERY stores…</p></div></div><p class="live-map-attribution-note">Public pins are source-reviewed directory entries; UNIVERY businesses are shown separately. Directions use real Geoapify walking routes when available, with Google Maps as a fallback. Place coverage is not exhaustive, and map visibility does not guarantee delivery availability.</p></section>'
       : "";
     const businessMore = isHome && businesses.length > visibleBusinesses.length
       ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">See all stores <span aria-hidden="true">→</span></button>'
@@ -428,8 +428,23 @@
     const storeMark = String(business.name).split(/\s+/u).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
     const statusLabel = business.isOpen ? "Open now" : "Currently closed";
     const statusClass = business.isOpen ? "store-open" : "store-open store-closed";
+    const operatingDays = [
+      ["monday", "Mon"], ["tuesday", "Tue"], ["wednesday", "Wed"], ["thursday", "Thu"],
+      ["friday", "Fri"], ["saturday", "Sat"], ["sunday", "Sun"]
+    ];
+    const validHours = business.operatingHours && operatingDays.every(([day]) => {
+      const hours = business.operatingHours[day];
+      return hours && typeof hours.closed === "boolean" &&
+        (hours.closed || (typeof hours.open === "string" && typeof hours.close === "string"));
+    });
+    const openingHours = validHours
+      ? '<details class="live-store-hours"><summary>Opening hours · local campus time</summary><dl>' + operatingDays.map(([day, label]) => {
+        const hours = business.operatingHours[day];
+        return '<div><dt>' + label + '</dt><dd>' + (hours.closed ? "Closed" : esc(hours.open) + "–" + esc(hours.close)) + '</dd></div>';
+      }).join("") + '</dl></details>'
+      : "";
     const breadcrumb = '<nav class="store-breadcrumb" aria-label="Store navigation"><button type="button" onclick="App.setPage(\'home\')">Home</button><span aria-hidden="true">/</span><button type="button" onclick="App.setPage(\'explore\')">Explore</button><span aria-hidden="true">/</span><strong>' + esc(business.name) + '</strong></nav>';
-    const hero = '<div class="store-hero live-store-hero' + (coverImage ? ' has-cover' : '') + '">' + coverImage + '<div class="store-hero-mark"><span class="live-store-logo">' + logoImage + '<span>' + esc(storeMark) + '</span></span></div><div><span class="eyebrow">' + esc(business.publicAddress || runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + allProducts.length + (allProducts.length === 1 ? " available item" : " available items") + '</span></div></div><span class="' + statusClass + '"><i></i> ' + statusLabel + '</span></div>';
+    const hero = '<div class="store-hero live-store-hero' + (coverImage ? ' has-cover' : '') + '">' + coverImage + '<div class="store-hero-mark"><span class="live-store-logo">' + logoImage + '<span>' + esc(storeMark) + '</span></span></div><div><span class="eyebrow">' + esc(business.publicAddress || runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + allProducts.length + (allProducts.length === 1 ? " available item" : " available items") + '</span></div>'+openingHours+'</div><span class="' + statusClass + '"><i></i> ' + statusLabel + '</span></div>';
     const chat = data.mode === "customer" && (runtime.roles || []).includes("customer")
       ? '<div class="store-chat-cta"><button class="btn btn-secondary" onclick="App.startMerchantChat(\'' + esc(business.id) + '\')">Message this store</button><span>Ask the merchant about items before ordering.</span></div>'
       : "";
@@ -778,9 +793,31 @@
     const applications = runtime.applications || [];
     const applyRoles = [{ key: "merchant", name: "Merchant" }, { key: "rider", name: "Rider" }, { key: "influencer", name: "Campus ambassador" }];
     const applicationPanel = runtime.preview ? "" : '<section class="detail-panel role-applications"><span class="eyebrow">PARTNER ACCESS</span><h2>Join the campus network</h2><p>Applications are reviewed by UNIVERY operations. Access is added only after approval.</p>' + applyRoles.filter((role) => !(runtime.roles || []).includes(role.key)).map((role) => {
-      const pending = applications.some((application) => application.role === role.key && application.status === "pending");
+      const pendingApplication = applications.find((application) => application.role === role.key && application.status === "pending");
+      const pending = Boolean(pendingApplication);
+      const identitySetupUnavailable = role.key === "merchant" && runtime.identityVerificationAvailable === false;
+      const riderSetupUnavailable = role.key === "rider" && runtime.riderApplicationAvailable === false;
+      const needsIdentity = role.key === "merchant" && pending && !pendingApplication.identity_document_path;
+      const needsRiderVerification = role.key === "rider" && pending
+        && (!pendingApplication.rider_identity_document_path || !pendingApplication.rider_face_photo_path || !pendingApplication.rider_vehicle_photo_path);
       const action = "App.applyForRole(\'" + role.key + "\')";
-      return '<div class="role-application-row"><span><strong>' + role.name + '</strong><small>' + (pending ? "Under review" : "Request access to this mode") + '</small></span>' + (pending ? '<span class="status-pill">PENDING</span>' : '<button class="btn btn-secondary" onclick="' + action + '">Apply</button>') + '</div>';
+      const actionControl = identitySetupUnavailable || riderSetupUnavailable
+        ? '<button class="btn btn-secondary" type="button" disabled>Verification setup unavailable</button>'
+        : needsIdentity
+        ? '<button class="btn btn-secondary" onclick="Partner.applicationForm(\'merchant\')">Upload required ID</button>'
+        : role.key === "rider"
+        ? needsRiderVerification
+          ? '<button class="btn btn-secondary" onclick="Partner.applicationForm(\'rider\')">Complete verification</button>'
+          : pending ? '<span class="status-pill">PENDING</span>' : '<button class="btn btn-secondary" onclick="Partner.applicationForm(\'rider\')">Apply</button>'
+        : pending ? '<span class="status-pill">PENDING</span>' : '<button class="btn btn-secondary" onclick="' + action + '">Apply</button>';
+      const description = identitySetupUnavailable || riderSetupUnavailable
+        ? role.key === "rider"
+          ? "Secure rider applications are unavailable until the database migration is applied"
+          : "Merchant ID verification is unavailable until the database migration is applied"
+        : needsIdentity ? "Identity document required before review"
+        : needsRiderVerification ? "Complete required identity and photo verification"
+        : pending ? "Under review" : "Request access to this mode";
+      return '<div class="role-application-row"><span><strong>' + role.name + '</strong><small>' + description + '</small></span>' + actionControl + '</div>';
     }).join("") + '</section>';
     const avatarPath = profile.avatar_path || "";
     const avatarUrl = avatarPath && window.UNIVERY_SUPABASE ? window.UNIVERY_SUPABASE.storage.from("avatars").getPublicUrl(avatarPath).data.publicUrl : "";
@@ -1287,7 +1324,7 @@
     const host = document.getElementById("app");
     const releaseBanner = runtime.preview
       ? '<div class="release-banner preview-banner"><strong>Sample marketplace</strong><span>Demo businesses and sample listings · No real orders or payments.</span><button onclick="App.exitPreview()">Return to account</button></div>'
-      : '<div class="release-banner"><strong>Welcome to UNIVERY</strong><span>Campus stores and services will appear here as they join and are approved.</span></div>';
+      : "";
     host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell"><div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
     if (activeId) {
       const input = document.getElementById(activeId);

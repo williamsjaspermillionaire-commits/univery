@@ -3,15 +3,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
-let html, css, app, partner, admin;
+let html, css, app, partner, admin, auth;
 
 before(async () => {
-  [html, css, app, partner, admin] = await Promise.all([
+  [html, css, app, partner, admin, auth] = await Promise.all([
     readFile(new URL("index.html", root), "utf8"),
     readFile(new URL("src/ui-components.css", root), "utf8"),
     readFile(new URL("app.js", root), "utf8"),
     readFile(new URL("src/partner-workspaces.js", root), "utf8"),
-    readFile(new URL("src/admin-access.js", root), "utf8")
+    readFile(new URL("src/admin-access.js", root), "utf8"),
+    readFile(new URL("src/auth.js", root), "utf8")
   ]);
 });
 
@@ -43,4 +44,13 @@ test("account settings rows use readable theme-aware surfaces in dark mode", () 
   assert.match(css, /html\[data-theme="dark"\] \.settings-section button strong/);
   assert.match(css, /html\[data-theme="dark"\] \.settings-section button small/);
   assert.match(css, /html\[data-theme="system"\] \.settings-section button strong/);
+});
+
+test("account loading screen has an accessible status and responsive branded indicator", () => {
+  assert.match(auth, /class="auth-loading-content" role="status" aria-live="polite"/);
+  assert.match(auth, /class="auth-loading-progress" aria-hidden="true"/);
+  assert.match(css, /\.auth-shell\[data-auth-screen="loading"\]/);
+  assert.match(css, /\.auth-shell\[data-auth-screen="loading"\] \.auth-card\s*\{[\s\S]*?display: grid !important/);
+  assert.match(css, /\.auth-loading-ring/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?\.auth-loading-progress span/);
 });

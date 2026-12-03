@@ -1,0 +1,216 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CAMPUS_PLACE_BOUNDS, campusPlaceMatches, createMapService, normalizeCampusPlaceFeature } from "../src/services/map.mjs";
+
+test("map remains bounded to the initial Uniport–Choba corridor", () => {
+  assert.deepEqual(CAMPUS_PLACE_BOUNDS, { west: 6.86, south: 4.85, east: 6.99, north: 4.96 });
+});
+
+test("Geoapify candidates normalize source identities and reject unusable places", () => {
+  const place = normalizeCampusPlaceFeature({
+    id: "feature-1",
+    properties: {
+      place_id: "osm-place-1",
+      name: "Donald E. U. Ekong Library",
+      categories: ["education.library"],
+      formatted: "University of Port Harcourt, Choba",
+      datasource: { raw: { osm_type: "way", osm_id: 12345 } }
+    },
+    geometry: { type: "Point", coordinates: [6.911, 4.895] }
+  });
+  assert.deepEqual(place, {
+    id: "osm-place-1",
+    kind: "place",
+    name: "Donald E. U. Ekong Library",
+    categories: ["education.library"],
+    address: "University of Port Harcourt, Choba",
+    osmType: "way",
+    osmId: "12345",
+    sourceUrl: "https://www.openstreetmap.org/way/12345",
+    sourceReferences: [{ source: "OpenStreetMap", url: "https://www.openstreetmap.org/way/12345" }],
+    lat: 4.895,
+    lon: 6.911
+  });
+  assert.equal(normalizeCampusPlaceFeature({ properties: {}, geometry: { coordinates: [6.91, 4.89] } }), null);
+  assert.equal(normalizeCampusPlaceFeature({ properties: { address_line1: "Unlabeled street" }, geometry: { coordinates: [6.91, 4.89] } }), null);
+});
+
+test("public map loads only active verified database locations inside the service bounds", async () => {
+  const calls = [];
+  const rows = [
+    { id: "verified-library", canonical_name: "Donald E. U. Ekong Library", alternate_names: ["Ekong Library"], category: "university_building", subcategory: "library", latitude: 4.895, longitude: 6.911, address: "UNIPORT", locality: "Choba", location_scope: "on_campus", source_references: [{ source: "UNIPORT", url: "https://www.uniport.edu.ng/" }], delivery_zone_id: null },
+    { id: "outside", canonical_name: "Outside place", alternate_names: [], category: "public_landmark", latitude: 4.9, longitude: 7.2, address: null, locality: "Other", location_scope: "off_campus", source_references: [], delivery_zone_id: null }
+  ];
+  const client = {
+    from(table) {
+      calls.push({ table, filters: [] });
+      const call = calls[calls.length - 1];
+      const query = {
+        select(columns) { call.columns = columns; return query; },
+        eq(column, value) { call.filters.push([column, value]); return query; },
+        gte(column, value) { call.filters.push([column, ">=", value]); return query; },
+        lte(column, value) { call.filters.push([column, "<=", value]); return query; },
+        order() { return query; },
+        range(from, to) { call.range = [from, to]; return Promise.resolve({ data: rows, error: null }); }
+      };
+      return query;
+    }
+  };
+  const service = createMapService({ client });
+  const results = await service.loadCampusPlaces();
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].name, "Donald E. U. Ekong Library");
+  assert.deepEqual(results[0].alternateNames, ["Ekong Library"]);
+  assert.deepEqual(calls[0].filters.slice(0, 2), [["verification_status", "verified"], ["is_active", true]]);
+  assert.deepEqual(calls[0].range, [0, 499]);
+  assert.equal(calls[0].table, "campus_locations");
+  assert.equal((await service.loadCampusPlaces()).length, 1);
+  assert.equal(calls.length, 1);
+});
+
+test("public location queries page past the default backend row limit", async () => {
+  const rows = Array.from({ length: 501 }, (_, index) => ({
+    id: "place-" + index,
+    canonical_name: "Place " + index,
+    alternate_names: [],
+    category: "public_landmark",
+    latitude: 4.86 + index / 10000,
+    longitude: 6.87,
+    locality: "Choba",
+    location_scope: "off_campus",
+    source_references: []
+  }));
+  const ranges = [];
+  const client = {
+    from() {
+      const query = {
+        select() { return query; },
+        eq() { return query; },
+        gte() { return query; },
+        lte() { return query; },
+        order() { return query; },
+        range(from, to) {
+          ranges.push([from, to]);
+          return Promise.resolve({ data: rows.slice(from, to + 1), error: null });
+        }
+      };
+      return query;
+    }
+  };
+  const results = await createMapService({ client }).loadCampusPlaces();
+
+  assert.equal(results.length, 501);
+  assert.deepEqual(ranges, [[0, 499], [500, 999]]);
+});
+
+test("public map loads only active delivery-zone boundaries", async () => {
+  const filters = [];
+  const zone = { id: "zone-1", name: "Choba", locality: "Choba", boundary_geojson: { type: "Polygon", coordinates: [] } };
+  const client = {
+    from(table) {
+      assert.equal(table, "campus_delivery_zones");
+      const query = {
+        select() { return query; },
+        eq(column, value) { filters.push([column, value]); return query; },
+        order() { return Promise.resolve({ data: [zone], error: null }); }
+      };
+      return query;
+    }
+  };
+
+  assert.deepEqual(await createMapService({ client }).loadActiveDeliveryZones(), [zone]);
+  assert.deepEqual(filters, [["status", "active"]]);
+});
+
+test("admin candidate lookup deduplicates provider IDs and keeps outside-boundary pins private", async () => {
+  const calls = [];
+  const service = createMapService({
+    apiKey: "restricted-browser-key",
+    fetchImpl: async (url) => {
+      calls.push(new URL(url));
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            { type: "Feature", properties: { place_id: "osm-place-1", name: "Donald E. U. Ekong Library", categories: ["education.library"], datasource: { raw: { osm_type: "way", osm_id: 12345 } } }, geometry: { coordinates: [6.911, 4.895] } },
+            { type: "Feature", properties: { place_id: "osm-place-1", name: "Duplicate feature", categories: ["education.library"] }, geometry: { coordinates: [6.911, 4.895] } },
+            { type: "Feature", properties: { place_id: "different-provider-id", name: "Same OSM object", categories: ["education.library"], datasource: { raw: { osm_type: "way", osm_id: 12345 } } }, geometry: { coordinates: [6.911, 4.895] } },
+            { type: "Feature", properties: { place_id: "outside", name: "Outside area", categories: ["education.school"] }, geometry: { coordinates: [7.2, 4.9] } }
+          ]
+        })
+      };
+    }
+  });
+  const candidates = await service.loadOpenStreetMapCandidates();
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].osmId, "12345");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].searchParams.get("categories").includes("education"), true);
+  assert.equal(calls[1].searchParams.get("categories").includes("commercial"), true);
+  assert.equal((await service.loadOpenStreetMapCandidates()).length, 1);
+  assert.equal(calls.length, 2);
+});
+
+test("campus directory filters mapped POIs by category and search without including other campuses", () => {
+  const library = {
+    kind: "place",
+    name: "Donald Ekong Library",
+    address: "Choba",
+    categories: ["education.library"]
+  };
+  const guestHouse = {
+    kind: "place",
+    name: "Choba Guest House",
+    address: "Alakahia",
+    categories: ["accommodation.guest_house"]
+  };
+  const business = {
+    kind: "business",
+    name: "UNIVERY Campus Kitchen",
+    address: "Choba",
+    categories: ["commercial"]
+  };
+  const supermarket = {
+    kind: "place",
+    name: "Choba Market",
+    categories: ["grocery_supermarket"]
+  };
+
+  assert.equal(campusPlaceMatches(library, "library", "ekong"), true);
+  assert.equal(campusPlaceMatches({ ...library, alternateNames: ["Ekong Memorial Library"] }, "all", "memorial"), true);
+  assert.equal(campusPlaceMatches(library, "academic", ""), false);
+  assert.equal(campusPlaceMatches(guestHouse, "accommodation", "alakahia"), true);
+  assert.equal(campusPlaceMatches(business, "businesses", "kitchen"), true);
+  assert.equal(campusPlaceMatches(supermarket, "groceries", ""), true);
+  assert.equal(campusPlaceMatches(guestHouse, "food", ""), false);
+});
+
+test("walking directions use Geoapify routing with the requested coordinates", async () => {
+  let requestUrl;
+  const service = createMapService({
+    apiKey: "test-key",
+    fetchImpl: async (url) => {
+      requestUrl = new URL(url);
+      return { ok: true, json: async () => ({ features: [{ properties: { distance: 850, time: 600 } }] }) };
+    }
+  });
+
+  await service.routeBetween({ lat: 4.9, lon: 6.9 }, { lat: 4.91, lon: 6.92 }, "walk");
+
+  assert.equal(requestUrl.pathname, "/v1/routing");
+  assert.equal(requestUrl.searchParams.get("mode"), "walk");
+  assert.equal(requestUrl.searchParams.get("waypoints"), "4.9,6.9|4.91,6.92");
+  assert.equal(requestUrl.searchParams.get("format"), "geojson");
+});
+
+test("public location lookup reports missing directory configuration and admin import surfaces provider failures", async () => {
+  const missingClient = createMapService({ fetchImpl: async () => assert.fail("must not request without a client") });
+  await assert.rejects(missingClient.loadCampusPlaces(), /verified campus location directory/i);
+
+  const failed = createMapService({
+    apiKey: "test-key",
+    fetchImpl: async () => ({ ok: false, json: async () => ({ message: "Quota exceeded" }) })
+  });
+  await assert.rejects(failed.loadOpenStreetMapCandidates(), /Quota exceeded/);
+});

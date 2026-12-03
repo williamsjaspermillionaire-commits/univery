@@ -1,4 +1,7 @@
 import { supabase, isSupabaseConfigured } from "./lib/supabase.js";
+import { isMissingMerchantIdentitySchema, isMissingRiderApplicationSchema } from "./services/identity.js";
+import { createMapService } from "./services/map.mjs";
+import { renderAdminLocations } from "./admin-locations.js";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=value=>{const timestamp=Date.parse(value);return Number.isFinite(timestamp)?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(timestamp):"—"};
 const money=value=>{const amount=Number(value);return Number.isFinite(amount)?"₦"+(amount/100).toLocaleString("en-NG",{maximumFractionDigits:2}):"—"};
@@ -6,7 +9,7 @@ const adminNavGroups=[
   ["Overview",["overview"]],
   ["Operations",["orders","payments","live","riders","finance","refunds"]],
   ["People & safety",["influencers","support","chats","fraud","applications","customers"]],
-  ["Marketplace",["merchants","products","campuses","universities"]],
+  ["Marketplace",["merchants","products","locations","campuses","universities"]],
   ["Administration",["analytics","staff","referrals","audit","settings"]]
 ];
 function renderAdminNavigation(className,selected){
@@ -84,6 +87,7 @@ document.addEventListener("click",event=>{
 document.body.dataset.adminSidebarCollapsed="false";
 const OWNER="williamsjaspermillionaire@gmail.com";
 const GEOAPIFY_KEY=import.meta.env.VITE_GEOAPIFY_API_KEY||"";
+const adminPlaceMapService=createMapService({apiKey:GEOAPIFY_KEY});
 let adminLiveMap=null;
 let adminLiveMapRequest=0;
 let adminLiveChannel=null;
@@ -191,6 +195,7 @@ function bindAdminTableFilters(){document.querySelectorAll("[data-admin-table]")
 let adminTransitionTimer;
 function playAdminPageTransition(){const body=document.body;window.clearTimeout(adminTransitionTimer);body.classList.remove("admin-page-switching");void body.offsetWidth;body.classList.add("admin-page-switching");adminTransitionTimer=window.setTimeout(()=>body.classList.remove("admin-page-switching"),560)}
 async function load(p){page=p;if(p!=="live")stopAdminLiveRealtime();if(p!=="chats")stopAdminChatRealtime();const root=document.getElementById("content");playAdminPageTransition();root.setAttribute("aria-busy","true");root.classList.remove("admin-page-enter");root.classList.add("admin-page-loading");try{const f={
+locations:async()=>renderAdminLocations({supabase,root,mapService:adminPlaceMapService,onRefresh:()=>load("locations")}),
 overview:async()=>renderAdminOverview(root),
 orders:async()=>{const [os,rs,ps,rps]=await Promise.all([rows("orders","id,status,payment_status,total_kobo,assigned_rider_id,campus_id,created_at",null,"created_at"),rows("user_roles","user_id,role,status",["role","rider"]),rows("profiles","id,full_name,phone"),rows("rider_profiles","user_id,campus_id,status")]);const approved=rs.filter(x=>x.status==="approved"),profileMap=new Map(ps.map(p=>[p.id,p])),riderMap=new Map(rps.filter(x=>x.status==="approved").map(x=>[x.user_id,x]));root.innerHTML=section("Order operations","Assign only approved riders from the same campus. Assignments move ready orders into the rider queue. Payment status remains provider-controlled.",tbl(["Order","Campus","Status","Payment","Total","Assigned rider","Created","Assignment"],os.map(o=>{const assigned=profileMap.get(o.assigned_rider_id);const localRiders=approved.filter(r=>riderMap.get(r.user_id)?.campus_id===o.campus_id);return tr([esc(o.id),esc(o.campus_id),esc(o.status),esc(o.payment_status),money(o.total_kobo),esc(assigned?.full_name||o.assigned_rider_id||"Unassigned"),date(o.created_at),'<select class="control" data-rider="'+o.id+'"><option value="">Unassigned</option>'+localRiders.map(r=>{const p=profileMap.get(r.user_id);return '<option value="'+r.user_id+'" '+(r.user_id===o.assigned_rider_id?"selected":"")+'>'+esc(p?.full_name||"Rider")+" · "+esc(r.user_id.slice(0,8))+'</option>'}).join("")+'</select> '+btn("Save",'data-order="'+o.id+'"')])})));document.querySelectorAll("[data-order]").forEach(b=>b.onclick=async()=>{const id=b.dataset.order,val=document.querySelector('[data-rider="'+CSS.escape(id)+'"]').value||null,order=os.find(o=>o.id===id);if(!order)return;if(val&&!["ready_for_pickup","rider_assigned"].includes(order.status)){alert("Riders can only be assigned to orders ready for pickup.");return}if(!val&&order.status!=="rider_assigned"&&order.assigned_rider_id){alert("This order cannot be unassigned from its current status.");return}if(val===order.assigned_rider_id)return;const {error}=await supabase.rpc("admin_assign_rider_to_order",{p_order_id:id,p_rider_id:val});if(error)return alert(error.message);load("orders")})},live:async()=>{
   const ls=await rows("rider_live_locations","user_id,latitude,longitude,accuracy_m,availability,updated_at",null,"updated_at");
@@ -296,7 +301,7 @@ staff:async()=>{
     rows("profiles","id,full_name"),
     rows("admin_staff_permissions","user_id,permission")
   ]);
-  const permissionOptions=["orders","live_deliveries","finance","influencers","analytics","support","fraud","applications","merchants","customers","products","campuses","universities","referrals","audit","settings"];
+  const permissionOptions=["orders","live_deliveries","finance","influencers","analytics","support","fraud","applications","merchants","customers","products","locations","campuses","universities","referrals","audit","settings"];
   const grant=owner?section("Grant staff access","Only the verified owner can add admin accounts or change permissions.",'<form id="staff" class="form-grid"><div class="field wide"><label>Existing account email</label><input name="email" type="email" autocomplete="email" required placeholder="person@example.com"></div><div class="field wide"><label>Permission</label><select name="permission">'+permissionOptions.map(x=>'<option>'+x+'</option>').join("")+'</select></div><div class="wide"><button class="primary">Grant permission</button></div></form>'):section("Staff permissions","Only the verified owner can grant permissions or revoke admin access.",'<p class="note">Owner-only controls are hidden for this account.</p>');
   const staffRows=roles.map(role=>{
     const profile=profiles.find(x=>x.id===role.user_id),grants=permissions.filter(x=>x.user_id===role.user_id).map(x=>x.permission).join(", ");
@@ -357,9 +362,118 @@ fraud:async()=>{
   });
 },
 applications:async()=>{
-  const applications=await rows("role_applications","id,user_id,role,status,campus_id,applicant_note,application_details,reviewer_note,created_at",null,"created_at");
-  const applicationRows=applications.map(x=>tr([esc(x.user_id),esc(x.role),esc(x.status),esc(x.campus_id),esc(x.applicant_note||"—"),jsonDetails(x.application_details),esc(x.reviewer_note||"—"),date(x.created_at),x.status==="pending"?btn("Approve",'data-app="'+x.id+'"',"primary")+" "+btn("Reject",'data-rej="'+x.id+'"',"danger"):"Reviewed"]));
-  root.innerHTML=section("Role applications","Approve or reject customer-to-merchant, rider and influencer applications.",tbl(["User","Role","Status","Campus","Note","Details","Reviewer note","Date","Actions"],applicationRows));
+  let identityVerificationAvailable=true;
+  let riderVerificationAvailable=true;
+  let applications;
+  try{
+    applications=await rows("role_applications","id,user_id,role,status,campus_id,applicant_note,application_details,reviewer_note,created_at,identity_document_path,identity_document_type,identity_applicant_name,identity_verified_at,identity_document_delete_after,identity_document_deleted_at",null,"created_at");
+  }catch(error){
+    if(!isMissingMerchantIdentitySchema(error))throw error;
+    identityVerificationAvailable=false;
+    riderVerificationAvailable=false;
+    applications=await rows("role_applications","id,user_id,role,status,campus_id,applicant_note,application_details,reviewer_note,created_at",null,"created_at");
+  }
+  if(identityVerificationAvailable){
+    try{
+      const riderApplications=await rows("role_applications","id,rider_identity_document_path,rider_identity_document_type,rider_face_photo_path,rider_vehicle_photo_path,rider_documents_consent_at,rider_verified_at,rider_verified_by,rider_identity_delete_after,rider_documents_delete_after,rider_identity_deleted_at,rider_documents_deleted_at",null,"created_at");
+      const riderById=new Map(riderApplications.map(application=>[application.id,application]));
+      applications=applications.map(application=>({...application,...(riderById.get(application.id)||{})}));
+    }catch(error){
+      if(!isMissingRiderApplicationSchema(error))throw error;
+      riderVerificationAvailable=false;
+    }
+  }
+  const identityCell=x=>{
+    if(x.role!=="merchant")return "—";
+    if(!identityVerificationAvailable)return "ID verification migration required";
+    if(x.identity_document_deleted_at)return "ID deleted after retention";
+    if(!x.identity_document_path)return "ID missing";
+    const typeLabel={national_id_card:"National ID card",international_passport:"International passport",voter_card:"Voter card"}[x.identity_document_type]||"Government ID";
+    const verified=x.identity_verified_at?'<small>Verified '+esc(date(x.identity_verified_at))+'</small>':"";
+    return '<strong>'+esc(typeLabel)+'</strong><small>Applicant: '+esc(x.identity_applicant_name||"Name unavailable")+'</small>'+btn("View private ID",'data-id-doc="'+x.id+'"')+(!x.identity_verified_at&&x.status==="pending"?btn("Mark verified",'data-id-verify="'+x.id+'"',"primary"):verified)+(x.identity_document_delete_after?'<small>Delete after '+esc(date(x.identity_document_delete_after))+'</small>':"");
+  };
+  const riderIdentityCell=x=>{
+    if(x.role!=="rider")return "—";
+    if(!riderVerificationAvailable)return "Rider verification migration required";
+    if(x.rider_identity_deleted_at||x.rider_documents_deleted_at)return "One or more files deleted after retention";
+    const typeLabel={student_id:"Student ID",nin_slip_or_card:"NIN slip or card",other_government_id:"Other government ID"}[x.rider_identity_document_type]||"ID type unavailable";
+    const files=[
+      ["identity",x.rider_identity_document_path,"View private ID"],
+      ["face",x.rider_face_photo_path,"View face photo"],
+      ["vehicle",x.rider_vehicle_photo_path,"View vehicle photo"]
+    ];
+    const links=files.map(([kind,path,label])=>path?btn(label,'data-rider-document="'+x.id+'" data-document-kind="'+kind+'"'):'<small>'+esc(label.replace("View ",""))+' missing</small>').join("");
+    const verified=x.rider_verified_at?'<small>Verified '+esc(date(x.rider_verified_at))+'</small>':"";
+    return '<strong>'+esc(typeLabel)+'</strong>'+links+(!x.rider_verified_at&&x.status==="pending"?btn("Verify rider documents",'data-rider-verify="'+x.id+'"',"primary"):verified)+(x.rider_identity_delete_after?'<small>ID delete after '+esc(date(x.rider_identity_delete_after))+'</small>':"")+(x.rider_documents_delete_after?'<small>Photos delete after '+esc(date(x.rider_documents_delete_after))+'</small>':"");
+  };
+  const applicationRows=applications.map(x=>{
+    const canApprove=x.role==="merchant"
+      ?identityVerificationAvailable&&Boolean(x.identity_document_path&&x.identity_verified_at)
+      :x.role==="rider"
+        ?riderVerificationAvailable&&Boolean(x.rider_identity_document_path&&x.rider_face_photo_path&&x.rider_vehicle_photo_path&&x.rider_documents_consent_at&&x.rider_verified_at)
+        :true;
+    const actions=x.status==="pending"
+      ?btn("Approve",'data-app="'+x.id+'"'+(canApprove?"":' disabled title="Review and verify required private identity documents first."'),"primary")+" "+btn("Reject",'data-rej="'+x.id+'"',"danger")
+      :"Reviewed";
+    return tr([esc(x.user_id),esc(x.role),esc(x.status),esc(x.campus_id),esc(x.applicant_note||"—"),jsonDetails(x.application_details),x.role==="rider"?riderIdentityCell(x):identityCell(x),esc(x.reviewer_note||"—"),date(x.created_at),actions]);
+  });
+  const description=[
+    identityVerificationAvailable
+      ?"Merchant access requires a private government ID upload and explicit verification before approval."
+      :"Merchant approvals are blocked until the merchant identity verification database migration is applied.",
+    riderVerificationAvailable
+      ?"Rider approval requires a verified ID, face photo, vehicle photo and applicant consent."
+      :"Rider approvals are blocked until the rider verification database migration is applied.",
+    "Rider ID files are deleted 30 days after a decision; face and vehicle photos are deleted within 30 days after rejection or rider access ending."
+  ].join(" ");
+  root.innerHTML=section("Role applications",description,tbl(["User","Role","Status","Campus","Note","Details","Identity verification","Reviewer note","Date","Actions"],applicationRows));
+  document.querySelectorAll("[data-id-doc]").forEach(button=>button.onclick=async()=>{
+    const application=applications.find(x=>x.id===button.dataset.idDoc);
+    if(!application?.identity_document_path)return alert("The identity document is unavailable.");
+    const tab=window.open("about:blank","_blank");
+    if(!tab)return alert("Allow a new tab to view the private identity document.");
+    tab.opener=null;
+    try{
+      const {data,error}=await supabase.storage.from("merchant-verification-documents").createSignedUrl(application.identity_document_path,60);
+      if(error)throw error;
+      if(!data?.signedUrl)throw Error("Could not create a secure document link.");
+      tab.location.replace(data.signedUrl);
+    }catch(error){tab.close();alert(error.message||"Could not open the private identity document.")}
+  });
+  document.querySelectorAll("[data-id-verify]").forEach(button=>button.onclick=async()=>{
+    const application=applications.find(x=>x.id===button.dataset.idVerify);
+    if(!application||application.status!=="pending"||application.identity_verified_at)return alert("This merchant identity has already been reviewed.");
+    if(!confirm("Confirm that you reviewed the ID and it matches "+(application.identity_applicant_name||"the applicant")+"? This enables merchant approval."))return;
+    const {error}=await supabase.rpc("admin_verify_merchant_identity_document",{p_application_id:application.id,p_reviewer_note:null});
+    if(error)return alert(error.message);
+    load("applications");
+  });
+  document.querySelectorAll("[data-rider-document]").forEach(button=>button.onclick=async()=>{
+    const application=applications.find(item=>item.id===button.dataset.riderDocument);
+    const path={
+      identity:application?.rider_identity_document_path,
+      face:application?.rider_face_photo_path,
+      vehicle:application?.rider_vehicle_photo_path
+    }[button.dataset.documentKind];
+    if(!path)return alert("The rider application file is unavailable.");
+    const tab=window.open("about:blank","_blank");
+    if(!tab)return alert("Allow a new tab to view the private rider application file.");
+    tab.opener=null;
+    try{
+      const {data,error}=await supabase.storage.from("rider-application-documents").createSignedUrl(path,60);
+      if(error)throw error;
+      if(!data?.signedUrl)throw Error("Could not create a secure rider document link.");
+      tab.location.replace(data.signedUrl);
+    }catch(error){tab.close();alert(error.message||"Could not open the private rider application file.")}
+  });
+  document.querySelectorAll("[data-rider-verify]").forEach(button=>button.onclick=async()=>{
+    const application=applications.find(item=>item.id===button.dataset.riderVerify);
+    if(!application||application.role!=="rider"||application.status!=="pending"||application.rider_verified_at)return alert("This rider application has already been reviewed.");
+    if(!confirm("Confirm that you reviewed the rider's ID, face and vehicle photos? This enables rider approval."))return;
+    const {error}=await supabase.rpc("admin_verify_rider_application_documents",{p_application_id:application.id,p_reviewer_note:null});
+    if(error)return alert(error.message);
+    load("applications");
+  });
   for(const decision of ["app","rej"])document.querySelectorAll("[data-"+decision+"]").forEach(button=>button.onclick=async()=>{
     const application=applications.find(x=>x.id===button.getAttribute("data-"+decision));
     if(!application||application.status!=="pending")return alert("This application has already been reviewed.");
@@ -381,6 +495,6 @@ referrals:async()=>generic("referral_attributions","id,referrer_id,referred_user
 audit:async()=>{const a=await rows("audit_logs","id,actor_id,action,entity_type,entity_id,before_state,after_state,created_at",null,"created_at",1000);root.innerHTML=section("Audit trail","Latest 1,000 recorded actions. Search by actor, entity, action, or UUID and expand the state snapshots.",tbl(["Actor","Action","Entity","Record ID","State changes","Created"],a.map(x=>tr([esc(x.actor_id||"System"),esc(x.action),esc(x.entity_type),esc(x.entity_id),'<details><summary>View details</summary><pre style="white-space:pre-wrap;max-width:420px;overflow-wrap:anywhere">'+esc(JSON.stringify({before:x.before_state,after:x.after_state},null,2))+'</pre></details>',date(x.created_at)]))))}
 };async function generic(t,c){const a=await rows(t,c,null,"created_at");root.innerHTML=section(t,"Operational records. Read-only until dedicated validation workflows are added.",tbl(c.split(",").map(x=>x),a.map(x=>tr(c.split(",").map(k=>esc(x[k]))))))}
 await (f[p]||f.overview)();bindAdminTableFilters();root.setAttribute("aria-busy","false");root.classList.remove("admin-page-loading");root.classList.add("admin-page-enter")}catch(e){root.innerHTML=section("Could not load page",e.message||String(e),"");root.setAttribute("aria-busy","false");root.classList.remove("admin-page-loading");root.classList.add("admin-page-enter")}}
-const P={overview:["Overview","overview"],orders:["Orders","orders"],payments:["Payment activity","finance"],live:["Live riders","live_deliveries"],riders:["Riders","orders"],finance:["Finance","finance"],refunds:["Refund review","finance"],influencers:["Influencers","influencers"],analytics:["Analytics","analytics"],support:["Support","support"],chats:["Customer chats","support"],staff:["Staff access","staff"],fraud:["Fraud & risk","fraud"],applications:["Applications","applications"],merchants:["Merchants","merchants"],customers:["Customers","customers"],products:["Products","products"],campuses:["Campuses","campuses"],universities:["Universities","universities"],referrals:["Referrals","referrals"],audit:["Audit log","audit"],settings:["Settings","settings"]};
+const P={overview:["Overview","overview"],orders:["Orders","orders"],payments:["Payment activity","finance"],live:["Live riders","live_deliveries"],riders:["Riders","orders"],finance:["Finance","finance"],refunds:["Refund review","finance"],influencers:["Influencers","influencers"],analytics:["Analytics","analytics"],support:["Support","support"],chats:["Customer chats","support"],staff:["Staff access","staff"],fraud:["Fraud & risk","fraud"],applications:["Applications","applications"],merchants:["Merchants","merchants"],customers:["Customers","customers"],products:["Products","products"],locations:["Locations","locations"],campuses:["Campuses","campuses"],universities:["Universities","universities"],referrals:["Referrals","referrals"],audit:["Audit log","audit"],settings:["Settings","settings"]};
 async function dashboard(){const {data:{user:u},error}=await supabase.auth.getUser();if(error||!u){login("Please sign in.");return}user=u;const {data:r,error:re}=await supabase.from("user_roles").select("role,status").eq("user_id",u.id).eq("role","admin").eq("status","approved");if(re||!r?.length){await supabase.auth.signOut();login("Admin access required.");return}owner=u.email?.toLowerCase()===OWNER;if(owner)perms=new Set(["*"]);else{const {data:d,error:e}=await supabase.from("admin_staff_permissions").select("permission").eq("user_id",u.id);if(e){login("Could not load permissions.");return}perms=new Set((d||[]).map(x=>x.permission))}const path=location.pathname.split("/").filter(Boolean)[1]||"overview",initial=path==="dashboard"?"overview":path,selected=P[initial]&&(initial==="overview"||(initial==="staff"?owner:(owner||perms.has(P[initial][1])||perms.has("*"))))?initial:"overview";const links=Object.entries(P).filter(([k,v])=>k==="overview"||(k==="staff"?owner:(owner||perms.has(v[1])||perms.has("*")))).map(([k,v])=>'<a href="/admin/'+(k==="overview"?"dashboard":k)+'" class="'+(k===selected?"active":"")+'">'+esc(v[0])+'</a>').join("");shell('<div><aside class="admin-sidebar"><div class="admin-sidebar-header"><div class="brand"><span class="mark">u</span>UNIVERY</div><button class="admin-sidebar-toggle" id="adminSidebarToggle" type="button" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button></div><p class="sub">ADMIN CONTROL CENTRE</p>'+renderAdminNavigation("side-nav",selected)+'<footer class="admin-sidebar-identity"><strong>'+(owner?"OWNER":"STAFF")+'</strong><span>'+esc(u.email)+'</span></footer></aside><main class="admin-main"><header class="dash-head"><div><div class="eyebrow">UNIVERY · OPERATIONS</div><h1>'+esc(P[selected][0])+'</h1><p class="sub">Secure campus marketplace operations.</p></div><div class="toolbar"><button class="ghost" id="refresh">Refresh</button><button class="ghost" id="logout">Sign out</button></div></header><div id="content"></div></main><button class="admin-menu-toggle" id="adminMenuToggle" aria-expanded="false">☰ Menu</button><div class="admin-menu-overlay" id="adminMenuOverlay"><aside class="admin-menu-drawer"><div class="drawer-head"><strong>UNIVERY Admin</strong><button class="drawer-close" id="adminMenuClose" aria-label="Close menu">×</button></div>'+renderAdminNavigation("admin-mobile-nav",selected)+'</aside></div></div>');document.getElementById("logout").onclick=async()=>{stopAdminLiveRealtime();stopAdminChatRealtime();await supabase.auth.signOut();location.assign("/admin/login")};document.getElementById("refresh").onclick=()=>load(page);const menu=document.getElementById("adminMenuOverlay"),mt=document.getElementById("adminMenuToggle"),mc=document.getElementById("adminMenuClose");mt.onclick=()=>{menu.classList.add("open");mt.setAttribute("aria-expanded","true")};mc.onclick=()=>{menu.classList.remove("open");mt.setAttribute("aria-expanded","false")};menu.onclick=e=>{if(e.target===menu){menu.classList.remove("open");mt.setAttribute("aria-expanded","false")}};menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{menu.classList.remove("open");mt.setAttribute("aria-expanded","false")}));document.addEventListener("keydown",e=>{if(e.key==="Escape"){menu.classList.remove("open");mt.setAttribute("aria-expanded","false")}});window.addEventListener("pagehide",()=>{stopAdminLiveRealtime();stopAdminChatRealtime();},{once:true});await load(selected)}
 export function startAdminPortal(){if(!isSupabaseConfigured){login();return}const p=location.pathname.replace(/\/+$/,"")||"/admin/login";if(p==="/admin"||p==="/admin/login")login();else if(p.startsWith("/admin/")){showAdminBootScreen();void dashboard()}else login()}

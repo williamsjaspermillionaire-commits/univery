@@ -15,7 +15,16 @@ const catalog = {
     publicAddress: "University of Port Harcourt · Choba",
     isOpen: true,
     coverPath: "",
-    logoPath: ""
+    logoPath: "",
+    operatingHours: index === 0 ? {
+      monday: { closed: false, open: "09:00", close: "18:00" },
+      tuesday: { closed: true, open: null, close: null },
+      wednesday: { closed: true, open: null, close: null },
+      thursday: { closed: true, open: null, close: null },
+      friday: { closed: true, open: null, close: null },
+      saturday: { closed: true, open: null, close: null },
+      sunday: { closed: true, open: null, close: null }
+    } : null
   })),
   categories: [
     { id: "food", businessId: "store-1", name: "Food" },
@@ -95,6 +104,15 @@ test("live customer home previews approved listings and keeps discovery tools on
   app.setPage("explore");
   assert.match(host.innerHTML, /live-marketplace-explore/);
   assert.match(host.innerHTML, /campus-explore-map/);
+  assert.match(host.innerHTML, /campus-place-search/);
+  assert.match(host.innerHTML, /data-place-category="library"/);
+  assert.match(host.innerHTML, /data-place-category="groceries"/);
+  assert.match(host.innerHTML, /data-place-category="landmarks"/);
+  assert.match(host.innerHTML, /data-place-category="businesses"/);
+  assert.match(host.innerHTML, /Public pins are source-reviewed directory entries/);
+  assert.match(host.innerHTML, /campus-locate-me/);
+  assert.match(host.innerHTML, /Alakahia and Umoku/);
+  assert.match(host.innerHTML, /walking route/);
   assert.match(host.innerHTML, /class="filter-pill/);
   assert.equal((host.innerHTML.match(/class="product-card live-product-card"/g) || []).length, 5);
 
@@ -132,6 +150,8 @@ test("approved live storefront exposes store branding, local search, categories 
   assert.match(host.innerHTML, /live-store-page/);
   assert.match(host.innerHTML, /Choba Store 1/);
   assert.match(host.innerHTML, /Open now/);
+  assert.match(host.innerHTML, /Opening hours · local campus time/);
+  assert.match(host.innerHTML, /09:00–18:00/);
   assert.match(host.innerHTML, /Search this menu/);
   assert.match(host.innerHTML, /Menu &amp; products|Menu & products/);
   assert.match(host.innerHTML, /Available from an approved campus store/);

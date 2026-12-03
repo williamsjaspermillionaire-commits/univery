@@ -10,12 +10,24 @@ const design = await readFile(new URL("../design-system.css", import.meta.url), 
 const adminCss = await readFile(new URL("../src/admin.css", import.meta.url), "utf8");
 const paymentFix = await readFile(new URL("../supabase/migrations/20261203000000_fix_admin_payment_transaction_limit.sql", import.meta.url), "utf8");
 const riderSchema = await readFile(new URL("../supabase/migrations/20261129070000_partner_workspaces.sql", import.meta.url), "utf8");
+const locationSchema = await readFile(new URL("../supabase/migrations/20261203152500_campus_location_directory.sql", import.meta.url), "utf8");
 
 test("admin portal has a declared navigation registry", () => {
   assert.match(admin, /const P\s*=\s*\{/);
-  for (const page of ["overview", "orders", "chats", "live", "riders", "finance", "influencers", "analytics", "support", "staff", "fraud", "applications", "merchants", "customers", "products", "campuses", "universities", "referrals", "audit", "settings"]) {
+  for (const page of ["overview", "orders", "chats", "live", "riders", "finance", "influencers", "analytics", "support", "staff", "fraud", "applications", "merchants", "customers", "products", "locations", "campuses", "universities", "referrals", "audit", "settings"]) {
     assert.match(admin, new RegExp(page + ":\\["));
   }
+});
+
+test("location administration is permission-gated and exposes only verified public rows", () => {
+  assert.match(admin, /locations:\["Locations","locations"\]/);
+  assert.match(admin, /renderAdminLocations\(\{supabase,root,mapService:adminPlaceMapService/);
+  assert.match(admin, /"products","locations","campuses"/);
+  assert.match(locationSchema, /alter table public\.campus_locations enable row level security/i);
+  assert.match(locationSchema, /verification_status = 'verified' and is_active/i);
+  assert.match(locationSchema, /private\.has_admin_permission\('locations'\)/);
+  assert.match(locationSchema, /create unique index campus_locations_osm_identity_idx/i);
+  assert.match(locationSchema, /create unique index campus_locations_google_place_id_idx/i);
 });
 
 test("admin restoration includes dedicated responsive styling and operational filters", () => {

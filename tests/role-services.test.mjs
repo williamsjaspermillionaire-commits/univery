@@ -105,7 +105,7 @@ test("basic role request relies on RLS for user ownership and stores only suppor
   assert.equal(Object.hasOwn(inserted, "user_id"), false);
 });
 
-test("specialized role application details fail closed until secure backend schema exists", () => {
+test("generic role applications fail closed for rider details without the secure rider flow", () => {
   assert.throws(
     () => assertSpecializedApplicationBackend("rider"),
     (error) => error instanceof RoleApplicationError && error.code === "ROLE_APPLICATION_SCHEMA_REQUIRED"
