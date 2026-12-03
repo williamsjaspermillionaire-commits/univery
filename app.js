@@ -88,6 +88,9 @@
       selectedAddress: "a1",
       category: "All",
       search: "",
+      storeSearch: "",
+      storeCategory: "All",
+      activeProduct: null,
       selectedOrder: null,
       notifications: [],
       services: categories.map((c) => ({ key: c.key, enabled: runtime.preview ? true : liveServiceKeys.includes(c.key) })),
@@ -194,6 +197,7 @@
     data.page = mode === "customer" ? "home" : "overview";
     data.drawer = "";
     persist();
+    rememberNavigation();
     render();
   }
   function openAdminConsole() {
@@ -214,6 +218,7 @@
     }
     data.drawer = "";
     persist();
+    rememberNavigation();
     render();
     if (page === "orders" && data.mode === "customer" && !runtime.preview) void refreshCustomerData(true);
     if (page === "profile" && !runtime.preview) void refreshPushStatus();
@@ -298,7 +303,7 @@
   }
   function productCard(p) {
     const m = merchantOf(p.merchant);
-    return '<article class="product-card"><button class="product-art ' + p.tone + '" onclick="App.addToCart(\'' + p.id + '\')" aria-label="Add ' + esc(p.name) + ' to cart"><span>' + p.art + '</span>' + (p.tag ? '<small class="product-tag">' + esc(p.tag) + "</small>" : "") + '<span class="quick-add">' + icon("plus", 18) + "</span></button><div class=\"product-info\"><button class=\"product-name\" onclick=\"App.addToCart('" + p.id + "')\">" + esc(p.name) + "</button><span class=\"product-merchant\">" + esc(m ? m.name : "") + "</span><div class=\"product-price-row\"><strong>" + money(p.price) + "</strong><span>" + button(icon("plus", 16), "App.addToCart('" + p.id + "')", "add-mini", ' aria-label="Add to cart"') + "</span></div></div></article>";
+    return '<article class="product-card"><button class="product-art ' + p.tone + '" onclick="App.openProduct(\'' + p.id + '\')" aria-label="View ' + esc(p.name) + '"><span>' + p.art + '</span>' + (p.tag ? '<small class="product-tag">' + esc(p.tag) + "</small>" : "") + '<span class="quick-add">' + icon("plus", 18) + "</span></button><div class=\"product-info\"><button class=\"product-name\" onclick=\"App.openProduct('" + p.id + "')\">" + esc(p.name) + "</button><span class=\"product-merchant\">" + esc(m ? m.name : "") + "</span><div class=\"product-price-row\"><strong>" + money(p.price) + "</strong><span>" + button(icon("plus", 16), "App.addToCart('" + p.id + "')", "add-mini", ' aria-label="Add to cart"') + "</span></div></div></article>";
   }
   function categoryTiles() {
     return '<div class="category-grid">' + categories.filter((c) => liveServiceKeys.includes(c.key) && data.services.find((s) => s.key === c.key)?.enabled !== false).map((c) => '<button class="category-tile" onclick="App.chooseCategory(\'' + c.name + '\')"><span class="category-icon">' + c.icon + '</span><span>' + esc(c.name) + '</span></button>').join("") + "</div>";
@@ -335,7 +340,7 @@
     const imageMarkup = isSafeCloudinaryImageUrl(product.imagePath)
       ? '<img class="live-product-photo" loading="lazy" decoding="async" alt="' + esc(product.name) + '" src="' + esc(product.imagePath) + '" onerror="this.remove()"><span class="live-product-image-fallback">' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span>'
       : '<span>' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span>';
-    return '<article class="product-card live-product-card"><div class="product-art live-product-art" aria-hidden="true">' + imageMarkup + '</div><div class="product-info"><strong class="product-name-text">' + esc(product.name) + '</strong><span class="product-merchant">' + esc(product.businessName) + (category ? " · " + esc(category.name) : "") + '</span><p class="live-product-description">' + esc(product.description || "") + '</p><div class="product-price-row"><strong>' + esc(product.price) + '</strong><button class="add-mini" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')" aria-label="Add ' + esc(product.name) + ' to bag" title="Add to your saved bag">' + icon("plus", 16) + '</button></div></div></article>';
+    return '<article class="product-card live-product-card"><button class="product-art live-product-art" type="button" onclick="App.openProduct(\'' + esc(product.id) + '\')" aria-label="View ' + esc(product.name) + '">' + imageMarkup + '</button><div class="product-info"><button class="product-name-text live-product-name" type="button" onclick="App.openProduct(\'' + esc(product.id) + '\')">' + esc(product.name) + '</button><span class="product-merchant">' + esc(product.businessName) + (category ? " · " + esc(category.name) : "") + '</span><p class="live-product-description">' + esc(product.description || "") + '</p><div class="product-price-row"><strong>' + esc(product.price) + '</strong><button class="add-mini" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')" aria-label="Add ' + esc(product.name) + ' to bag" title="Add to your saved bag">' + icon("plus", 16) + '</button></div></div></article>';
   }
   function liveCatalogView() {
     if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
@@ -398,7 +403,22 @@
     if (liveCatalog.status === "error") return catalogFailure();
     const business = liveCatalog.businesses.find((item) => item.id === data.activeMerchant);
     if (!business) return liveCatalogView();
-    const products = liveCatalog.products.filter((item) => item.businessId === business.id);
+    const allProducts = liveCatalog.products.filter((item) => item.businessId === business.id);
+    const storeCategories = [...new Map(
+      liveCatalog.categories
+        .filter((item) => item.businessId === business.id)
+        .map((item) => [item.name, item])
+    ).values()];
+    const storeQuery = data.storeSearch.trim().toLocaleLowerCase();
+    const products = allProducts.filter((item) => {
+      const category = liveCatalog.categories.find((categoryItem) => categoryItem.id === item.categoryId);
+      const queryMatch = !storeQuery || (item.name + " " + item.description + " " + (category?.name || "")).toLocaleLowerCase().includes(storeQuery);
+      const categoryMatch = data.storeCategory === "All" || category?.name === data.storeCategory;
+      return queryMatch && categoryMatch;
+    });
+    const categoryFilters = ["All", ...storeCategories.map((item) => item.name)]
+      .map((name) => pill(name, data.storeCategory === name, "App.filterStore(" + JSON.stringify(name) + ")"))
+      .join("");
     const coverImage = isSafeCloudinaryImageUrl(business.coverPath)
       ? '<img class="live-store-cover" src="' + esc(business.coverPath) + '" loading="lazy" decoding="async" alt="" onerror="this.parentElement.classList.remove(\'has-cover\');this.remove()">'
       : "";
@@ -406,7 +426,37 @@
       ? '<img src="' + esc(business.logoPath) + '" loading="lazy" decoding="async" alt="" onerror="this.remove()">'
       : "";
     const storeMark = String(business.name).split(/\s+/u).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
-    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'explore\')">← Back to explore</button><div class="store-hero live-store-hero' + (coverImage ? ' has-cover' : '') + '">' + coverImage + '<div class="store-hero-mark"><span class="live-store-logo">' + logoImage + '<span>' + esc(storeMark) + '</span></span></div><div><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + products.length + (products.length === 1 ? " available item" : " available items") + '</span></div></div><span class="store-open"><i></i> Open now</span></div>' + (data.mode === "customer" && (runtime.roles || []).includes("customer") ? '<div class="store-chat-cta"><button class="btn btn-secondary" onclick="App.startMerchantChat(\'' + business.id + '\')">Message this store</button><span>Ask the merchant about items before ordering.</span></div>' : '') + '<section class="content-section"><div class="store-menu-heading"><div><h2>Available products</h2><p>Currently available from this store.</p></div><span>' + products.length + " items</span></div>" + (products.length ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>' : '<div class="empty-state"><h3>No available products</h3><p>This store has no available products right now.</p></div>') + '</section><p class="catalog-readonly-note">Add products to your bag and check out securely with Paystack.</p></main>';
+    const statusLabel = business.isOpen ? "Open now" : "Currently closed";
+    const statusClass = business.isOpen ? "store-open" : "store-open store-closed";
+    const breadcrumb = '<nav class="store-breadcrumb" aria-label="Store navigation"><button type="button" onclick="App.setPage(\'home\')">Home</button><span aria-hidden="true">/</span><button type="button" onclick="App.setPage(\'explore\')">Explore</button><span aria-hidden="true">/</span><strong>' + esc(business.name) + '</strong></nav>';
+    const hero = '<div class="store-hero live-store-hero' + (coverImage ? ' has-cover' : '') + '">' + coverImage + '<div class="store-hero-mark"><span class="live-store-logo">' + logoImage + '<span>' + esc(storeMark) + '</span></span></div><div><span class="eyebrow">' + esc(business.publicAddress || runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>' + esc(business.name) + '</h1><p>' + esc(business.description || business.type || "Campus store") + '</p><div class="store-stats"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + allProducts.length + (allProducts.length === 1 ? " available item" : " available items") + '</span></div></div><span class="' + statusClass + '"><i></i> ' + statusLabel + '</span></div>';
+    const chat = data.mode === "customer" && (runtime.roles || []).includes("customer")
+      ? '<div class="store-chat-cta"><button class="btn btn-secondary" onclick="App.startMerchantChat(\'' + esc(business.id) + '\')">Message this store</button><span>Ask the merchant about items before ordering.</span></div>'
+      : "";
+    const menuBody = products.length
+      ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>'
+      : '<div class="empty-state store-empty-state"><h3>' + (allProducts.length ? "No matching items" : "No available products") + '</h3><p>' + (allProducts.length ? "Try another search or category." : "This store has no available products right now.") + '</p>' + (allProducts.length ? '<button class="btn btn-secondary" type="button" onclick="App.clearStoreFilters()">Clear store filters</button>' : "") + '</div>';
+    const menu = '<section class="content-section live-store-menu"><div class="store-menu-heading"><div><h2>Menu &amp; products</h2><p>Only available items are shown.</p></div><span>' + allProducts.length + ' items</span></div><div class="store-toolbar"><label class="store-search">' + icon("search", 17) + '<input id="store-search" type="search" aria-label="Search this store" placeholder="Search this menu" value="' + esc(data.storeSearch) + '" oninput="App.searchStore(this.value)"></label><div class="store-category-row" aria-label="Store categories">' + categoryFilters + '</div></div>' + menuBody + '</section>';
+    return '<main class="page-content live-store-page">' + breadcrumb + hero + chat + menu + '<p class="catalog-readonly-note">Add products to your bag and check out securely with Paystack.</p></main>';
+  }
+  function liveProductView() {
+    if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
+    if (liveCatalog.status === "error") return catalogFailure();
+    const product = liveCatalog.products.find((item) => item.id === data.activeProduct);
+    if (!product) return liveCatalogView();
+    const business = liveCatalog.businesses.find((item) => item.id === product.businessId);
+    if (!business) return liveCatalogView();
+    const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
+    const imageMarkup = isSafeCloudinaryImageUrl(product.imagePath)
+      ? '<img src="' + esc(product.imagePath) + '" alt="' + esc(product.name) + '" onerror="this.classList.add(\'image-error\');this.remove()">'
+      : '<span class="live-product-detail-fallback">' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span>';
+    return '<main class="page-content live-product-page"><nav class="store-breadcrumb" aria-label="Product navigation"><button type="button" onclick="App.setPage(\'home\')">Home</button><span aria-hidden="true">/</span><button type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">' + esc(business.name) + '</button><span aria-hidden="true">/</span><strong>' + esc(product.name) + '</strong></nav><section class="live-product-detail"><div class="live-product-detail-media">' + imageMarkup + '<span class="live-product-availability"><i></i> Available now</span></div><div class="live-product-detail-copy"><span class="eyebrow">' + esc(category?.name || "Campus item") + '</span><h1>' + esc(product.name) + '</h1><button class="live-product-store-link" type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">' + esc(business.name) + '<span>' + icon("arrow", 15) + '</span></button><p>' + esc(product.description || "Available from this approved campus store.") + '</p><div class="live-product-detail-price"><small>Price</small><strong>' + esc(product.price) + '</strong></div><div class="live-product-detail-actions"><button class="btn btn-lime btn-full" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')">' + icon("bag", 17) + ' Add to bag</button><button class="btn btn-secondary" type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">View store</button></div><div class="live-product-detail-meta"><span><small>Delivery</small><strong>' + esc(business.deliveryFee) + '</strong></span><span><small>Status</small><strong>' + (business.isOpen ? "Store open" : "Store closed") + '</strong></span></div></div></section></main>';
+  }
+  function pageProduct() {
+    const product = productOf(data.activeProduct);
+    if (!product) return pageHome();
+    const merchant = merchantOf(product.merchant);
+    return '<main class="page-content live-product-page"><nav class="store-breadcrumb" aria-label="Product navigation"><button type="button" onclick="App.setPage(\'home\')">Home</button><span aria-hidden="true">/</span><button type="button" onclick="App.openMerchant(\'' + esc(product.merchant) + '\')">' + esc(merchant?.name || "Store") + '</button><span aria-hidden="true">/</span><strong>' + esc(product.name) + '</strong></nav><section class="live-product-detail"><div class="live-product-detail-media product-art ' + esc(product.tone) + '"><span class="live-product-detail-fallback">' + esc(product.art) + '</span><span class="live-product-availability"><i></i> Sample availability</span></div><div class="live-product-detail-copy"><span class="eyebrow">' + esc(product.category) + '</span><h1>' + esc(product.name) + '</h1><button class="live-product-store-link" type="button" onclick="App.openMerchant(\'' + esc(product.merchant) + '\')">' + esc(merchant?.name || "Store") + '<span>' + icon("arrow", 15) + '</span></button><p>' + esc(product.detail) + '</p><div class="live-product-detail-price"><small>Sample price</small><strong>' + money(product.price) + '</strong></div><div class="live-product-detail-actions"><button class="btn btn-lime btn-full" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')">' + icon("bag", 17) + ' Add to sample bag</button><button class="btn btn-secondary" type="button" onclick="App.openMerchant(\'' + esc(product.merchant) + '\')">View store</button></div></div></section></main>';
   }
   function connectedFeatureNotice(title, description) {
     return '<main class="page-content"><section class="notice-card"><span class="eyebrow">' + esc(runtime.campusLabel || "UNIVERY") + '</span><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></section></main>';
@@ -1105,13 +1155,36 @@
     document.getElementById("chat-message-input")?.focus({ preventScroll: true });
     applyChatListFilter();
   }
+  function rememberNavigation() {
+    if (!window.history?.pushState) return;
+    const previous = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    window.history.pushState({ ...previous, univery: { mode: data.mode, page: data.page } }, "");
+  }
+  function restoreNavigation(event) {
+    const route = event.state?.univery;
+    if (!route || !availableModes().includes(route.mode)) return;
+    const pages = {
+      customer: ["home", "explore", "merchant", "product", "orders", "order", "messages", "activity", "profile"],
+      merchant: ["overview", "orders", "messages", "products", "store", "earnings"],
+      rider: ["overview", "home", "deliveries", "messages", "earnings", "activity", "profile"],
+      ambassador: ["overview", "campaigns", "referrals", "messages", "earnings", "profile"],
+      admin: ["overview", "orders", "campus", "people"]
+    };
+    if (!pages[route.mode]?.includes(route.page)) return;
+    data.mode = route.mode;
+    data.page = route.page;
+    data.drawer = "";
+    persist();
+    render();
+  }
   function renderPage() {
-    if (!runtime.preview && (data.mode === "merchant" || data.mode === "rider") && data.page !== "messages" && window.UNIVERY_PARTNER_WORKSPACE) return window.UNIVERY_PARTNER_WORKSPACE.render();
+    if (!runtime.preview && (data.mode === "merchant" || data.mode === "rider") && data.page !== "messages" && window.UNIVERY_PARTNER_WORKSPACE) return window.UNIVERY_PARTNER_WORKSPACE.render(data.mode, data.page);
     if (!runtime.preview && data.page === "messages" && data.mode !== "admin") return renderChatPage();
     if (!runtime.preview && data.mode === "admin") return pageAdminUnavailable();
     if (!runtime.preview && data.mode !== "customer") return connectedRoleNotice();
     if (!runtime.preview && data.mode === "customer") {
       if (data.page === "merchant") return liveMerchantView();
+      if (data.page === "product") return liveProductView();
       if (data.page === "orders") return pageOrders();
       if (data.page === "order") return pageOrderDetail();
       if (data.page === "activity") return pageActivity();
@@ -1120,7 +1193,7 @@
     }
     if (data.mode === "admin" && !runtime.preview) return pageAdminUnavailable();
     if (data.mode === "customer") {
-      return ({ home: pageHome, explore: pageExplore, merchant: pageMerchant, orders: pageOrders, order: pageOrderDetail, messages: renderChatPage, activity: pageActivity, profile: pageProfile })[data.page]?.() || pageHome();
+      return ({ home: pageHome, explore: pageExplore, merchant: pageMerchant, product: pageProduct, orders: pageOrders, order: pageOrderDetail, messages: renderChatPage, activity: pageActivity, profile: pageProfile })[data.page]?.() || pageHome();
     }
     if (data.mode === "rider") return ({ overview: pageRiderHome, home: pageRiderHome, deliveries: pageDeliveries, messages: renderChatPage, earnings: pageEarnings, activity: pageActivity, profile: pageProfile })[data.page]?.() || pageRiderHome();
     if (data.mode === "merchant") return ({ overview: pageMerchantOverview, orders: pageMerchantOverview, messages: renderChatPage, products: pageProducts, store: pageStore, earnings: pageEarnings })[data.page]?.() || pageMerchantOverview();
@@ -1269,7 +1342,11 @@
     render();
   }
   function clearSearch() { data.search = ""; data.category = "All"; render(); }
-  function openMerchant(id) { data.activeMerchant = id; data.mode = "customer"; data.page = "merchant"; render(); }
+  function openMerchant(id) { data.activeMerchant = id; data.storeSearch = ""; data.storeCategory = "All"; data.activeProduct = null; data.mode = "customer"; data.page = "merchant"; render(); }
+  function openProduct(id) { data.activeProduct = id; data.mode = "customer"; data.page = "product"; render(); }
+  function searchStore(value) { data.storeSearch = value; render(); }
+  function filterStore(value) { data.storeCategory = value; render(); }
+  function clearStoreFilters() { data.storeSearch = ""; data.storeCategory = "All"; render(); }
   async function addToCart(id) {
     if (!runtime.preview) {
       const product = liveCatalog.products.find((item) => item.id === id);
@@ -1866,7 +1943,7 @@
   }
 
   window.App = {
-    setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, addToCart, changeQty,
+    setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
@@ -1879,6 +1956,7 @@
       if (search) { search.focus(); search.select(); }
     }
   });
+  window.addEventListener("popstate", restoreNavigation);
   if (!runtime.preview && window.UNIVERY_PUSH?.onForeground) {
     void window.UNIVERY_PUSH.onForeground((payload) => {
       const title = String(payload?.notification?.title || payload?.data?.title || "UNIVERY update");
@@ -1895,6 +1973,10 @@
   }
   const params = new URLSearchParams(location.search);
   if (params.get("ref")) data.pendingReferral = params.get("ref");
+  if (window.history?.replaceState) {
+    const previous = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    window.history.replaceState({ ...previous, univery: { mode: data.mode, page: data.page } }, "");
+  }
   render();
   if (!runtime.preview) { syncCustomerOrderRealtime(); void syncNotificationRealtime(); void refreshNotifications(); void refreshLiveCatalog(); void verifyReturnedPayment(); }
 })();

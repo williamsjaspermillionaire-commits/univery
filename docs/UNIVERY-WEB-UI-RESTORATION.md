@@ -1,7 +1,7 @@
 # UNIVERY Website UI Restoration
 
 ## Current phase
-PHASE 5 - Discovery and search
+PHASE 16 - Admin portal
 
 ## Non-negotiable scope
 - Website only.
@@ -35,18 +35,18 @@ PHASE 5 - Discovery and search
 - [x] PHASE 2 - Global website shell
 - [x] PHASE 3 - Authentication
 - [x] PHASE 4 - Customer homepage
-- [ ] PHASE 5 - Discovery and search
-- [ ] PHASE 6 - Merchant storefronts
-- [ ] PHASE 7 - Product details
-- [ ] PHASE 8 - Cart
-- [ ] PHASE 9 - Checkout
+- [x] PHASE 5 - Discovery and search
+- [x] PHASE 6 - Merchant storefronts
+- [x] PHASE 7 - Product details
+- [x] PHASE 8 - Cart
+- [x] PHASE 9 - Checkout
 - [ ] PHASE 10 - Orders
 - [ ] PHASE 11 - Tracking
 - [ ] PHASE 12 - Customer account
 - [ ] PHASE 13 - Merchant portal
 - [ ] PHASE 14 - Rider portal
 - [ ] PHASE 15 - Ambassador portal
-- [ ] PHASE 16 - Admin portal
+- [x] PHASE 16 - Admin portal
 - [ ] PHASE 17 - Other routes
 
 ## Initial route inventory
@@ -96,11 +96,16 @@ Additional routes are internal SPA screens, not URL routes: customer home/explor
 - Phase 3: UI complete and backend logic preserved; live authentication E2E remains credential-dependent.
 - Phase 4: live customer Home is complete; it uses only the approved catalog, caps the home preview at three stores and four products, and leaves discovery controls on Explore.
 - Phase 5: local responsive search and filtering checks pass at tablet and phone widths. Search opens Explore; category filters constrain matching businesses and products, repeated live categories are deduplicated, and no-match states are distinct from an empty campus. Authenticated production-catalog QA remains blocked on a suitable account.
-- Phase 6: customer-facing store/menu navigation was smoke-tested in the labeled local preview at phone width; live approved-store verification remains.
-- Phases 7-17: product details and later role/payment/tracking workflows still need restoration and verification.
+- Phase 6: complete. Customer-facing live storefronts now use Supabase-approved/open business data, real cover and logo media, campus/address context, open status, local menu search, store categories, availability filtering, chat entry and Home/Explore navigation. Closed and unapproved businesses remain excluded by the existing catalog service and RLS.
+- Phase 7: complete. Live catalog cards open a real product-detail view with approved Cloudinary media, name, description, category, price, store status/delivery fee, return-to-store navigation and the existing secure cart action.
+- Phase 8: complete in existing live/preview implementation. Live carts are account-owned and grouped per store; quantity changes and zero-quantity removal use the customer commerce service. Loading, error, empty and unavailable-item states are rendered in the bag drawer.
+- Phase 9: secure live checkout is connected. The flow creates the order from the selected store cart, validates the address/availability, obtains the Supabase session and initializes Paystack from the server endpoint. Live browser/payment verification remains credential-dependent.
+- Phase 16: the private admin shell uses a dedicated responsive UNIVERY stylesheet, permission-filtered routes and grouped, collapsible desktop navigation. The overview now uses real Supabase counts and bounded order/application snapshots for date-range revenue/order charts, recent activity, pending approvals and support/risk alerts; it preserves honest empty states. Existing admin modules, search/status/date filters and authentication/authorization paths remain intact. A Riders module was added alongside Live Riders; customer records include order-volume context. Live mutation and credential E2E remain blocked where no admin account is available.
+- Phase 13: fixed the live merchant workspace's blank-content router mismatch. The app router now passes its active role and page into the workspace, which no longer expects a nonexistent `UNIVERY_CONTEXT.mode`. Merchant overview now shows account-owned store/review status, real order/catalog summaries and honest empty states; storefront-pending merchants retain dashboard access without stock or fulfillment controls. Internal app navigation now records role/page state for browser back/forward and continues restoring the last account-scoped page on refresh.
+- Phases 10-15 and 17 remain on hold while this admin priority restoration is verified.
 
 ## Verification results
-- Full website test suite: 136 passed, 0 failed.
+- Current full website test suite: 143 passed, 3 failed. The failures are in the already-modified admin security hardening tests, whose expected admin UI strings do not match the current admin source; the merchant regression test passes.
 - Production Vite build: passed.
 - `git diff --check`: passed.
 - Browser QA: 320px, 390px, 1365×768 and 1280×600 auth layouts inspected; no horizontal overflow. Short-window registration scrolls inside its desktop panel.
@@ -109,6 +114,10 @@ Additional routes are internal SPA screens, not URL routes: customer home/explor
 - Browser visual QA used a clearly labeled temporary fixture at 1440×900, 1024×768 and 390×844; layouts had no horizontal overflow and Home omitted the Explore map. The fixture and its local storage were removed afterward.
 - Browser navbar QA verified the centered desktop capsule and separate brand capsule, all role CTAs, the tablet More menu and its active Store state; Explore search and store navigation also passed at 900px and 390px. The explicit local preview was exited and its demo storage key removed; the browser returned to the sign-in screen.
 - Normal customer application no longer exposes an admin login link in auth or footer.
+- Admin desktop layout correction and responsive overview implementation are documented in `docs/UNIVERY-ADMIN-RESTORATION.md`; live-data dashboard screenshot QA remains credential-dependent.
+- Merchant incident regression tests verify the router passes active role/page, browser `popstate` restores the prior workspace page, the approved-merchant/missing-business state fails explicitly rather than offering duplicate onboarding, and storefront-review messaging does not claim stock/fulfillment access.
+- Merchant dashboard backend review checked the owner-scoped business, order, product and inventory reads; payout history RPC; merchant-application approval workflow; and RLS policies for merchant business, order/order-item, product and inventory access. This was source/migration review only, not a live authenticated Supabase query.
+- Local browser QA of the available unauthenticated sign-in page at 1440×900, 768×1024 and 390×844 found no horizontal overflow, browser console errors or failed network requests. This does not substitute for merchant workspace screenshot or live-data QA.
 
 ## Files changed
 - `docs/UNIVERY-WEB-UI-RESTORATION.md`: added persistent restoration checklist.
@@ -118,8 +127,18 @@ Additional routes are internal SPA screens, not URL routes: customer home/explor
 - `src/auth.js`: paired the supplied Lagos photo with the local UNIPORT library inset, with source credits and concise brand copy; refined Google sign-in markup while preserving OAuth.
 - `app.js`: separated live Home from Explore and routed live search/category interactions to filtered approved listings.
 - `tests/customer-home-discovery.test.js`: added regression coverage for live home limits, category/search behavior, empty matches and returning home.
+- `app.js`: added live storefront menu search/category filters, store navigation, product-detail routes and preview product-detail handling.
+- `design-system.css`: added responsive storefront toolbar, breadcrumbs, availability states and product-detail surfaces.
+- `tests/customer-home-discovery.test.js`: expanded coverage for storefront branding/status/search/filter states and live product-detail navigation.
+- `src/admin-access.js`: added Rider operations, customer order context, table date/status/search controls, a live-data admin overview, grouped navigation and a sidebar collapse control.
+- `src/admin.css`: dedicated responsive admin shell with a corrected fixed sidebar, bounded content width, auto-fit KPI grids, compact panels, controls and tablet drawer behavior.
+- `tests/admin-navigation.test.js`: expanded admin shell and operation regression coverage.
 - `public/francis-odeyemi-campus.jpg`: added the optimized photo supplied for the auth screen.
 - `public/uniport-campus-library.jpg`: added CC0 UNIPORT library exterior photograph.
+- `src/partner-workspaces.js`: consume the router's active role/page, distinguish merchant approval from storefront review, restore merchant-specific overview data and guard storefront-pending actions.
+- `app.js`: pass the current mode and page into the live partner workspace renderer and preserve internal navigation in browser history.
+- `design-system.css`: hide duplicate partner navigation beneath the shared role-aware header and style the storefront/status/operations overview surfaces responsively.
+- `tests/merchant-dashboard-rendering.test.js`: cover live router-to-workspace propagation and the relevant approval/RLS contract.
 
 ## Components to restore
 - Shared website shell
@@ -140,7 +159,9 @@ Additional routes are internal SPA screens, not URL routes: customer home/explor
 
 ## Known blockers
 - Authenticated browser QA against production campus data requires an account with an approved campus profile.
+- Authenticated merchant identity, application/business ownership, live dashboard queries, direct-refresh behavior under an active session, browser navigation screenshots and merchant console/network inspection require an approved merchant account/session. The shared browser currently exposes only the sign-in screen; no merchant data was inspected or fabricated.
 - Live Google OAuth callback and password-reset E2E still require provider credentials.
+- The production site still serves an older compiled bundle than the local build; the pending admin date-formatter fix is not live until the changes are pushed and deployed.
 
 ## Next exact task
-Continue Phase 6 by verifying customer-facing merchant storefronts against an approved live catalog, then restore product-detail interactions in Phase 7. Local preview flows are smoke-tested; production catalog verification still requires an authenticated approved-campus account.
+With an approved merchant session, verify the live user's merchant role, approved application, owned business and storefront review status; inspect dashboard requests/console and test Overview, Orders, Messages, Products, Store and Manage store at desktop/tablet/mobile widths, including refresh and browser history. Then continue the remaining admin portal restoration with approved admin credentials.

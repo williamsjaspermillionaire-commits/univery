@@ -12,13 +12,15 @@ const catalog = {
     description: "Campus meals and essentials",
     type: "Store",
     deliveryFee: "₦300",
+    publicAddress: "University of Port Harcourt · Choba",
+    isOpen: true,
     coverPath: "",
     logoPath: ""
   })),
   categories: [
-    { id: "food", name: "Food" },
-    { id: "drinks", name: "Drinks" },
-    { id: "food-secondary", name: "Food" }
+    { id: "food", businessId: "store-1", name: "Food" },
+    { id: "drinks", businessId: "store-1", name: "Drinks" },
+    { id: "food-secondary", businessId: "store-2", name: "Food" }
   ],
   products: Array.from({ length: 5 }, (_, index) => ({
     id: `product-${index + 1}`,
@@ -120,4 +122,40 @@ test("search from the customer home opens Explore and shows matching live items"
   assert.match(host.innerHTML, /live-marketplace-home/);
   assert.doesNotMatch(host.innerHTML, /Products matching your search/);
   assert.equal((host.innerHTML.match(/class="product-card live-product-card"/g) || []).length, 4);
+});
+
+test("approved live storefront exposes store branding, local search, categories and available products", async () => {
+  const { app, host } = await startCustomerApp();
+
+  app.openMerchant("store-1");
+
+  assert.match(host.innerHTML, /live-store-page/);
+  assert.match(host.innerHTML, /Choba Store 1/);
+  assert.match(host.innerHTML, /Open now/);
+  assert.match(host.innerHTML, /Search this menu/);
+  assert.match(host.innerHTML, /Menu &amp; products|Menu & products/);
+  assert.match(host.innerHTML, /Available from an approved campus store/);
+  assert.match(host.innerHTML, /Store navigation/);
+
+  app.searchStore("nothing");
+  assert.match(host.innerHTML, /No matching items/);
+  app.clearStoreFilters();
+  assert.doesNotMatch(host.innerHTML, /No matching items/);
+
+  app.filterStore("Drinks");
+  assert.doesNotMatch(host.innerHTML, /Choba Store 1[\s\S]*Jollof rice/);
+});
+
+test("live product cards open a real product detail and return to the store", async () => {
+  const { app, host } = await startCustomerApp();
+
+  app.openMerchant("store-1");
+  app.openProduct("product-1");
+
+  assert.match(host.innerHTML, /live-product-page/);
+  assert.match(host.innerHTML, /Jollof rice/);
+  assert.match(host.innerHTML, /Choba Store 1/);
+  assert.match(host.innerHTML, /Available now/);
+  assert.match(host.innerHTML, /Add to bag/);
+  assert.match(host.innerHTML, /App\.openMerchant\('store-1'\)/);
 });
