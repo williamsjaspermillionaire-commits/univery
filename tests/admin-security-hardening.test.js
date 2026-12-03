@@ -80,7 +80,7 @@ test("role application review shows submitted details and stores reviewer notes"
 });
 
 test("revoked admin rows do not offer a repeated revoke action", () => {
-  assert.match(admin, /x\.status!=="approved"\?"Revoked"/);
+  assert.match(admin, /role\.status!=="approved"\?"Revoked"/);
 });
 
 test("support assignment handles stale records safely", () => {

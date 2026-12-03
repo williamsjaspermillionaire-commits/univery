@@ -758,8 +758,25 @@ button,.btn,.btn-primary,.btn-secondary,.primary,.primary-action{min-height:42px
 .top-actions .header-search{width:clamp(150px,12.5vw,180px);max-width:none;flex:0 1 180px;padding-inline:12px}
 .top-actions .header-search:focus-within{border-color:rgba(200,255,69,.62);background:rgba(21,21,21,.92)}
 .top-actions .header-search>.icon{color:rgba(255,255,255,.72)}
-.top-actions .header-search input{color:#fff}
-.top-actions .header-search input::placeholder{color:rgba(255,255,255,.56)}
+.top-actions .header-search input,.mobile-search input{
+  min-width:0;
+  width:0;
+  flex:1 1 0;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.top-actions .header-search input{color:#fff!important}
+.top-actions .header-search input::placeholder{color:rgba(255,255,255,.68)!important}
+.mobile-search input{color:#151515!important}
+.mobile-search input::placeholder{color:#77786c!important}
+.top-actions .header-search input:focus,.mobile-search input:focus{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
 .top-actions .icon-btn{
   width:40px;
   height:40px;

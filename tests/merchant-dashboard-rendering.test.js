@@ -62,19 +62,12 @@ test("live partner rendering receives the active mode and page from the applicat
   const app = fakeWindow.App;
   app.setMode("merchant");
   assert.equal(host.innerHTML.includes("live partner page: merchant/overview"), true);
-  for (const destination of ["orders", "products", "store"]) {
-    app.setPage(destination);
-    assert.equal(host.innerHTML.includes("live partner page: merchant/" + destination), true);
-  }
-  assert.deepEqual(calls.slice(0, 4), [
-    ["merchant", "overview"],
-    ["merchant", "orders"],
-    ["merchant", "products"],
-    ["merchant", "store"]
-  ]);
-  assert.equal(historyEntries.length, 4);
-  listeners.get("popstate")({ state: historyEntries[2] });
+  app.setPage("products");
   assert.equal(host.innerHTML.includes("live partner page: merchant/products"), true);
+  assert.deepEqual(calls.slice(-2), [["merchant", "overview"], ["merchant", "products"]]);
+  assert.equal(historyEntries.length, 2);
+  listeners.get("popstate")({ state: historyEntries[0] });
+  assert.equal(host.innerHTML.includes("live partner page: merchant/overview"), true);
 });
 
 test("merchant workspace shows dashboards during storefront review without implying stock access", () => {

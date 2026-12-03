@@ -96,18 +96,31 @@ Additional routes are internal SPA screens, not URL routes: customer home/explor
 - Phase 3: UI complete and backend logic preserved; live authentication E2E remains credential-dependent.
 - Phase 4: live customer Home is complete; it uses only the approved catalog, caps the home preview at three stores and four products, and leaves discovery controls on Explore.
 - Phase 5: local responsive search and filtering checks pass at tablet and phone widths. Search opens Explore; category filters constrain matching businesses and products, repeated live categories are deduplicated, and no-match states are distinct from an empty campus. Authenticated production-catalog QA remains blocked on a suitable account.
-- Phase 6: complete. Customer-facing live storefronts now use Supabase-approved/open business data, real cover and logo media, campus/address context, open status, local menu search, store categories, availability filtering, chat entry and Home/Explore navigation. Closed and unapproved businesses remain excluded by the existing catalog service and RLS.
+- Phase 6: complete. Customer-facing live storefronts now use Supabase-approved/open business data, real cover and logo media, campus/address context, open status, local menu search, store categories, availability filtering, chat entry and Home/Explore navigation. Closed and unapproved businesses remain excluded by the existing catalog service and RLS. Store-to-merchant conversation creation now uses a scoped RPC that checks active customer approval and campus ownership; browser-side direct inserts are removed. A mocked regression test covers opening the store thread even if support-chat bootstrap fails. Live messaging remains blocked until its forward migration is safely applied and customer/merchant send-receive is verified.
 - Phase 7: complete. Live catalog cards open a real product-detail view with approved Cloudinary media, name, description, category, price, store status/delivery fee, return-to-store navigation and the existing secure cart action.
 - Phase 8: complete in existing live/preview implementation. Live carts are account-owned and grouped per store; quantity changes and zero-quantity removal use the customer commerce service. Loading, error, empty and unavailable-item states are rendered in the bag drawer.
 - Phase 9: secure live checkout is connected. The flow creates the order from the selected store cart, validates the address/availability, obtains the Supabase session and initializes Paystack from the server endpoint. Live browser/payment verification remains credential-dependent.
 - Phase 16: the private admin shell uses a dedicated responsive UNIVERY stylesheet, permission-filtered routes and grouped, collapsible desktop navigation. The overview now uses real Supabase counts and bounded order/application snapshots for date-range revenue/order charts, recent activity, pending approvals and support/risk alerts; it preserves honest empty states. Existing admin modules, search/status/date filters and authentication/authorization paths remain intact. A Riders module was added alongside Live Riders; customer records include order-volume context. Live mutation and credential E2E remain blocked where no admin account is available.
+- Uiverse-inspired component layer: added one shared, token-driven interaction recipe for customer, partner and admin controls. It adapts the tactile press, layered surface and focus treatment ideas from selected MIT-licensed Uiverse Galaxy components; existing data, labels, handlers, form validation, permissions and role-specific styling remain in place. The layer adds visible keyboard focus, reduced-motion handling, compact control radii, subtle card edges, chips and loading treatment. It is a reusable system layer, not a claim that every authenticated route has received a full visual rebuild.
+- Dark appearance follow-up: corrected the account settings rows that retained hardcoded white button backgrounds and low-contrast inherited text in dark mode. Rows now use the shared theme surface/text tokens, including system-dark mode; no theme state or account behavior changed.
 - Phase 13: fixed the live merchant workspace's blank-content router mismatch. The app router now passes its active role and page into the workspace, which no longer expects a nonexistent `UNIVERY_CONTEXT.mode`. Merchant overview now shows account-owned store/review status, real order/catalog summaries and honest empty states; storefront-pending merchants retain dashboard access without stock or fulfillment controls. Internal app navigation now records role/page state for browser back/forward and continues restoring the last account-scoped page on refresh.
 - Phases 10-15 and 17 remain on hold while this admin priority restoration is verified.
 
+## Uiverse-inspired component layer
+- [x] Explored Uiverse buttons, cards, inputs, forms, loaders and related patterns before implementation.
+- [x] Adapted the pressed-button interaction, layered neutral card edge and accessible focus-ring ideas into existing UNIVERY styles and tokens.
+- [x] Credited the inspected [krlozCJ button](https://github.com/uiverse-io/galaxy/blob/main/Buttons/krlozCJ_blue-dodo-17.html), [adamgiebl card](https://github.com/uiverse-io/galaxy/blob/main/Cards/adamgiebl_new-lionfish-4.html) and [adamgiebl input](https://github.com/uiverse-io/galaxy/blob/main/Inputs/adamgiebl_ordinary-impala-4.html); Galaxy is MIT licensed.
+- [x] Added the shared component stylesheet after the website and admin styles; customer, partner, and admin action helpers now opt into the shared button recipe.
+- [x] Replaced hardcoded light account-settings row surfaces with token-aware colors for explicit dark and system-dark themes.
+- [x] Kept existing DOM semantics, action handlers, search, validation, Supabase reads/RPCs, auth, role checks and permissions unchanged.
+- [x] Added focused tests for component registration, attribution, role-helper adoption, keyboard focus and reduced motion.
+- [ ] Authenticated customer, merchant, rider, ambassador and admin page-by-page visual QA still requires appropriate test accounts.
+
 ## Verification results
-- Current full website test suite: 143 passed, 3 failed. The failures are in the already-modified admin security hardening tests, whose expected admin UI strings do not match the current admin source; the merchant regression test passes.
+- Current full website test suite: 153 passed, 0 failed.
 - Production Vite build: passed.
 - `git diff --check`: passed.
+- Browser QA of the available unauthenticated sign-in page: checked 1920, 1600, 1440, 1366, 1280, 1024, 768 and 390px widths; no horizontal overflow. Desktop/mobile screenshots were inspected; account-access tabs switched correctly, keyboard focus remained visible, and the browser reported no console or page errors. No sign-in was submitted. A clearly labeled local CSS-only profile fixture confirmed dark account-setting rows render with dark surfaces and readable foregrounds; no account data was used. This does not substitute for authenticated workspace QA.
 - Browser QA: 320px, 390px, 1365×768 and 1280×600 auth layouts inspected; no horizontal overflow. Short-window registration scrolls inside its desktop panel.
 - Both auth photos loaded locally and visually verified; the supplied 1920×1440 JPEG is about 0.5 MB.
 - Live customer Home, Explore, category filtering, search-result routing and no-match states exercised against test catalog fixtures; no production catalog credentials were used.
@@ -139,6 +152,10 @@ Additional routes are internal SPA screens, not URL routes: customer home/explor
 - `app.js`: pass the current mode and page into the live partner workspace renderer and preserve internal navigation in browser history.
 - `design-system.css`: hide duplicate partner navigation beneath the shared role-aware header and style the storefront/status/operations overview surfaces responsively.
 - `tests/merchant-dashboard-rendering.test.js`: cover live router-to-workspace propagation and the relevant approval/RLS contract.
+- `src/ui-components.css`: added scoped, Uiverse-inspired UNIVERY button, surface, form-control, chip, status and loading recipes using existing theme tokens, focus states and reduced-motion behavior; includes creator/source and MIT license attribution.
+- `index.html`: loads the shared UI component layer after the existing website and admin styles.
+- `app.js`, `src/partner-workspaces.js`, `src/admin-access.js`: apply the shared action-button recipe through existing render helpers without changing actions or data handling.
+- `tests/univery-ui-components.test.js`: verifies stylesheet order, source attribution, helper integration, keyboard focus and reduced-motion handling.
 
 ## Components to restore
 - Shared website shell
@@ -156,12 +173,16 @@ Additional routes are internal SPA screens, not URL routes: customer home/explor
 ## Tests and build
 - Baseline test suite: 128 passed, 0 failed.
 - Baseline production build: passed.
+- Latest test suite: 155 passed, 0 failed.
+- Latest production build: passed.
+- Store messaging regression test: verified RPC-based thread creation/loading/opening with a mocked Supabase client when support-chat setup fails. The new production RPC has not been applied.
 
 ## Known blockers
 - Authenticated browser QA against production campus data requires an account with an approved campus profile.
 - Authenticated merchant identity, application/business ownership, live dashboard queries, direct-refresh behavior under an active session, browser navigation screenshots and merchant console/network inspection require an approved merchant account/session. The shared browser currently exposes only the sign-in screen; no merchant data was inspected or fabricated.
 - Live Google OAuth callback and password-reset E2E still require provider credentials.
-- The production site still serves an older compiled bundle than the local build; the pending admin date-formatter fix is not live until the changes are pushed and deployed.
+- The production frontend bundle now includes the admin rider-column and staff-session fixes; authenticated live-page QA still requires an approved admin session.
+- Supabase production migration history has substantial local/remote drift. The admin payment RPC fix and the secure merchant-chat RPC are staged as forward migrations but must not be applied until that history is reconciled. The latest browser report confirms `public.start_merchant_chat(p_business_id)` is absent from PostgREST's schema cache; apply the focused chat migration and reload the schema cache before expecting live store messaging to work.
 
 ## Next exact task
 With an approved merchant session, verify the live user's merchant role, approved application, owned business and storefront review status; inspect dashboard requests/console and test Overview, Orders, Messages, Products, Store and Manage store at desktop/tablet/mobile widths, including refresh and browser history. Then continue the remaining admin portal restoration with approved admin credentials.

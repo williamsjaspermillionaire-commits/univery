@@ -1,0 +1,249 @@
+/* Uiverse inspiration: https://github.com/uiverse-io/galaxy/blob/main/Buttons/krlozCJ_blue-dodo-17.html (krlozCJ), https://github.com/uiverse-io/galaxy/blob/main/Cards/adamgiebl_new-lionfish-4.html (adamgiebl), and https://github.com/uiverse-io/galaxy/blob/main/Inputs/adamgiebl_ordinary-impala-4.html (adamgiebl). Galaxy is MIT licensed; these scoped recipes use UNIVERY tokens and preserve existing markup and behavior. */
+:root {
+  --univery-control-radius: 12px;
+  --univery-control-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+.settings-section button {
+  background: var(--u-surface) !important;
+  color: var(--u-text) !important;
+}
+
+.settings-section button > span:nth-child(2),
+.settings-section button strong {
+  color: var(--u-text) !important;
+}
+
+.settings-section button small {
+  color: var(--u-text-2) !important;
+}
+
+html[data-theme="dark"] .settings-section button > span:nth-child(2),
+html[data-theme="dark"] .settings-section button strong {
+  color: var(--u-text) !important;
+}
+
+html[data-theme="dark"] .settings-section button small {
+  color: var(--u-text-2) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="system"] .settings-section button > span:nth-child(2),
+  html[data-theme="system"] .settings-section button strong {
+    color: var(--u-text) !important;
+  }
+
+  html[data-theme="system"] .settings-section button small {
+    color: var(--u-text-2) !important;
+  }
+}
+
+.univery-ui-button,
+.btn,
+.partner-btn,
+.auth-submit,
+.auth-google,
+.admin-card .primary,
+.admin-main .primary {
+  transition:
+    transform 160ms var(--univery-control-ease),
+    box-shadow 160ms var(--univery-control-ease),
+    background-color 160ms var(--univery-control-ease),
+    border-color 160ms var(--univery-control-ease) !important;
+}
+
+.univery-ui-button,
+.btn,
+.partner-btn,
+.auth-submit,
+.admin-card .primary,
+.admin-main .primary {
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--u-ink) 12%, transparent) !important;
+}
+
+.btn-primary,
+.button-primary,
+.primary-action,
+.partner-btn.primary,
+.auth-submit,
+.admin-card .primary,
+.admin-main .primary,
+.add-mini {
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--u-lime) 55%, var(--u-ink) 20%) !important;
+}
+
+.univery-ui-button:hover:not(:disabled),
+.btn:hover:not(:disabled),
+.partner-btn:hover:not(:disabled),
+.auth-submit:hover:not(:disabled),
+.admin-card .primary:hover:not(:disabled),
+.admin-main .primary:hover:not(:disabled) {
+  transform: translateY(-1px) !important;
+}
+
+.univery-ui-button:active:not(:disabled),
+.btn:active:not(:disabled),
+.partner-btn:active:not(:disabled),
+.auth-submit:active:not(:disabled),
+.admin-card .primary:active:not(:disabled),
+.admin-main .primary:active:not(:disabled) {
+  transform: translateY(2px) !important;
+  box-shadow: 0 0 0 transparent !important;
+}
+
+.univery-ui-button:disabled,
+.btn:disabled,
+.partner-btn:disabled,
+.auth-submit:disabled,
+.auth-google:disabled,
+.admin-card .primary:disabled,
+.admin-main .primary:disabled {
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.univery-ui-button:focus-visible,
+.btn:focus-visible,
+.partner-btn:focus-visible,
+.auth-submit:focus-visible,
+.auth-google:focus-visible,
+.auth-reveal:focus-visible,
+.icon-btn:focus-visible,
+.univery-ui-chip:focus-visible,
+.filter-pill:focus-visible,
+.partner-tabs button:focus-visible,
+.admin-card .primary:focus-visible,
+.admin-main .primary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--u-lime) 82%, var(--u-ink)) !important;
+  outline-offset: 3px !important;
+}
+
+.card,
+.section,
+.metric,
+.merchant-card,
+.product-card,
+.partner-metric,
+.partner-section,
+.partner-order-card,
+.partner-product,
+.partner-onboard,
+.partner-pending,
+.partner-profile,
+.admin-card,
+.admin-overview-intro,
+.admin-quick-link,
+.auth-card,
+.auth-panel,
+.catalog-state,
+.live-category-tile,
+.live-empty-card {
+  border-color: var(--u-line) !important;
+  box-shadow:
+    0 8px 26px rgba(21, 21, 21, .045),
+    inset 0 1px 0 var(--u-glass-highlight) !important;
+}
+
+.univery-ui-chip,
+.filter-pill,
+.partner-tabs button,
+.auth-tabs button {
+  transition:
+    color 150ms var(--univery-control-ease),
+    background-color 150ms var(--univery-control-ease),
+    border-color 150ms var(--univery-control-ease),
+    transform 150ms var(--univery-control-ease) !important;
+}
+
+.univery-ui-chip:hover,
+.filter-pill:hover,
+.partner-tabs button:hover,
+.auth-tabs button:hover {
+  transform: translateY(-1px) !important;
+}
+
+.auth-field input,
+.auth-field select,
+.partner-form input:not([type="checkbox"]),
+.partner-form select,
+.partner-form textarea,
+.admin-card .field input,
+.admin-card .field select,
+.admin-card .field textarea,
+.admin-main .field input,
+.admin-main .field select,
+.admin-main .field textarea,
+.admin-main .control,
+.admin-table-tools input,
+.admin-table-tools select {
+  border-radius: var(--univery-control-radius);
+  transition:
+    border-color 150ms var(--univery-control-ease),
+    box-shadow 150ms var(--univery-control-ease),
+    background-color 150ms var(--univery-control-ease) !important;
+}
+
+.auth-field input:focus-visible,
+.auth-field select:focus-visible,
+.partner-form input:focus-visible,
+.partner-form select:focus-visible,
+.partner-form textarea:focus-visible,
+.admin-card .field input:focus-visible,
+.admin-card .field select:focus-visible,
+.admin-card .field textarea:focus-visible,
+.admin-main .field input:focus-visible,
+.admin-main .field select:focus-visible,
+.admin-main .field textarea:focus-visible,
+.admin-main .control:focus-visible,
+.admin-table-tools input:focus-visible,
+.admin-table-tools select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--u-lime) 76%, var(--u-ink)) !important;
+  outline-offset: 2px !important;
+}
+
+.partner-status-chip,
+.status-pill,
+.status-chip,
+.session-chip {
+  border: 1px solid var(--u-line) !important;
+  border-radius: 999px !important;
+}
+
+.loading-skeleton,
+.partner-skeleton span {
+  background-size: 220% 100%;
+  animation: univery-shimmer 1.25s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .univery-ui-button,
+  .btn,
+  .partner-btn,
+  .auth-submit,
+  .auth-google,
+  .admin-card .primary,
+  .admin-main .primary,
+  .univery-ui-chip,
+  .filter-pill,
+  .partner-tabs button,
+  .auth-tabs button,
+  .loading-skeleton,
+  .partner-skeleton span {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+
+  .univery-ui-button:hover,
+  .btn:hover,
+  .partner-btn:hover,
+  .auth-submit:hover,
+  .univery-ui-chip:hover,
+  .filter-pill:hover,
+  .partner-tabs button:hover,
+  .auth-tabs button:hover,
+  .admin-quick-link:hover,
+  .live-category-tile:hover {
+    transform: none !important;
+  }
+}

@@ -182,8 +182,8 @@
     };
     return '<svg class="icon" width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (p[name] || p.spark) + "</svg>";
   }
-  const button = (label, action, cls, extra) => '<button class="btn ' + (cls || "btn-secondary") + '" onclick="' + action + '"' + (extra || "") + ">" + label + "</button>";
-  const pill = (label, active, action) => '<button class="filter-pill ' + (active ? "selected" : "") + '" onclick="' + action + '">' + esc(label) + "</button>";
+  const button = (label, action, cls, extra) => '<button class="btn univery-ui-button ' + (cls || "btn-secondary") + '" onclick="' + action + '"' + (extra || "") + ">" + label + "</button>";
+  const pill = (label, active, action) => '<button class="filter-pill univery-ui-chip ' + (active ? "selected" : "") + '" onclick="' + action + '">' + esc(label) + "</button>";
   function showToast(message) {
     data.toast = message;
     persist();
@@ -1019,45 +1019,41 @@
     const business = liveCatalog.businesses.find((item) => item.id === businessId);
     if (!business) return showToast("This store is no longer available.");
     try {
-      let { data: existing, error } = await client.from("chat_conversations").select("id").eq("created_by", userId).eq("business_id", businessId).is("order_id", null).maybeSingle();
+      const { data: conversationId, error } = await client.rpc("start_merchant_chat", { p_business_id: businessId });
       if (error) throw error;
-      let conversationId = existing?.id;
-      if (!conversationId) {
-        const created = await client.from("chat_conversations").insert({
-          order_id: null, business_id: businessId, created_by: userId, campus_id: business.campusId, conversation_type: "merchant"
-        }).select("id").single();
-        if (created.error && created.error.code === "23505") {
-          const retry = await client.from("chat_conversations").select("id").eq("created_by", userId).eq("business_id", businessId).is("order_id", null).single();
-          if (retry.error) throw retry.error;
-          conversationId = retry.data.id;
-        } else if (created.error) throw created.error;
-        else conversationId = created.data.id;
-      }
+      if (typeof conversationId !== "string" || !conversationId) throw Error("The store conversation could not be created.");
       data.page = "messages";
       chatState.status = "idle";
-      await loadChatConversations();
-      await openChat(conversationId);
+      const loaded = await loadChatConversations();
+      if (!loaded) throw Error(chatState.error || "Could not load your conversations.");
+      if (!chatState.conversations.some((item) => item.id === conversationId)) {
+        throw Error("The store conversation was created but could not be loaded. Please try again.");
+      }
+      if (!await openChat(conversationId)) {
+        throw Error(chatState.error || "Could not open the store conversation.");
+      }
     } catch (error) {
       showToast(error?.message || "Could not start a conversation with this store.");
     }
   }
   async function loadChatConversations() {
     const client = window.UNIVERY_SUPABASE;
-    if (!client || !runtime.user?.id) { chatState = { ...chatState, status: "error", error: "Please sign in to use UNIVERY Connect." }; render(); return; }
-    if (chatState.status === "loading") return;
+    if (!client || !runtime.user?.id) { chatState = { ...chatState, status: "error", error: "Please sign in to use UNIVERY Connect." }; render(); return false; }
+    if (chatState.status === "loading") return false;
     chatState.status = "loading"; chatState.error = "";
     render();
     try {
+      let supportWarning = "";
       if ((runtime.roles || []).includes("customer")) {
         const { error: supportError } = await client.rpc("start_customer_support_chat");
-        if (supportError) throw supportError;
+        if (supportError) supportWarning = "UNIVERY Support is temporarily unavailable: " + (supportError.message || "could not start a support conversation.");
       }
       const { data: conversations, error } = await client.from("chat_conversations").select("id,order_id,business_id,conversation_type,updated_at").order("updated_at", { ascending: false }).limit(50);
       if (error) throw error;
       const ids = (conversations || []).map((x) => x.id);
       if (!ids.length) {
-        chatState = { ...chatState, status: "ready", conversations: [], messages: [] };
-        ensureChatRealtime(); render(); return;
+        chatState = { ...chatState, status: "ready", error: supportWarning, conversations: [], messages: [] };
+        ensureChatRealtime(); render(); return true;
       }
       const [p,m] = await Promise.all([
         client.from("chat_participants").select("conversation_id,user_id,participant_role,last_read_at").in("conversation_id", ids),
@@ -1072,13 +1068,14 @@
         const mine = members.find((x) => x.user_id === runtime.user.id);
         return { ...item, businessName: item.business_id ? (storeNames.get(item.business_id) || "Campus store") : null, participants: members, myReadAt: mine?.last_read_at || null, latest: allMessages.find((x) => x.conversation_id === item.id) || null };
       });
-      chatState.status = "ready";
+      chatState.status = "ready"; chatState.error = supportWarning;
       if (chatState.activeId && !ids.includes(chatState.activeId)) { chatState.activeId = null; chatState.messages = []; }
       ensureChatRealtime();
       render();
       applyChatListFilter();
+      return true;
     } catch (error) {
-      chatState.status = "error"; chatState.error = error?.message || "Could not load conversations."; render();
+      chatState.status = "error"; chatState.error = error?.message || "Could not load conversations."; render(); return false;
     }
   }
   function ensureChatRealtime() {
@@ -1122,7 +1119,7 @@
   async function openChat(id) {
     const client = window.UNIVERY_SUPABASE;
     const conversation = chatState.conversations.find((item) => item.id === id);
-    if (!client || !conversation) return;
+    if (!client || !conversation) return false;
     chatState.activeId = id; chatState.messages = []; render();
     try {
       const { data: messages, error } = await client.from("chat_messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(200);
@@ -1134,7 +1131,8 @@
       applyChatListFilter();
       const box = document.getElementById("chat-messages"); if (box) box.scrollTop = box.scrollHeight;
       document.getElementById("chat-message-input")?.focus({ preventScroll: true });
-    } catch (error) { chatState.error = error?.message || "Could not open this conversation."; render(); }
+      return true;
+    } catch (error) { chatState.error = error?.message || "Could not open this conversation."; render(); return false; }
   }
   function backToChats() {
     chatState.activeId = null; chatState.messages = []; render(); applyChatListFilter();
@@ -1946,7 +1944,7 @@
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); render(); showToast("Appearance updated."); }, startPreview: () => { runtime = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
-    copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
+    copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }

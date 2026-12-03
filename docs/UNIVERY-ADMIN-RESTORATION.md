@@ -15,6 +15,8 @@
 - Private owner/staff navigation grouped by workflow, with server-role and permission filtering
 - Fixed desktop sidebar with one scrolling navigation region, pinned identity, and a collapse/expand control; tablet and mobile use the accessible drawer
 - Added a monochrome loading indicator before session/permission checks, a black/white light sweep on page switches, and subtle content entrance animation; respects reduced-motion preferences
+- Fixed the admin payment RPC limit expression (`LEAST`/`GREATEST`) in a forward migration while preserving the existing finance authorization check
+- Aligned rider-directory fields with the actual `rider_profiles` schema and corrected Staff access self-checks to use the signed-in session user
 - Search, status and date controls for admin tables
 - Dashboard overview with live database counts, date-range paid-revenue/order charts, recent order activity, pending approvals, support/risk alerts and permission-aware quick actions
 - Auto-fit KPI and dashboard panel grids with bounded content widths and responsive tablet/mobile behavior
@@ -62,8 +64,8 @@
 
 ## Testing
 
-- Admin navigation/security regression tests: 21 passed, 0 failed.
-- Full test suite: 146 passed, 0 failed.
+- Focused admin navigation tests: 14 passed, 0 failed.
+- Full test suite: 148 passed, 0 failed.
 - Production build: passed.
 - `node --check src/admin-access.js`: passed.
 - `git diff --check`: passed.
@@ -74,7 +76,8 @@
 
 ## Live blockers
 
-- The live site still serves an older compiled bundle (`index-C7bjUm-v.js`) than the latest local production build (`index-CoRjVWxP.js`), so local fixes are not deployed. Publishing is blocked because the pending changes have not been pushed to GitHub.
+- Production migration history has substantial local/remote drift: multiple migrations exist only remotely and others only locally. The payment RPC correction is a forward migration but has not been applied; do not run `db push` until migration history is reconciled.
+- The production frontend bundle (`index-KlR8lZVC.js`) contains the rider-column and staff-session fixes. Authenticated live-page QA still requires an approved admin session.
 - Live dashboard/mutation verification requires an approved admin account.
 - Password and Supabase session credentials were not available.
 - Live Paystack reconciliation requires production or approved test transactions.
