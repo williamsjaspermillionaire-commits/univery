@@ -4,7 +4,7 @@
   function safeCustomerError(error, fallback = "Something went wrong. Please try again.") {
     const message = String(error && typeof error.message === "string" ? error.message : "").trim();
     if (!message) return fallback;
-    const technical = /\\b(?:PGRST\\d+|SQLSTATE|Postgres(?:ql)?|PostgREST|Supabase|schema cache|permission denied|row[- ]level security|\\bRLS\\b|JWT|invalid input syntax|duplicate key|violates? .*constraint|relation .* does not exist|column .* does not exist|function .* does not exist|ECONN(?:RESET|REFUSED)|ERR_[A-Z_]+|HTTP\\s*\\d{3}|status code\\s*\\d{3})\\b/i;
+    const technical = /\b(?:PGRST\d+|SQLSTATE|Postgres(?:ql)?|PostgREST|Supabase|schema cache|permission denied|row[- ]level security|RLS|JWT|invalid input syntax|duplicate key|violates? .*constraint|relation .* does not exist|column .* does not exist|function .* does not exist|ECONN(?:RESET|REFUSED)|ERR_[A-Z_]+|HTTP\s*\d{3}|status code\s*\d{3})\b/i;
     if (technical.test(message)) return fallback;
     return message.length > 180 ? fallback : message;
   }
