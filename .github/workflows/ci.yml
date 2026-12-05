@@ -20,6 +20,13 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Audit dependency tree
+        continue-on-error: true
+        run: |
+          npm audit --json > /tmp/univery-npm-audit.json || true
+          node -e 'const a=require("/tmp/univery-npm-audit.json"); const v=a.metadata?.vulnerabilities||{}; console.log("npm audit summary:", JSON.stringify(v)); for (const [name,item] of Object.entries(a.vulnerabilities||{})) console.log(name, "severity="+item.severity, "direct="+item.isDirect, "fixAvailable="+JSON.stringify(item.fixAvailable));'
+      - name: Check production dependencies
+        run: npm audit --omit=dev
       - name: Run test suite
         run: npm test
   build:
