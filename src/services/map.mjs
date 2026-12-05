@@ -228,7 +228,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       return () => {};
     }
     const L = window.L;
-    const map = L.map(node, { scrollWheelZoom: false, tap: true });
+    const map = L.map(node, { scrollWheelZoom: false, tap: true, maxBoundsViscosity: 1 });
     let active = true;
     let cleaned = false;
     let activeCategory = "all";
@@ -253,8 +253,10 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
     );
+    map.setMaxBounds(areaBounds);
+    map.setMaxBoundsViscosity(1);
     map.fitBounds(areaBounds, { padding: [12, 12] });
-    // Keep the initial view focused on the campus, but allow routes to start outside it.
+    // Keep users inside the Choba launch corridor while allowing closer zoom.
 
     const allItems = [];
     function filteredItems() {
