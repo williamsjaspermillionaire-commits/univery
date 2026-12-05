@@ -1,6 +1,14 @@
 (() => {
   "use strict";
 
+  function safeCustomerError(error, fallback = "Something went wrong. Please try again.") {
+    const message = String(safeCustomerError(error, "")).trim();
+    if (!message) return fallback;
+    const technical = /\\b(?:PGRST\\d+|SQLSTATE|Postgres(?:ql)?|PostgREST|Supabase|schema cache|permission denied|row[- ]level security|\\bRLS\\b|JWT|invalid input syntax|duplicate key|violates? .*constraint|relation .* does not exist|column .* does not exist|function .* does not exist|ECONN(?:RESET|REFUSED)|ERR_[A-Z_]+|HTTP\\s*\\d{3}|status code\\s*\\d{3})\\b/i;
+    if (technical.test(message)) return fallback;
+    return message.length > 180 ? fallback : message;
+  }
+
   const isSafeCloudinaryImageUrl = window.UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL;
   const STORAGE_KEY = "univery.mvp.v1";
   const THEME_KEY = "univery.appearance.v1";
@@ -504,7 +512,7 @@
       void refreshCustomerData();
     } catch (error) {
       if (runtime.preview || runtime.user?.id !== userId) return;
-      liveCatalog = { ...liveCatalog, status: "error", error: error?.message || "We could not load the campus catalog." };
+      liveCatalog = { ...liveCatalog, status: "error", error: safeCustomerError(error, "We could not load the campus catalog.") };
     }
     render();
   }
@@ -630,7 +638,7 @@
       await refreshCustomerData(true);
       showToast("Refund request submitted for review.");
     } catch (error) {
-      showToast(error?.message || "Could not submit your refund request.");
+      showToast(safeCustomerError(error, "Could not submit your refund request."));
     }
   }
   function liveOrderCard(order) {
@@ -774,7 +782,7 @@
       }
     } catch (error) {
       pushStatus = { loading: false, enabled: false, count: 0 };
-      showToast(error?.message || "Could not update notification settings.");
+      showToast(safeCustomerError(error, "Could not update notification settings."));
     }
     render();
   }
@@ -782,7 +790,7 @@
     const file = input?.files?.[0]; if (!file) return;
     if (!window.UNIVERY_UPLOAD_AVATAR) { showToast("Photo uploads are not ready. Refresh and try again."); input.value = ""; return; }
     try { await window.UNIVERY_UPLOAD_AVATAR(file); showToast("Profile photo updated."); }
-    catch (error) { showToast(error?.message || "Could not update your photo."); }
+    catch (error) { showToast(safeCustomerError(error, "Could not update your photo.")); }
     finally { if (input) input.value = ""; }
   }
   function pageProfile() {
@@ -814,8 +822,8 @@
         : pending ? '<span class="status-pill">PENDING</span>' : '<button class="btn btn-secondary" onclick="' + action + '">Apply</button>';
       const description = identitySetupUnavailable || riderSetupUnavailable
         ? role.key === "rider"
-          ? "Secure rider applications are unavailable until the database migration is applied"
-          : "Merchant ID verification is unavailable until the database migration is applied"
+          ? "Rider applications are temporarily unavailable. Please check back soon."
+          : "Merchant verification is temporarily unavailable. Please check back soon."
         : needsIdentity ? "Identity document required before review"
         : needsRiderVerification ? "Complete required identity and photo verification"
         : pending ? "Under review" : "Request access to this mode";
@@ -930,7 +938,7 @@
       if (runtime.user?.id !== userId) return;
       ambassadorState = { status: "ready", dashboard, error: "" };
     } catch (error) {
-      ambassadorState = { status: "error", dashboard: null, error: error?.message || "Could not load referral data." };
+      ambassadorState = { status: "error", dashboard: null, error: safeCustomerError(error, "Could not load referral data.") };
     }
     render();
   }
@@ -1072,7 +1080,7 @@
         throw Error(chatState.error || "Could not open the store conversation.");
       }
     } catch (error) {
-      showToast(error?.message || "Could not start a conversation with this store.");
+      showToast(safeCustomerError(error, "Could not start a conversation with this store."));
     }
   }
   async function loadChatConversations() {
@@ -1114,7 +1122,7 @@
       applyChatListFilter();
       return true;
     } catch (error) {
-      chatState.status = "error"; chatState.error = error?.message || "Could not load conversations."; render(); return false;
+      chatState.status = "error"; chatState.error = safeCustomerError(error, "Could not load conversations."); render(); return false;
     }
   }
   function ensureChatRealtime() {
@@ -1171,7 +1179,7 @@
       const box = document.getElementById("chat-messages"); if (box) box.scrollTop = box.scrollHeight;
       document.getElementById("chat-message-input")?.focus({ preventScroll: true });
       return true;
-    } catch (error) { chatState.error = error?.message || "Could not open this conversation."; render(); return false; }
+    } catch (error) { chatState.error = safeCustomerError(error, "Could not open this conversation."); render(); return false; }
   }
   function backToChats() {
     chatState.activeId = null; chatState.messages = []; render(); applyChatListFilter();
@@ -1184,7 +1192,7 @@
     if (!body || !id || !runtime.user?.id) return;
     if (body.length > 4000) return showToast("Messages must be 4,000 characters or fewer.");
     const { data: message, error } = await window.UNIVERY_SUPABASE.from("chat_messages").insert({ conversation_id: id, sender_id: runtime.user.id, body }).select("id,conversation_id,sender_id,body,created_at").single();
-    if (error) return showToast(error.message || "Message could not be sent.");
+    if (error) return showToast(safeCustomerError(error, "Message could not be sent."));
     if (!chatState.messages.some((m) => m.id === message.id)) chatState.messages.push(message);
     chatState.conversations = chatState.conversations.map((x) => x.id === id ? { ...x, latest: message, updated_at: message.created_at } : x).sort((a,b) => new Date(b.updated_at)-new Date(a.updated_at));
     render();
@@ -1396,7 +1404,7 @@
         data.drawer = "cart";
         render();
       } catch (error) {
-        showToast(error?.message || "Could not add this product to your bag.");
+        showToast(safeCustomerError(error, "Could not add this product to your bag."));
       }
       return;
     }
@@ -1421,7 +1429,7 @@
         await window.UNIVERY_CUSTOMER_COMMERCE.setCartItemQuantity({ userId: runtime.user?.id, cartId, itemId: id, quantity: item.quantity + amount });
         await refreshCustomerData(true);
       } catch (error) {
-        showToast(error?.message || "Could not update this product quantity.");
+        showToast(safeCustomerError(error, "Could not update this product quantity."));
       }
       return;
     }
@@ -1453,7 +1461,7 @@
       if (error) throw error;
       form.reset();
       showToast("Password updated successfully.");
-    } catch (error) { showToast(error?.message || "Could not update your password."); }
+    } catch (error) { showToast(safeCustomerError(error, "Could not update your password.")); }
   }
   async function changeAccountEmail(event) {
     event.preventDefault();
@@ -1468,7 +1476,7 @@
       if (error) throw error;
       form.reset();
       showToast("Check your inbox to confirm the new email address.");
-    } catch (error) { showToast(error?.message || "Could not update your email."); }
+    } catch (error) { showToast(safeCustomerError(error, "Could not update your email.")); }
   }
   async function signOutOtherSessions() {
     try {
@@ -1477,7 +1485,7 @@
       const { error } = await client.auth.signOut({ scope: "others" });
       if (error) throw error;
       showToast("Other sessions have been signed out.");
-    } catch (error) { showToast(error?.message || "Could not sign out other sessions."); }
+    } catch (error) { showToast(safeCustomerError(error, "Could not sign out other sessions.")); }
   }
   async function checkoutCart(cartId) {
     if (runtime.preview) return checkout();
@@ -1514,7 +1522,7 @@
       }
       window.location.assign(result.authorizationUrl);
     } catch (error) {
-      showToast(error?.message || "Could not start checkout. Please try again.");
+      showToast(safeCustomerError(error, "Could not start checkout. Please try again."));
     }
   }
   async function cancelPendingOrder(orderId) {
@@ -1527,7 +1535,7 @@
       render();
       showToast("Unpaid order cancelled. Reserved stock has been released.");
     } catch (error) {
-      showToast(error?.message || "Could not cancel this order.");
+      showToast(safeCustomerError(error, "Could not cancel this order."));
     }
   }
   async function payExistingOrder(orderId) {
@@ -1542,7 +1550,7 @@
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.authorizationUrl) throw new Error(result.error || "Could not reopen secure checkout.");
       window.location.assign(result.authorizationUrl);
-    } catch (error) { showToast(error?.message || "Could not continue payment."); }
+    } catch (error) { showToast(safeCustomerError(error, "Could not continue payment.")); }
   }
   async function showDeliveryCode(orderId) {
     try {
@@ -1550,7 +1558,7 @@
       if (error) throw error;
       if (!/^\d{6}$/.test(String(data || ""))) throw new Error("Delivery PIN is unavailable. Refresh and try again.");
       alert("Your delivery PIN: " + data + "\\nShare it only with your assigned rider at handoff.");
-    } catch (error) { showToast(error?.message || "Could not retrieve delivery PIN."); }
+    } catch (error) { showToast(safeCustomerError(error, "Could not retrieve delivery PIN.")); }
   }
   async function confirmDelivery(orderId) {
     if (!confirm("Confirm that you personally received this order?")) return;
@@ -1560,7 +1568,7 @@
       await refreshCustomerData(true);
       showToast("Delivery confirmed. Thank you!");
     } catch (error) {
-      showToast(error?.message || "Could not confirm delivery. Please try again.");
+      showToast(safeCustomerError(error, "Could not confirm delivery. Please try again."));
     }
   }
   function openLiveOrder(orderId) {
@@ -1594,7 +1602,7 @@
       data.page = "orders";
       await refreshCustomerData(true);
       render();
-      showToast(error?.message || "Payment verification is still pending. Check Orders shortly.");
+      showToast(safeCustomerError(error, "Payment verification is still pending. Check Orders shortly."));
     }
   }
   function checkout() {
@@ -1654,7 +1662,7 @@
     try {
       order = window.UniveryDomain.assignRider(data.orders, id, "demo-rider", Date.now(), window.UniveryDomain.generateCode(), Date.now() + 8 * 60 * 1000);
     } catch (error) {
-      return showToast(error.message);
+      return showToast(safeCustomerError(error));
     }
     notifyOrderTransition(order, order.history[order.history.length - 1]);
     persist();
@@ -1668,7 +1676,7 @@
     try {
       window.UniveryDomain.verifyPickup(order, { riderId: "demo-rider", code: input?.value, at: Date.now() });
     } catch (error) {
-      return showToast(error.message);
+      return showToast(safeCustomerError(error));
     }
     notifyNewOrderHistory(order, historyLength);
     persist();
@@ -1682,7 +1690,7 @@
     try {
       window.UniveryDomain.verifyDelivery(order, { riderId: "demo-rider", code: input?.value, at: Date.now() });
     } catch (error) {
-      return showToast(error.message);
+      return showToast(safeCustomerError(error));
     }
     notifyNewOrderHistory(order, historyLength);
     persist();
@@ -1759,7 +1767,7 @@
       render();
       showToast("Delivery location saved to your account.");
     } catch (error) {
-      liveAddressState = { ...liveAddressState, status: "error", error: error?.message || "Could not save this delivery location." };
+      liveAddressState = { ...liveAddressState, status: "error", error: safeCustomerError(error, "Could not save this delivery location.") };
       render();
     }
   }
@@ -1773,7 +1781,7 @@
       await refreshCustomerData(true);
       showToast("Delivery location removed.");
     } catch (error) {
-      showToast(error?.message || "Could not remove this delivery location.");
+      showToast(safeCustomerError(error, "Could not remove this delivery location."));
     }
   }
   function toggleService(key, enabled) {
@@ -1793,7 +1801,7 @@
       if (runtime.user?.id !== userId) return;
       liveNotificationsState = { status: "ready", notifications, error: "" };
     } catch (error) {
-      liveNotificationsState = { status: "error", notifications: [], error: error?.message || "Could not load activity." };
+      liveNotificationsState = { status: "error", notifications: [], error: safeCustomerError(error, "Could not load activity.") };
     }
     render();
   }
@@ -1802,7 +1810,7 @@
       await window.UNIVERY_NOTIFICATIONS.markRead(id);
       liveNotificationsState.notifications = liveNotificationsState.notifications.map(item => item.id === id ? { ...item, read_at: new Date().toISOString() } : item);
       render();
-    } catch (error) { showToast(error?.message || "Could not mark this update as read."); }
+    } catch (error) { showToast(safeCustomerError(error, "Could not mark this update as read.")); }
   }
   async function clearNotifications() {
     if (runtime.preview) { data.notifications = []; persist(); render(); return; }
@@ -1810,7 +1818,7 @@
       await window.UNIVERY_NOTIFICATIONS.markAllRead();
       liveNotificationsState.notifications = liveNotificationsState.notifications.map(item => ({ ...item, read_at: item.read_at || new Date().toISOString() }));
       render();
-    } catch (error) { showToast(error?.message || "Could not mark activity as read."); }
+    } catch (error) { showToast(safeCustomerError(error, "Could not mark activity as read.")); }
   }
   async function stopNotificationRealtime() {
     if (notificationRefreshTimer !== null) window.clearTimeout(notificationRefreshTimer);
@@ -1862,7 +1870,7 @@
         render();
         return showToast("Your support request has been sent.");
       } catch (error) {
-        return showToast(error?.message || "We could not send your support request.");
+        return showToast(safeCustomerError(error, "We could not send your support request."));
       }
     }
     const ticket = { id: "SUP-" + Date.now().toString().slice(-6), topic: fd.get("topic"), contact: fd.get("contact"), message: fd.get("message"), order: data.supportOrder || null, at: now() };
@@ -1920,20 +1928,20 @@
     }
     riderLocationSharing = true;
     riderLocationWatchId = navigator.geolocation.watchPosition(
-      (position) => { void writeRiderLocation(position, "available").catch((error) => showToast(error.message || "Could not update your location.")); },
+      (position) => { void writeRiderLocation(position, "available").catch((error) => showToast(safeCustomerError(error, "Could not update your location."))); },
       (error) => {
         if (riderLocationWatchId !== null) navigator.geolocation.clearWatch(riderLocationWatchId);
         if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
         riderLocationWatchId = null;
         riderLocationHeartbeatId = null;
         riderLocationSharing = false;
-        showToast(error.message || "Location permission was not granted."); window.Partner?.refresh?.();
+        showToast(safeCustomerError(error, "Location permission was not granted.")); window.Partner?.refresh?.();
       },
       { enableHighAccuracy: true, maximumAge: 12000, timeout: 20000 }
     );
     riderLocationHeartbeatId = window.setInterval(() => {
       if (riderLocationSharing && riderLastPosition) {
-        void writeRiderLocation(riderLastPosition, "available").catch((error) => showToast(error.message || "Could not refresh your live location."));
+        void writeRiderLocation(riderLastPosition, "available").catch((error) => showToast(safeCustomerError(error, "Could not refresh your live location.")));
       }
     }, 45000);
     showToast("Location sharing requested. Keep this screen open while on duty.");
@@ -1964,7 +1972,7 @@
       if (window.UNIVERY_PUSH?.unsubscribe) await window.UNIVERY_PUSH.unsubscribe().catch(() => {});
       await window.UNIVERY_SIGN_OUT();
     }
-    catch (error) { showToast(error.message || "Could not sign out. Please try again."); }
+    catch (error) { showToast(safeCustomerError(error, "Could not sign out. Please try again.")); }
   }
   function setIdentity(nextRuntime) {
     if (runtime.user?.id !== nextRuntime.user?.id) { window.location.reload(); return; }
