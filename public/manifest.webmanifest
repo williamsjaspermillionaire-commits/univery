@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "UNIVERY — Campus life, made easier",
+  "short_name": "UNIVERY",
+  "description": "Campus food, essentials and services delivered.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#F7F7F2",
+  "theme_color": "#C8FF45",
+  "icons": [
+    { "src": "/univery-mark.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/univery-mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "categories": ["shopping", "food", "lifestyle"]
+}
