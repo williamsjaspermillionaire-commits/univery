@@ -1918,3 +1918,32 @@ html[data-theme="dark"] .tech-learning-form input,html[data-theme="dark"] .tech-
 @keyframes univery-order-ping{0%{transform:scale(.88);opacity:.8}80%,100%{transform:scale(1.32);opacity:0}}
 @media(max-width:760px){.merchant-card,.product-card,.order-card,.category-tile{transition:transform .18s ease,box-shadow .18s ease}.merchant-card:active,.product-card:active,.order-card:active,.category-tile:active{transform:scale(.975)}}
 @media(prefers-reduced-motion:reduce){.merchant-card,.product-card,.order-card,.category-tile,.merchant-art .merchant-art-glyph,.product-art>span:first-child{transition:none!important;animation:none!important}.merchant-open i,.order-symbol.live:after{animation:none!important}.merchant-card:after,.product-card:after{display:none}}
+
+
+/* Checkout motion finish: restrained feedback that clarifies actions without slowing the flow. */
+.drawer-backdrop{animation:univery-backdrop-in .22s ease-out both}
+.drawer.cart-drawer{animation:univery-drawer-arrive .42s cubic-bezier(.16,1,.3,1) both;transform-origin:right center}
+.cart-drawer .drawer-head{animation:univery-drawer-content-in .42s .06s both}
+.cart-drawer .cart-item{animation:univery-cart-row-in .42s cubic-bezier(.16,1,.3,1) both}
+.cart-drawer .cart-item:nth-child(2){animation-delay:.045s}
+.cart-drawer .cart-item:nth-child(3){animation-delay:.09s}
+.cart-drawer .cart-item:nth-child(4){animation-delay:.135s}
+.cart-drawer .cart-item:nth-child(5){animation-delay:.18s}
+.cart-drawer .cart-item:nth-child(n+6){animation-delay:.22s}
+.cart-drawer .qty-control button{transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s,box-shadow .18s}
+.cart-drawer .qty-control button:active{transform:scale(.86);box-shadow:0 0 0 5px rgba(200,255,69,.18)}
+.cart-drawer .qty-control strong{display:inline-block;animation:univery-quantity-pop .24s cubic-bezier(.16,1,.3,1) both}
+.cart-drawer .checkout-btn{position:relative;isolation:isolate;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+.cart-drawer .checkout-btn:before{position:absolute;z-index:-1;top:-60%;left:-45%;width:35%;height:220%;content:"";background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-180%) skewX(-18deg);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover) and (pointer:fine){.cart-drawer .checkout-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(21,21,21,.16)}.cart-drawer .checkout-btn:hover:before{transform:translateX(520%) skewX(-18deg)}}
+.cart-trigger .count-dot{animation:univery-count-pop .34s cubic-bezier(.16,1,.3,1) both}
+.product-card .add-mini{transition:transform .2s cubic-bezier(.16,1,.3,1),box-shadow .2s,background .2s}
+.product-card .add-mini:active{transform:scale(.88) rotate(-8deg);box-shadow:0 0 0 6px rgba(200,255,69,.16)}
+@keyframes univery-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes univery-drawer-arrive{from{opacity:.75;transform:translateX(34px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes univery-drawer-content-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes univery-cart-row-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+@keyframes univery-quantity-pop{0%{transform:scale(.8);opacity:.5}65%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+@keyframes univery-count-pop{0%{transform:scale(.5);opacity:.3}70%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+@media(max-width:760px){.drawer.cart-drawer{animation:univery-drawer-arrive .34s cubic-bezier(.16,1,.3,1) both;transform-origin:bottom center}.cart-drawer .cart-item:nth-child(n+5){animation-delay:.12s}}
+@media(prefers-reduced-motion:reduce){.drawer-backdrop,.drawer.cart-drawer,.cart-drawer .drawer-head,.cart-drawer .cart-item,.cart-drawer .qty-control strong,.cart-trigger .count-dot{animation:none!important}.cart-drawer .qty-control button,.cart-drawer .checkout-btn,.product-card .add-mini{transition:none!important}.cart-drawer .checkout-btn:before{display:none!important}}

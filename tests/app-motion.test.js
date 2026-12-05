@@ -24,3 +24,15 @@ test("marketplace motion supports touch and reduced-motion preferences", () => {
   assert.match(styles, /@media\(max-width:760px\)/);
   assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
 });
+
+
+test("cart and checkout interactions have clear, reduced-motion-safe feedback", () => {
+  assert.match(styles, /univery-drawer-arrive/);
+  assert.match(styles, /univery-cart-row-in/);
+  assert.match(styles, /univery-quantity-pop/);
+  assert.match(styles, /univery-count-pop/);
+  assert.match(styles, /checkout-btn:hover/);
+  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(app, /class=\\"cart-trigger/);
+  assert.match(app, /class=\\"cart-item/);
+});
