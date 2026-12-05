@@ -128,6 +128,8 @@
     data.drawer = "";
   }
   let liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" };
+  let customerLocation = null;
+  let customerLocationRequested = false;
   let liveCartState = { status: "idle", carts: [], error: "" };
   let liveAddressState = { status: "idle", addresses: [], error: "" };
   let liveOrderState = { status: "idle", orders: [], error: "" };
@@ -343,7 +345,7 @@
     const logoImage = isSafeCloudinaryImageUrl(business.logoPath)
       ? '<img src="' + esc(business.logoPath) + '" loading="lazy" decoding="async" alt="" onerror="this.remove()">'
       : "";
-    return '<button class="merchant-card live-merchant-card" onclick="App.openMerchant(\'' + esc(business.id) + '\')"><div class="merchant-art live-merchant-art">' + coverImage + '<span class="live-merchant-logo">' + logoImage + '<span class="merchant-monogram">' + esc(mark) + '</span></span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(business.name) + '</h3><p>' + esc(business.description || business.type || "Campus store") + (business.campusName ? " · " + esc(business.campusName) : "") + '</p></div></div><div class="merchant-foot"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + count + (count === 1 ? " item" : " items") + '</span></div></button>';
+    return '<button class="merchant-card live-merchant-card" onclick="App.openMerchant(\'' + esc(business.id) + '\')"><div class="merchant-art live-merchant-art">' + coverImage + '<span class="live-merchant-logo">' + logoImage + '<span class="merchant-monogram">' + esc(mark) + '</span></span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(business.name) + '</h3><p>' + esc(business.description || business.type || "Campus store") + (business.campusName ? " · " + esc(business.campusName) : "") + (business.distanceLabel ? " · " + esc(business.distanceLabel) : "") + '</p></div></div><div class="merchant-foot"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + count + (count === 1 ? " item" : " items") + '</span></div></button>';
   }
   function liveProductCard(product) {
     const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
@@ -494,6 +496,31 @@
     }
     return '<main class="page-content"><section class="notice-card"><span class="eyebrow">' + esc(role.toUpperCase()) + " ACCESS" + '</span><h1>' + esc(role) + ' workspace is being connected.</h1><p>Your account has this approved role' + (application ? ". Application status: " + esc(application.status) + "." : ".") + ' Live ' + esc(role.toLowerCase()) + ' orders, inventory and earnings are not enabled yet.</p><button class="btn btn-secondary" onclick="App.setMode(\'customer\')">Return to customer browse</button></section></main>';
   }
+  function distanceBetweenKm(from, to) {
+    const valid = (point) => point && Number.isFinite(Number(point.latitude)) && Number.isFinite(Number(point.longitude));
+    if (!valid(from) || !valid(to)) return null;
+    const radians = (degrees) => degrees * Math.PI / 180;
+    const dLat = radians(Number(to.latitude) - Number(from.latitude));
+    const dLon = radians(Number(to.longitude) - Number(from.longitude));
+    const lat1 = radians(Number(from.latitude));
+    const lat2 = radians(Number(to.latitude));
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  async function getCustomerLocation() {
+    if (customerLocation || customerLocationRequested || typeof navigator === "undefined" || !navigator.geolocation) return customerLocation;
+    customerLocationRequested = true;
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+          resolve(customerLocation);
+        },
+        () => resolve(null),
+        { enableHighAccuracy: false, maximumAge: 120000, timeout: 4500 }
+      );
+    });
+  }
   async function refreshLiveCatalog() {
     if (runtime.preview) return;
     const universityId = runtime.profile?.university_id;
@@ -508,7 +535,17 @@
     try {
       const result = await window.UNIVERY_CATALOG.listUniversityCatalog(universityId);
       if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.university_id !== universityId) return;
-      liveCatalog = { ...result, status: "ready", error: "" };
+      const location = await getCustomerLocation();
+      const businesses = (result.businesses || []).map((business) => {
+        const distanceKm = location ? distanceBetweenKm(location, business) : null;
+        return { ...business, distanceKm, distanceLabel: distanceKm == null ? "" : (distanceKm < 1 ? Math.round(distanceKm * 1000) + " m away" : distanceKm.toFixed(1) + " km away") };
+      }).sort((left, right) => {
+        if (left.distanceKm == null && right.distanceKm == null) return left.name.localeCompare(right.name);
+        if (left.distanceKm == null) return 1;
+        if (right.distanceKm == null) return -1;
+        return left.distanceKm - right.distanceKm;
+      });
+      liveCatalog = { ...result, businesses, status: "ready", error: "" };
       void refreshCustomerData();
     } catch (error) {
       if (runtime.preview || runtime.user?.id !== userId) return;
