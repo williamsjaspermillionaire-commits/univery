@@ -72,7 +72,7 @@ begin
       privacy_version=case when p_step=3 then '2026-12-05-prelaunch' else privacy_version end
   where id=v_user_id;
 end;
-$function$
+$function$;
 
 revoke all on function public.save_onboarding_progress(smallint,text,uuid,jsonb,boolean,text,text,text,text,text) from public, anon;
 grant execute on function public.save_onboarding_progress(smallint,text,uuid,jsonb,boolean,text,text,text,text,text) to authenticated;
