@@ -32,7 +32,7 @@ export async function enablePushNotifications(vapidPublicKey = import.meta.env.V
   if (!messaging) throw new Error("Push notifications are not supported in this browser.");
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return { permission, token: null };
-  const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+  const registration = await navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
   const token = await getToken(messaging, { vapidKey: vapidPublicKey, serviceWorkerRegistration: registration });
   return { permission, token: token || null };
 }
@@ -42,7 +42,7 @@ export async function getExistingPushToken(vapidPublicKey = import.meta.env.VITE
   if (Notification.permission !== "granted") return null;
   const messaging = await getFirebaseMessaging();
   if (!messaging) return null;
-  const registration = await navigator.serviceWorker.getRegistration("/firebase-messaging-sw.js");
+  const registration = await navigator.serviceWorker.getRegistration("/service-worker.js");
   if (!registration) return null;
   return getToken(messaging, { vapidKey: vapidPublicKey, serviceWorkerRegistration: registration });
 }
