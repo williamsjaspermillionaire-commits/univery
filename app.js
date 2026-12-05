@@ -2060,7 +2060,7 @@
     const level = String(values.get("level") || "").trim();
     const goal = String(values.get("goal") || "").trim();
     if (!name || !contact || !skill || !level) return showToast("Please complete all required fields.");
-    const clean = (value) => String(value || "").replace(/[\\r\\n]+/g, " ").trim();
+    const clean = (value) => String(value || "").replace(/[\r\n]+/g, " ").trim();
     const submittedAt = new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
     const message = [
       "📩 UNIVERY | TECH SKILL ENQUIRY",
@@ -2082,7 +2082,7 @@
       "Received: " + submittedAt,
       "━━━━━━━━━━━━━━━━━━━━",
       "UNIVERY team: Please follow up with the applicant."
-    ].join("\\n");
+    ].join("\n");
     const url = "https://wa.me/2347077812780?text=" + encodeURIComponent(message);
     window.open(url, "_blank", "noopener,noreferrer");
     closeTechSkillForm();

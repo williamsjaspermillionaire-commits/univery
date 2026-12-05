@@ -46,3 +46,11 @@ test("order progress timeline animates only the actual current and completed sta
   assert.match(styles, /univery-current-ring/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
+
+
+test("product cards have restrained 3D hover depth and theme transitions respect reduced motion", () => {
+  assert.match(styles, /perspective\(900px\)/);
+  assert.match(styles, /univery-theme-reveal/);
+  assert.match(styles, /::view-transition-new\(root\)/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});

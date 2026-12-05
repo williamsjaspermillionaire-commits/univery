@@ -141,6 +141,6 @@ test("public learning enquiry WhatsApp message is structured and source-labelled
   assert.match(home, /LEARNING GOAL/);
   assert.match(home, /Source: Public homepage/);
   assert.match(home, /Received: /);
-  assert.match(home, /\\.join\("\\n"\)/);
-  assert.doesNotMatch(home, /\\.join\("\\\\n"\)/);
+  assert.match(home, /join\("\\n"\)/);
+  assert.doesNotMatch(home, /join\("\\\\n"\)/);
 });

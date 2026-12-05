@@ -1962,3 +1962,13 @@ html[data-theme="dark"] .tech-learning-form input,html[data-theme="dark"] .tech-
 @keyframes univery-current-pulse{0%,100%{box-shadow:0 0 0 4px rgba(200,255,69,.16)}50%{box-shadow:0 0 0 7px rgba(200,255,69,.24)}}
 @keyframes univery-current-ring{0%{transform:scale(.7);opacity:.8}100%{transform:scale(1.55);opacity:0}}
 @media(prefers-reduced-motion:reduce){.timeline-step,.timeline-step.done .timeline-dot,.timeline-step.current .timeline-dot,.timeline-step.current .timeline-dot:after{animation:none!important;transition:none!important}}
+
+
+/* Product browsing and appearance changes: subtle depth, no motion dependency. */
+.product-card{transform:perspective(900px) translateZ(0);transform-style:preserve-3d;transition:transform .32s cubic-bezier(.16,1,.3,1),box-shadow .32s,border-color .32s}
+.product-card .product-art,.product-card .product-image{transform:translateZ(0);transition:transform .55s cubic-bezier(.16,1,.3,1),filter .4s}
+@media(hover:hover) and (pointer:fine){.product-card:hover{transform:perspective(900px) translateY(-5px) rotateX(1deg);box-shadow:0 18px 38px rgba(21,21,21,.12)}.product-card:hover .product-art,.product-card:hover .product-image{transform:translateZ(12px) scale(1.035);filter:saturate(1.08)}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.48s}
+::view-transition-new(root){animation-name:univery-theme-reveal}
+@keyframes univery-theme-reveal{from{clip-path:circle(0 at 50% 8%);opacity:.7}to{clip-path:circle(150% at 50% 8%);opacity:1}}
+@media(prefers-reduced-motion:reduce){.product-card,.product-card .product-art,.product-card .product-image{transform:none!important;transition:none!important}::view-transition-old(root),::view-transition-new(root){animation:none!important}}

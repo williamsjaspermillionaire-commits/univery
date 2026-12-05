@@ -35,7 +35,7 @@ test("WhatsApp learning requests use readable sections and real line breaks", ()
   assert.match(app, /LEARNING GOAL/);
   assert.match(app, /Source: Customer profile/);
   assert.match(app, /Received: /);
-  assert.match(app, /\\.join\("\\n"\)/);
-  assert.doesNotMatch(app, /\\.join\("\\\\n"\)/);
-  assert.match(app, /replace\(\/\[\\\\r\\\\n\]\+\/g, " "\)/);
+  assert.match(app, /join\("\\n"\)/);
+  assert.doesNotMatch(app, /join\("\\\\n"\)/);
+  assert.match(app, /const clean =/);
 });

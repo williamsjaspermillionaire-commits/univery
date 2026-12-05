@@ -450,7 +450,7 @@ export function renderPublicHome() {
       form.reportValidity();
       return;
     }
-    const clean = (value) => String(value || "").replace(/[\\r\\n]+/g, " ").trim();
+    const clean = (value) => String(value || "").replace(/[\r\n]+/g, " ").trim();
     const submittedAt = new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
     const message = [
       "📩 UNIVERY | TECH SKILL ENQUIRY",
@@ -472,7 +472,7 @@ export function renderPublicHome() {
       "Received: " + submittedAt,
       "━━━━━━━━━━━━━━━━━━━━",
       "UNIVERY team: Please follow up with the applicant."
-    ].join("\\n");
+    ].join("\n");
     window.open("https://wa.me/2347077812780?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
   });
   const dialog = root.querySelector(".public-policy-dialog");
