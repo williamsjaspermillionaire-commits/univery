@@ -18,6 +18,8 @@ jobs:
           cache: npm
       - name: Regenerate lockfile with patched gRPC and WebSocket dependencies
         run: npm install --package-lock-only --ignore-scripts
+      - name: Install the regenerated lockfile
+        run: npm ci
       - name: Verify production dependency audit
         run: npm audit --omit=dev
       - name: Run tests
