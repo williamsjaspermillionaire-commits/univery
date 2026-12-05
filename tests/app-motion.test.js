@@ -54,3 +54,11 @@ test("product cards have restrained 3D hover depth and theme transitions respect
   assert.match(styles, /::view-transition-new\(root\)/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
+
+
+test("SPA page, role and theme changes use the View Transitions API when motion is allowed", () => {
+  assert.match(app, /function renderWithTransition\(\)/);
+  assert.match(app, /document\.startViewTransition\(\(\) => render\(\)\)/);
+  assert.match(app, /renderWithTransition\(\);/);
+  assert.match(app, /prefers-reduced-motion: reduce/);
+});
