@@ -58,3 +58,10 @@ test("homepage adds a layered holographic route HUD without external animation d
   assert.match(styles, /univery-hud-float/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
+
+test("mobile hero image overlays never compete for the same corner", () => {
+  assert.match(styles, /\.public-hero-hud \.public-hud-chip\{display:none!important\}/);
+  assert.match(styles, /\.public-hero-location\{top:10px!important/);
+  assert.match(styles, /\.public-hero-label\{left:10px!important;right:10px!important;bottom:10px!important/);
+  assert.match(styles, /max-width:calc\(100% - 20px\)/);
+});
