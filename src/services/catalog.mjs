@@ -100,7 +100,6 @@ export function createCatalogService(client) {
     const campusResult = campusIds.length
       ? await client.from("campuses").select("id,name").in("id", campusIds)
       : { data: [], error: null };
-    if (campusResult.error) throwQueryError("campuses", campusResult.error);
     const campusNames = new Map((campusResult.data || []).map((campus) => [campus.id, campus.name]));
     const businesses = (businessResult.data || []).map((business) => ({
       id: business.id,
