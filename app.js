@@ -2030,6 +2030,8 @@
       const result = window.UNIVERY_INSTALL_APP ? await window.UNIVERY_INSTALL_APP() : { outcome: "unavailable" };
       if (result.outcome === "accepted" || result.outcome === "installed") return showToast("UNIVERY is ready on your device.");
       if (result.outcome === "dismissed") return showToast("Installation was cancelled. You can try again anytime.");
+      if (result.outcome === "external_browser") return showToast("Opening UNIVERY in Chrome. Use Chrome's menu to install if the prompt does not appear.");
+      if (result.outcome === "manual_instructions") return;
       if (result.outcome === "unavailable") return showToast("Open UNIVERY in your browser menu and choose Install app or Add to Home Screen.");
       return showToast("The install prompt could not be opened. Please try again.");
     },
