@@ -292,7 +292,16 @@ export function createCustomerCommerceService(client) {
       .order("created_at", { ascending: false })
       .limit(safeLimit);
     if (error) throw queryError(error, "Could not load your orders.");
-    return data || [];
+    let riderIdentities = [];
+    if ((data || []).some((order) => order.assigned_rider_id)) {
+      const identityResult = await client.rpc("get_my_order_rider_identities");
+      if (!identityResult.error) riderIdentities = identityResult.data || [];
+    }
+    const identitiesByOrder = new Map(riderIdentities.map((identity) => [identity.order_id, identity]));
+    return (data || []).map((order) => ({
+      ...order,
+      rider_public_identity: identitiesByOrder.get(order.id) || null
+    }));
   }
 
   async function requestRefund({ userId, orderId, reason } = {}) {
