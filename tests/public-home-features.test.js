@@ -23,6 +23,15 @@ test("public homepage includes a public tech learning enquiry form", () => {
   assert.match(home, /WhatsApp opens with your details filled in/);
 });
 
+test("homepage has cinematic matrix rain, scan sweep and animated signal ticker", () => {
+  assert.match(home, /public-matrix-rain/);
+  assert.match(home, /public-hero-scan/);
+  assert.match(home, /public-signal-ticker/);
+  assert.match(styles, /@keyframes univery-matrix-fall/);
+  assert.match(styles, /@keyframes univery-scan-sweep/);
+  assert.match(styles, /@keyframes univery-ticker-scroll/);
+});
+
 test("homepage animation is CSS-only, responsive and respects reduced motion", () => {
   assert.match(styles, /@keyframes univery-card-hover/);
   assert.match(styles, /@keyframes univery-orbit-spin/);
