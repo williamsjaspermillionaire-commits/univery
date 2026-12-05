@@ -39,5 +39,5 @@ export function errorMessage(error) {
   if (/Email not confirmed/i.test(message)) return "Check your inbox and verify your email before signing in.";
   if (/rate limit|too many requests/i.test(message)) return "Too many attempts. Wait a little and try again.";
   if (/Failed to fetch|NetworkError|fetch failed/i.test(message)) return "Could not reach UNIVERY. Check your connection and try again.";
-  return message || "Something went wrong. Please try again.";
+  return "We could not complete that request. Please try again shortly.";
 }
