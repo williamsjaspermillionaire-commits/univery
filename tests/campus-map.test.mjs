@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusPlaceFeature } from "../src/services/map.mjs";
 
-test("map remains bounded to the initial Uniport–Choba corridor", () => {
+test("map remains bounded to the Choba launch corridor", () => {
   assert.deepEqual(CAMPUS_PLACE_BOUNDS, { west: 6.86, south: 4.85, east: 6.99, north: 4.96 });
 });
 
@@ -246,4 +246,11 @@ test("public location lookup reports missing directory configuration and admin i
     fetchImpl: async () => ({ ok: false, json: async () => ({ message: "Quota exceeded" }) })
   });
   await assert.rejects(failed.loadOpenStreetMapCandidates(), /Quota exceeded/);
+});
+
+
+test("customer campus map applies hard pan bounds to the Choba area", async () => {
+  const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
+  assert.match(source, /map\.setMaxBounds\(areaBounds\)/);
+  assert.match(source, /map\.setMaxBoundsViscosity\(1\)/);
 });
