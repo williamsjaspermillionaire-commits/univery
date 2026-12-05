@@ -345,7 +345,7 @@ export function renderPublicHome() {
     }
   }
   if (!reduceMotion && "IntersectionObserver" in window) {
-    const revealTargets = root.querySelectorAll(".public-reveal, .public-service-card, .public-step, .public-partner-card, .public-value-grid > div, .public-principle-grid > article, .public-home-link-grid > a");
+    const revealTargets = root.querySelectorAll(".public-reveal, .public-service-card, .public-step, .public-partner-card, .public-value-grid > div, .public-principle-grid > article, .public-home-link-grid > a, .public-feature-float, .public-home-journey, .public-about-image, .public-about-copy, .public-tech-copy, .public-tech-form, .public-faq-list details, .public-final-inner > div");
     const observer = new IntersectionObserver((entries, currentObserver) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
