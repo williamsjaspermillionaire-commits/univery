@@ -6,7 +6,6 @@ const BUSINESS_FIELDS = [
   "business_type",
   "university_id",
   "campus_id",
-  "campus_name",
   "public_address",
   "latitude",
   "longitude",
@@ -97,6 +96,12 @@ export function createCatalogService(client) {
 
     if (businessResult.error) throwQueryError("businesses", businessResult.error);
 
+    const campusIds = [...new Set((businessResult.data || []).map((business) => business.campus_id).filter(Boolean))];
+    const campusResult = campusIds.length
+      ? await client.from("campuses").select("id,name").in("id", campusIds)
+      : { data: [], error: null };
+    if (campusResult.error) throwQueryError("campuses", campusResult.error);
+    const campusNames = new Map((campusResult.data || []).map((campus) => [campus.id, campus.name]));
     const businesses = (businessResult.data || []).map((business) => ({
       id: business.id,
       name: business.name,
@@ -105,7 +110,7 @@ export function createCatalogService(client) {
       type: business.business_type,
       universityId: business.university_id,
       campusId: business.campus_id,
-      campusName: business.campus_name || "",
+      campusName: campusNames.get(business.campus_id) || "",
       publicAddress: business.public_address || "",
       latitude: business.latitude == null ? null : Number(business.latitude),
       longitude: business.longitude == null ? null : Number(business.longitude),
