@@ -59,10 +59,10 @@ async function startCustomerApp() {
       preview: false,
       roles: ["customer"],
       user: { id: "customer-1" },
-      profile: { campus_id: "campus-1" },
+      profile: { campus_id: "campus-1", university_id: "university-1" },
       campusLabel: "University of Port Harcourt · Choba"
     },
-    UNIVERY_CATALOG: { async listCampusCatalog() { return catalog; } },
+    UNIVERY_CATALOG: { async listUniversityCatalog() { return catalog; } },
     UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL(url) { return url.startsWith("https://res.cloudinary.com/"); },
     UniveryDomain: domain,
     addEventListener() {},
