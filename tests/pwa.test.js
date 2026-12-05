@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
+const worker = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const firebase = await readFile(new URL("../src/firebase.js", import.meta.url), "utf8");
+const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+
+test("PWA manifest provides install metadata and icon sizes", () => {
+  assert.equal(manifest.name.startsWith("UNIVERY"), true);
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.scope, "/");
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512"));
+});
+
+test("document declares Android/Desktop and Apple home-screen metadata", () => {
+  assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
+  assert.match(html, /apple-mobile-web-app-capable/);
+  assert.match(html, /apple-touch-icon/);
+});
+
+test("PWA worker caches the app shell but bypasses API requests", () => {
+  assert.match(worker, /request\.mode === "navigate"/);
+  assert.match(worker, /\/rest\|auth\|functions\|storage\|realtime\|api/);
+  assert.match(worker, /onBackgroundMessage/);
+});
+
+test("Firebase messaging reuses the PWA worker registration", () => {
+  assert.match(firebase, /register\("\/service-worker\.js"/);
+  assert.match(firebase, /getRegistration\("\/service-worker\.js"/);
+});
+
+test("main entry imports PWA install and offline support", () => {
+  assert.match(main, /import "\.\/pwa\.js"/);
+});
