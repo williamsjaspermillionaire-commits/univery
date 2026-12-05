@@ -172,7 +172,7 @@ function pageContent(page) {
       <div class="public-wrap">
         <div class="public-story-heading public-reveal"><span class="public-eyebrow">THE JOURNEY, IN MOTION</span><h2>One simple flow.<br><em>Every step connected.</em></h2><p>Scroll through the journey to see how discovery, rider assignment and a verified handover fit together. This is an illustrative walkthrough, not a live order.</p></div>
         <div class="public-story-layout">
-          <div class="public-story-stage" aria-hidden="true">
+          <div class="public-story-stage" data-active-step="0" aria-hidden="true">
             <div class="public-story-stage-grid"></div><div class="public-story-orbit public-story-orbit-a"></div><div class="public-story-orbit public-story-orbit-b"></div>
             <div class="public-story-node public-story-node-store"><span>▣</span><small>LOCAL STORE</small></div>
             <div class="public-story-route"><i></i><i></i><i></i></div>
@@ -365,6 +365,8 @@ export function renderPublicHome() {
     const activateStoryStep = (index) => {
       storySteps.forEach((step, stepIndex) => step.classList.toggle("is-active", stepIndex === index));
       const [number,label,detail] = storyLabels[index] || storyLabels[0];
+      storyCaption.classList.remove("is-changing");
+      window.requestAnimationFrame(() => storyCaption.classList.add("is-changing"));
       storyCaption.querySelector(".public-story-stage-number").textContent = number;
       storyCaption.querySelector("b").textContent = label;
       storyCaption.querySelector("small").textContent = detail;
@@ -394,6 +396,36 @@ export function renderPublicHome() {
       element.style.setProperty("--public-reveal-delay", `${(index % 4) * 75}ms`);
       observer.observe(element);
     });
+  }
+  const photoCards = [...root.querySelectorAll(".public-photo-card")];
+  if (photoCards.length && !reduceMotion && window.matchMedia?.("(min-width: 761px)").matches) {
+    const visiblePhotoCards = new Set();
+    const photoObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) visiblePhotoCards.add(entry.target);
+        else visiblePhotoCards.delete(entry.target);
+      });
+      updatePhotoParallax();
+    }, { rootMargin: "100px 0px 100px 0px" });
+    let photoFrame = 0;
+    const updatePhotoParallax = () => {
+      if (photoFrame) return;
+      photoFrame = window.requestAnimationFrame(() => {
+        const viewportCenter = window.innerHeight * 0.5;
+        visiblePhotoCards.forEach((card) => {
+          const rect = card.getBoundingClientRect();
+          const offset = Math.max(-18, Math.min(18, (viewportCenter - (rect.top + rect.height * 0.5)) * 0.035));
+          card.style.setProperty("--public-photo-parallax", offset.toFixed(1) + "px");
+        });
+        photoFrame = 0;
+      });
+    };
+    photoCards.forEach((card, index) => {
+      card.style.setProperty("--public-reveal-delay", (index * 105) + "ms");
+      photoObserver.observe(card);
+    });
+    window.addEventListener("scroll", updatePhotoParallax, { passive: true });
+    window.addEventListener("resize", updatePhotoParallax, { passive: true });
   }
 
   const menuToggle = root.querySelector(".public-menu-toggle");

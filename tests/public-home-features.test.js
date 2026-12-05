@@ -118,3 +118,17 @@ test("homepage integrates five credited, lazy-loaded free Unsplash photo categor
   assert.match(styles, /@media\(max-width:560px\)/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
+
+
+test("homepage cinematic finishing pass animates photo parallax and story chapter transitions", () => {
+  assert.match(home, /const photoCards = \[\.\.\.root\.querySelectorAll\("\.public-photo-card"\)\]/);
+  assert.match(home, /visiblePhotoCards/);
+  assert.match(home, /updatePhotoParallax/);
+  assert.match(home, /--public-photo-parallax/);
+  assert.match(home, /data-active-step="0"/);
+  assert.match(home, /is-changing/);
+  assert.match(styles, /univery-story-caption-swap/);
+  assert.match(styles, /\.public-photo-card\.public-reveal-visible/);
+  assert.match(styles, /@media\(max-width:760px\)/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
