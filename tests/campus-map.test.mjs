@@ -220,6 +220,23 @@ test("walking directions use Geoapify routing with the requested coordinates", a
   assert.equal(requestUrl.searchParams.get("format"), "geojson");
 });
 
+test("walking directions request turn-by-turn instructions in English", async () => {
+  let requestUrl;
+  const service = createMapService({
+    apiKey: "test-key",
+    fetchImpl: async (url) => {
+      requestUrl = new URL(url);
+      return { ok: true, json: async () => ({ features: [{ properties: { legs: [{ steps: [{ instruction: { text: "Continue ahead." } }] }] } }] }) };
+    }
+  });
+
+  await service.routeBetween({ lat: 4.9, lon: 6.9 }, { lat: 4.91, lon: 6.92 }, "walk", "instruction_details");
+
+  assert.equal(requestUrl.searchParams.get("details"), "instruction_details");
+  assert.equal(requestUrl.searchParams.get("lang"), "en");
+  assert.equal(requestUrl.searchParams.get("mode"), "walk");
+});
+
 test("public location lookup reports missing directory configuration and admin import surfaces provider failures", async () => {
   const missingClient = createMapService({ fetchImpl: async () => assert.fail("must not request without a client") });
   await assert.rejects(missingClient.loadCampusPlaces(), /verified campus location directory/i);
