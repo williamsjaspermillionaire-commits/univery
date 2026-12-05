@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+
+test("marketplace cards have tactile hover and active feedback", () => {
+  assert.match(app, /class="merchant-card"/);
+  assert.match(app, /class="product-card"/);
+  assert.match(app, /class="order-card"/);
+  assert.match(styles, /univery-card-sheen/);
+  assert.match(styles, /merchant-card:hover/);
+  assert.match(styles, /product-card:hover/);
+  assert.match(styles, /order-card:hover/);
+});
+
+test("active orders and store availability have restrained motion cues", () => {
+  assert.match(styles, /univery-order-ping/);
+  assert.match(styles, /univery-availability-pulse/);
+});
+
+test("marketplace motion supports touch and reduced-motion preferences", () => {
+  assert.match(styles, /@media\(max-width:760px\)/);
+  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
+});
