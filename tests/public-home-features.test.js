@@ -100,3 +100,21 @@ test("homepage scroll reveals include the campus image, learning form, FAQ and f
   assert.match(styles, /univery-cta-arrive/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
+
+
+test("homepage integrates five credited, lazy-loaded free Unsplash photo categories", () => {
+  assert.match(home, /public-photo-showcase/);
+  assert.match(home, /public-photo-students/);
+  assert.match(home, /public-photo-food/);
+  assert.match(home, /public-photo-merchants/);
+  assert.match(home, /public-photo-rider/);
+  assert.match(home, /public-photo-market/);
+  assert.equal((home.match(/loading="lazy" decoding="async"/g) || []).length >= 5, true);
+  assert.match(home, /Photo by Vitaly Gariev/);
+  assert.match(home, /Photo by Omar Maldonado/);
+  assert.match(home, /Photo by Charles Puaud/);
+  assert.match(home, /Unsplash License/);
+  assert.match(styles, /\.public-photo-grid/);
+  assert.match(styles, /@media\(max-width:560px\)/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
