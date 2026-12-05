@@ -1,3 +1,4 @@
+import "./pwa.js";
 import { firebaseApp } from "./firebase.js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { renderMissingConfiguration, startAuthentication } from "./auth.js";
