@@ -1892,3 +1892,29 @@ html[data-theme="dark"] .tech-learning-panel h2,html[data-theme="system"] .tech-
 html[data-theme="dark"] .tech-learning-dialog,html[data-theme="system"] .tech-learning-dialog{background:#242722;color:#f3f4ed;border-color:rgba(255,255,255,.14)}
 html[data-theme="dark"] .tech-learning-form input,html[data-theme="dark"] .tech-learning-form select,html[data-theme="dark"] .tech-learning-form textarea,html[data-theme="system"] .tech-learning-form input,html[data-theme="system"] .tech-learning-form select,html[data-theme="system"] .tech-learning-form textarea{background:#1b1d19;color:#f3f4ed;border-color:rgba(255,255,255,.17)}
 @media(max-width:560px){.tech-learning-panel{padding:18px}.tech-learning-actions{flex-direction:column-reverse}.tech-learning-actions .btn{width:100%}}
+
+/* UNIVERY marketplace motion layer: tactile discovery, restrained and mobile-safe. */
+.merchant-card,.product-card,.order-card,.category-tile{position:relative;transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s,border-color .24s,background .24s}
+.merchant-card,.product-card{isolation:isolate}
+.merchant-card:after,.product-card:after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 20%,rgba(200,255,69,.16) 48%,transparent 72%);transform:translateX(-115%);transition:opacity .2s}
+.merchant-art .merchant-art-glyph{transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
+.product-art>span:first-child{transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s}
+.merchant-open i{animation:univery-availability-pulse 2.4s ease-out infinite}
+.order-symbol.live{position:relative;isolation:isolate}
+.order-symbol.live:after{content:"";position:absolute;inset:-4px;border:1px solid rgba(200,255,69,.8);border-radius:11px;animation:univery-order-ping 2.2s ease-out infinite}
+.category-tile{overflow:hidden}
+.category-tile:after{content:"";position:absolute;inset:auto -25% -55% auto;width:95px;height:95px;border-radius:50%;background:rgba(200,255,69,.2);filter:blur(24px);opacity:0;transition:opacity .25s}
+@media(hover:hover) and (pointer:fine){
+ .merchant-card:hover,.product-card:hover,.order-card:hover{transform:translateY(-5px);border-color:rgba(145,174,72,.48);box-shadow:0 18px 42px rgba(21,21,21,.105)}
+ .merchant-card:hover:after,.product-card:hover:after{opacity:1;animation:univery-card-sheen .75s ease both}
+ .merchant-card:hover .merchant-art-glyph{transform:translateY(-5px) scale(1.12) rotate(-5deg);filter:drop-shadow(0 9px 9px rgba(21,21,21,.16))}
+ .product-card:hover .product-art>span:first-child{transform:translateY(-4px) scale(1.12) rotate(-4deg);filter:drop-shadow(0 12px 9px rgba(21,21,21,.18))}
+ .category-tile:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(21,21,21,.08)}
+ .category-tile:hover:after{opacity:1}
+}
+.merchant-card:active,.product-card:active,.order-card:active,.category-tile:active{transform:scale(.985)}
+@keyframes univery-card-sheen{0%{transform:translateX(-115%)}100%{transform:translateX(115%)}}
+@keyframes univery-availability-pulse{0%{box-shadow:0 0 0 0 rgba(200,255,69,.55)}70%,100%{box-shadow:0 0 0 7px rgba(200,255,69,0)}}
+@keyframes univery-order-ping{0%{transform:scale(.88);opacity:.8}80%,100%{transform:scale(1.32);opacity:0}}
+@media(max-width:760px){.merchant-card,.product-card,.order-card,.category-tile{transition:transform .18s ease,box-shadow .18s ease}.merchant-card:active,.product-card:active,.order-card:active,.category-tile:active{transform:scale(.975)}}
+@media(prefers-reduced-motion:reduce){.merchant-card,.product-card,.order-card,.category-tile,.merchant-art .merchant-art-glyph,.product-art>span:first-child{transition:none!important;animation:none!important}.merchant-open i,.order-symbol.live:after{animation:none!important}.merchant-card:after,.product-card:after{display:none}}
