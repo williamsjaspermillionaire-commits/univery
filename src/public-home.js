@@ -39,7 +39,7 @@ function renderPolicy(key) {
   const dialog = root.querySelector(".public-policy-dialog");
   if (!policy || !dialog) return;
   const content = dialog.querySelector(".public-policy-content");
-  content.innerHTML = '<span class="public-eyebrow">' + escapeHtml(policy.version) + '</span><h2 id="public-policy-title">' + escapeHtml(policy.title) + '</h2><p>' + escapeHtml(policy.intro) + '</p><ul>' + policy.points.map((point) => "<li>" + escapeHtml(point) + "</li>").join("") + '</ul><p class="public-policy-note">These are current product drafts and require review before public launch.</p>';
+  content.innerHTML = '<span class="public-eyebrow">' + escapeHtml(policy.version) + '</span><h2 id="public-policy-title">' + escapeHtml(policy.title) + '</h2><p>' + escapeHtml(policy.intro) + '</p>' + (policy.sections || []).map(([heading, paragraphs]) => '<section class="public-policy-section"><h3>' + escapeHtml(heading) + '</h3>' + paragraphs.map((paragraph) => '<p>' + escapeHtml(paragraph) + '</p>').join("") + '</section>').join("") + '<p class="public-policy-note">' + escapeHtml(policy.launchNote || "This document requires review before public launch.") + '</p>';
   if (typeof dialog.showModal === "function") dialog.showModal();
   else dialog.setAttribute("open", "");
 }
