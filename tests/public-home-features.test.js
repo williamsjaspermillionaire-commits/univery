@@ -78,3 +78,14 @@ test("homepage unfolds a scroll-led order story with an evolving route scene", (
   assert.match(styles, /position:sticky/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
+
+
+test("homepage scroll reveals include the campus image, learning form, FAQ and final call to action", () => {
+  assert.match(home, /\.public-about-image, \.public-about-copy, \.public-tech-copy, \.public-tech-form/);
+  assert.match(home, /\.public-faq-list details/);
+  assert.match(home, /\.public-final-inner > div/);
+  assert.match(styles, /clip-path:inset\(0 0 0 100% round 22px\)/);
+  assert.match(styles, /univery-caption-rise/);
+  assert.match(styles, /univery-cta-arrive/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
