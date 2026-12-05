@@ -132,3 +132,15 @@ test("homepage cinematic finishing pass animates photo parallax and story chapte
   assert.match(styles, /@media\(max-width:760px\)/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
+
+
+test("public learning enquiry WhatsApp message is structured and source-labelled", () => {
+  assert.match(home, /UNIVERY \\| TECH SKILL ENQUIRY/);
+  assert.match(home, /APPLICANT DETAILS/);
+  assert.match(home, /LEARNING PATH/);
+  assert.match(home, /LEARNING GOAL/);
+  assert.match(home, /Source: Public homepage/);
+  assert.match(home, /Received: /);
+  assert.match(home, /join\("\\n"\)/);
+  assert.doesNotMatch(home, /join\("\\\\n"\)/);
+});
