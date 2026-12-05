@@ -148,7 +148,7 @@ function pageContent(page) {
         <div class="public-hero-actions"><button type="button" class="public-button public-button-lime" data-public-auth="register">Get started ${icon("arrow")}</button><a class="public-button public-button-glass" href="/explore">Explore campus ${icon("arrow")}</a></div>
         <div class="public-location">${icon("pin")}<span><small>STARTING AT</small><strong>University of Port Harcourt · Choba</strong></span></div>
       </div>
-      <div class="public-hero-visual"><img src="/francis-odeyemi-campus.jpg" alt="Students using their phones together on campus" width="1920" height="1280" fetchpriority="high"><div class="public-matrix-rain" aria-hidden="true"><span>01 ﾕ 0 ﾘ 1 ﾊ 0 ﾐ 1 ﾖ 0 ﾗ 1 ﾇ 0 ﾄ 1 ﾅ 0 ﾎ 1 ﾏ 0 ﾕ 1 ﾘ</span><span>ﾊ 1 0 ﾐ ﾖ 1 ﾇ 0 ﾄ ﾅ 1 0 ﾎ ﾏ 0 ﾕ 1 ﾘ 0 ﾊ 1 ﾐ 0</span><span>0 ﾖ 1 ﾗ ﾇ 0 1 ﾄ ﾅ 0 ﾎ 1 ﾏ 0 ﾕ ﾘ 1 0 ﾊ ﾐ 1 ﾖ</span><span>ﾕ 0 1 ﾘ ﾊ 0 ﾐ 1 ﾖ ﾗ 0 ﾇ 1 ﾄ 0 ﾅ ﾎ 1 0 ﾏ ﾕ</span><span>1 ﾊ 0 ﾐ 1 ﾖ 0 ﾗ ﾇ 1 0 ﾄ ﾅ 1 ﾎ 0 ﾏ 1 ﾕ 0 ﾘ</span><span>ﾘ 0 ﾊ 1 ﾐ 0 ﾖ 1 ﾗ 0 ﾇ 1 ﾄ ﾅ 0 ﾎ 1 ﾏ 0 ﾕ 1</span><span>0 ﾐ 1 ﾖ ﾗ 0 ﾇ 1 ﾄ 0 ﾅ 1 ﾎ 0 ﾏ 1 ﾕ 0 ﾘ 1 ﾊ</span><span>ﾅ 1 ﾎ 0 ﾏ 1 ﾕ 0 ﾘ 1 ﾊ 0 ﾐ 1 ﾖ 0 ﾗ 1 ﾇ 0 ﾄ</span></div><div class="public-hero-scan" aria-hidden="true"></div><div class="public-hero-photo-shade"></div><div class="public-hero-label"><span class="public-label-icon">${icon("bag")}</span><span><small>ONE CAMPUS CONNECTION</small><strong>Stores, services and delivery</strong></span></div><div class="public-hero-location">${icon("pin")} UNIPORT · CHOBA</div></div>
+      <div class="public-hero-visual"><img src="/francis-odeyemi-campus.jpg" alt="Students using their phones together on campus" width="1920" height="1280" fetchpriority="high"><canvas class="public-particle-canvas" aria-hidden="true"></canvas><div class="public-matrix-rain" aria-hidden="true"><span>01 ﾕ 0 ﾘ 1 ﾊ 0 ﾐ 1 ﾖ 0 ﾗ 1 ﾇ 0 ﾄ 1 ﾅ 0 ﾎ 1 ﾏ 0 ﾕ 1 ﾘ</span><span>ﾊ 1 0 ﾐ ﾖ 1 ﾇ 0 ﾄ ﾅ 1 0 ﾎ ﾏ 0 ﾕ 1 ﾘ 0 ﾊ 1 ﾐ 0</span><span>0 ﾖ 1 ﾗ ﾇ 0 1 ﾄ ﾅ 0 ﾎ 1 ﾏ 0 ﾕ ﾘ 1 0 ﾊ ﾐ 1 ﾖ</span><span>ﾕ 0 1 ﾘ ﾊ 0 ﾐ 1 ﾖ ﾗ 0 ﾇ 1 ﾄ 0 ﾅ ﾎ 1 0 ﾏ ﾕ</span><span>1 ﾊ 0 ﾐ 1 ﾖ 0 ﾗ ﾇ 1 0 ﾄ ﾅ 1 ﾎ 0 ﾏ 1 ﾕ 0 ﾘ</span><span>ﾘ 0 ﾊ 1 ﾐ 0 ﾖ 1 ﾗ 0 ﾇ 1 ﾄ ﾅ 0 ﾎ 1 ﾏ 0 ﾕ 1</span><span>0 ﾐ 1 ﾖ ﾗ 0 ﾇ 1 ﾄ 0 ﾅ 1 ﾎ 0 ﾏ 1 ﾕ 0 ﾘ 1 ﾊ</span><span>ﾅ 1 ﾎ 0 ﾏ 1 ﾕ 0 ﾘ 1 ﾊ 0 ﾐ 1 ﾖ 0 ﾗ 1 ﾇ 0 ﾄ</span></div><div class="public-hero-scan" aria-hidden="true"></div><div class="public-hero-photo-shade"></div><div class="public-hero-label"><span class="public-label-icon">${icon("bag")}</span><span><small>ONE CAMPUS CONNECTION</small><strong>Stores, services and delivery</strong></span></div><div class="public-hero-location">${icon("pin")} UNIPORT · CHOBA</div></div>
     </section>
     <div class="public-signal-ticker" aria-label="Discover, order, track and learn"><div class="public-signal-track"><span>DISCOVER CAMPUS</span><i>✳</i><span>SHOP LOCAL</span><i>✳</i><span>TRACK YOUR ORDER</span><i>✳</i><span>MEET YOUR RIDER</span><i>✳</i><span>LEARN TECH SKILLS</span><i>✳</i><span>DISCOVER CAMPUS</span><i>✳</i><span>SHOP LOCAL</span><i>✳</i><span>TRACK YOUR ORDER</span><i>✳</i><span>MEET YOUR RIDER</span><i>✳</i><span>LEARN TECH SKILLS</span><i>✳</i></div></div>
     <section class="public-live-features public-wrap" aria-label="UNIVERY platform features">
@@ -215,6 +215,72 @@ export function renderPublicHome() {
     </div>`;
 
   const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const particleCanvas = root.querySelector(".public-particle-canvas");
+  const particleHost = particleCanvas?.parentElement;
+  if (particleCanvas && particleHost && !reduceMotion) {
+    const context = particleCanvas.getContext("2d", { alpha: true });
+    if (context) {
+      let width = 0, height = 0, frame = 0, pointerX = -1000, pointerY = -1000;
+      const compact = window.matchMedia?.("(max-width: 760px)").matches;
+      const particles = Array.from({ length: compact ? 28 : 58 }, () => ({
+        x: Math.random(), y: Math.random(), size: Math.random() * 1.5 + 0.45,
+        speed: Math.random() * 0.00045 + 0.00012, drift: (Math.random() - 0.5) * 0.00022,
+        phase: Math.random() * Math.PI * 2
+      }));
+      const resize = () => {
+        const rect = particleHost.getBoundingClientRect();
+        width = Math.max(1, rect.width); height = Math.max(1, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1 : 1.5);
+        particleCanvas.width = Math.round(width * dpr); particleCanvas.height = Math.round(height * dpr);
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      const draw = (time) => {
+        if (document.visibilityState !== "visible") { frame = 0; return; }
+        context.clearRect(0, 0, width, height);
+        const points = particles.map((p) => {
+          p.y -= p.speed * 16; p.x += p.drift * 16;
+          if (p.y < -0.04) { p.y = 1.04; p.x = Math.random(); }
+          if (p.x < -0.04) p.x = 1.04; if (p.x > 1.04) p.x = -0.04;
+          const pulse = 0.55 + Math.sin(time * 0.0008 + p.phase) * 0.25;
+          return { x: p.x * width, y: p.y * height, r: p.size, a: pulse };
+        });
+        for (let i = 0; i < points.length; i++) {
+          const a = points[i];
+          for (let j = i + 1; j < points.length; j++) {
+            const b = points[j], dx = a.x - b.x, dy = a.y - b.y, distance = Math.hypot(dx, dy);
+            if (distance < (compact ? 72 : 105)) {
+              context.strokeStyle = "rgba(200,255,69," + ((1 - distance / (compact ? 72 : 105)) * 0.17) + ")";
+              context.lineWidth = 0.65; context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
+            }
+          }
+          const dx = pointerX - a.x, dy = pointerY - a.y, distance = Math.hypot(dx, dy);
+          if (distance < 125) { context.strokeStyle = "rgba(200,255,69," + ((1 - distance / 125) * 0.42) + ")"; context.lineWidth = 0.8; context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(pointerX, pointerY); context.stroke(); }
+          context.fillStyle = "rgba(211,255,116," + a.a + ")"; context.beginPath(); context.arc(a.x, a.y, a.r, 0, Math.PI * 2); context.fill();
+        }
+        frame = window.requestAnimationFrame(draw);
+      };
+      const start = () => { if (!frame && document.visibilityState === "visible") frame = window.requestAnimationFrame(draw); };
+      const stop = () => { if (frame) window.cancelAnimationFrame(frame); frame = 0; };
+      resize(); start();
+      if ("ResizeObserver" in window) new ResizeObserver(resize).observe(particleHost); else window.addEventListener("resize", resize, { passive: true });
+      particleHost.addEventListener("pointermove", (event) => { const rect = particleHost.getBoundingClientRect(); pointerX = event.clientX - rect.left; pointerY = event.clientY - rect.top; }, { passive: true });
+      particleHost.addEventListener("pointerleave", () => { pointerX = -1000; pointerY = -1000; }, { passive: true });
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") start(); else stop(); });
+    }
+  }
+  if (!reduceMotion && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) {
+    root.querySelectorAll(".public-feature-float, .public-service-card, .public-partner-card").forEach((card) => {
+      card.addEventListener("pointermove", (event) => {
+        const rect = card.getBoundingClientRect(), x = (event.clientX - rect.left) / rect.width - 0.5, y = (event.clientY - rect.top) / rect.height - 0.5;
+        card.style.setProperty("--tilt-x", (y * -4).toFixed(2) + "deg"); card.style.setProperty("--tilt-y", (x * 5).toFixed(2) + "deg");
+      }, { passive: true });
+      card.addEventListener("pointerleave", () => { card.style.setProperty("--tilt-x", "0deg"); card.style.setProperty("--tilt-y", "0deg"); }, { passive: true });
+    });
+    root.querySelectorAll(".public-button-lime").forEach((button) => {
+      button.addEventListener("pointermove", (event) => { const rect = button.getBoundingClientRect(); button.style.setProperty("--magnetic-x", ((event.clientX - rect.left - rect.width / 2) * 0.08).toFixed(1) + "px"); button.style.setProperty("--magnetic-y", ((event.clientY - rect.top - rect.height / 2) * 0.1).toFixed(1) + "px"); }, { passive: true });
+      button.addEventListener("pointerleave", () => { button.style.setProperty("--magnetic-x", "0px"); button.style.setProperty("--magnetic-y", "0px"); }, { passive: true });
+    });
+  }
   if (!reduceMotion && "IntersectionObserver" in window) {
     const revealTargets = root.querySelectorAll(".public-reveal, .public-service-card, .public-step, .public-partner-card, .public-value-grid > div, .public-principle-grid > article, .public-home-link-grid > a");
     const observer = new IntersectionObserver((entries, currentObserver) => {
