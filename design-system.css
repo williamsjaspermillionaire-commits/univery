@@ -1146,3 +1146,17 @@ button,.btn,.btn-primary,.btn-secondary,.primary,.primary-action{min-height:42px
   .side-nav,.auth-visual{border-width:2px!important}
   .auth-field input,.auth-field select{border-width:2px!important}
 }
+
+.univery-directions-popup .leaflet-popup-content-wrapper{overflow:hidden;border:1px solid var(--u-line);border-radius:16px;background:var(--u-surface);color:var(--u-text);box-shadow:0 12px 36px rgba(0,0,0,.22)}
+.univery-directions-popup .leaflet-popup-content{width:min(280px,calc(100vw - 76px))!important;margin:14px}
+.univery-directions-popup .leaflet-popup-tip{background:var(--u-surface)}
+.univery-directions-card{display:grid;gap:7px;max-height:300px;overflow:auto}
+.univery-directions-title{font-size:14px;font-weight:850}
+.univery-directions-destination{font-size:12px;font-weight:750;line-height:1.4}
+.univery-directions-summary{margin:0;padding:8px 10px;border-radius:10px;background:var(--u-surface-2);font-size:12px;font-weight:850}
+.univery-directions-origin{color:var(--u-text-2);font-size:10px}
+.univery-directions-steps-title{margin-top:3px;font-size:11px;font-weight:850}
+.univery-directions-steps{display:grid;gap:7px;margin:0;padding-left:21px;color:var(--u-text);font-size:11px;line-height:1.45}
+.univery-directions-steps li{padding-left:2px}
+.univery-directions-external{display:inline-flex;justify-content:center;align-items:center;min-height:36px;margin-top:4px;padding:8px 12px;border-radius:999px;background:var(--u-ink);color:var(--u-bg)!important;font-size:11px;font-weight:800;text-decoration:none}
+.univery-directions-external:hover,.univery-directions-external:focus-visible{outline:2px solid var(--u-lime);outline-offset:2px}
