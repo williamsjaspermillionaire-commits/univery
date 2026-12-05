@@ -174,7 +174,10 @@ export function bindRoleApplicationForm(root, {
       }
       return result;
     } catch (submissionError) {
-      const text = submissionError?.message || "Your request could not be submitted. Please try again.";
+      const rawMessage = String(submissionError?.message || "");
+      const text = /PGRST\\d+|SQLSTATE|Postgres|PostgREST|Supabase|schema cache|permission denied|row[- ]level security|JWT|duplicate key|constraint|does not exist/i.test(rawMessage)
+        ? "Your request could not be submitted. Please try again shortly."
+        : (rawMessage.length <= 180 ? rawMessage : "Your request could not be submitted. Please try again shortly.");
       if (feedback) {
         feedback.textContent = text;
         feedback.setAttribute("role", "alert");
