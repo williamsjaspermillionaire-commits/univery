@@ -150,6 +150,18 @@ function pageContent(page) {
       </div>
       <div class="public-hero-visual"><img src="/francis-odeyemi-campus.jpg" alt="Students using their phones together on campus" width="1920" height="1280" fetchpriority="high"><div class="public-hero-photo-shade"></div><div class="public-hero-label"><span class="public-label-icon">${icon("bag")}</span><span><small>ONE CAMPUS CONNECTION</small><strong>Stores, services and delivery</strong></span></div><div class="public-hero-location">${icon("pin")} UNIPORT · CHOBA</div></div>
     </section>
+    <section class="public-live-features public-wrap" aria-label="UNIVERY platform features">
+      <div class="public-feature-orbit" aria-hidden="true"><span></span><i></i><b></b></div>
+      <div class="public-live-copy"><span class="public-eyebrow"><i></i> BUILT FOR REAL CAMPUS MOVEMENT</span><h2>From the nearest store<br><em>to your doorstep.</em></h2><p>Discover participating businesses across your university, see options ranked with location in mind, and follow your order as it moves through the delivery process.</p>
+        <div class="public-feature-pills"><span>${icon("pin")} Location-aware discovery</span><span>${icon("rider")} Assigned rider details</span><span>${icon("shield")} Pickup &amp; delivery PINs</span></div>
+        <a class="public-text-link" href="/explore">Explore how it works ${icon("arrow")}</a>
+      </div>
+      <div class="public-feature-stack" aria-label="Order journey">
+        <article class="public-feature-float public-float-one"><span class="public-float-icon">${icon("store")}</span><div><small>STEP 01</small><strong>Choose a campus store</strong><em>Browse available listings</em></div><span class="public-float-check">${icon("check")}</span></article>
+        <article class="public-feature-float public-float-two"><span class="public-float-icon">${icon("rider")}</span><div><small>STEP 02</small><strong>Rider gets assigned</strong><em>See rider identity in your order</em></div><span class="public-float-check">${icon("check")}</span></article>
+        <article class="public-feature-float public-float-three"><span class="public-float-icon">${icon("shield")}</span><div><small>STEP 03</small><strong>Verify your handover</strong><em>Use order PIN checks</em></div><span class="public-float-check">${icon("check")}</span></article>
+      </div>
+    </section>
     <section class="public-value-strip"><div class="public-wrap public-value-grid"><div class="public-reveal"><span>${icon("discover")}</span><strong>Discover nearby listings</strong><p>Browse participating stores and the products they have made available.</p></div><div class="public-reveal"><span>${icon("order")}</span><strong>Keep your order together</strong><p>Use one account to check details, manage orders and view updates.</p></div><div class="public-reveal"><span>${icon("campus")}</span><strong>Start with your campus</strong><p>See options based on approved listings and active service zones.</p></div></div></section>
     <section class="public-section public-home-links"><div class="public-wrap"><div class="public-section-heading public-reveal"><div><span class="public-eyebrow">YOUR DAY, A LITTLE SIMPLER</span><h2>Find the local option.<br><em>Understand what comes next.</em></h2></div><p>UNIVERY is designed to make the steps from discovery to delivery clear. Browse real listings that are available to your area, check the details, then use your account to follow your order.</p></div>
       <div class="public-home-journey">${stepsContent()}</div>
@@ -157,6 +169,22 @@ function pageContent(page) {
     <section class="public-section public-services"><div class="public-wrap"><div class="public-section-heading public-reveal"><div><span class="public-eyebrow">ONE CAMPUS, MANY EVERYDAY NEEDS</span><h2>More of campus,<br><em>within reach.</em></h2></div><p>Start with the categories that matter to your day. The catalogue reflects participating businesses and active availability, not a promise that every category is currently listed.</p></div>${servicesContent()}<div class="public-inline-link"><a class="public-text-link" href="/explore">See how campus discovery works ${icon("arrow")}</a></div></div></section>
     <section class="public-section public-about"><div class="public-wrap public-about-grid"><div class="public-about-image public-reveal"><img src="/uniport-campus-library.jpg" alt="Donald E. U. Ekong Library at the University of Port Harcourt" width="1080" height="608" loading="lazy"><span class="public-image-caption">UNIVERSITY OF PORT HARCOURT · CHOBA</span></div><div class="public-about-copy public-reveal"><span class="public-eyebrow">MADE FOR CAMPUS LIFE</span><h2>Local businesses.<br><em>One connected place.</em></h2><p>Campus life works best when the useful things nearby are easier to find. UNIVERY connects customers with approved local stores and services, and gives each participating role a clear way to manage its part of the order journey.</p><a class="public-text-link" href="/about">Learn about UNIVERY ${icon("arrow")}</a></div></div></section>
     <section class="public-section public-coverage"><div class="public-wrap">${coverageContent()}</div></section>
+    <section class="public-tech-learning" id="learn-tech">
+      <div class="public-tech-glow" aria-hidden="true"></div>
+      <div class="public-tech-inner public-wrap">
+        <div class="public-tech-copy"><span class="public-eyebrow">YOUR NEXT CHAPTER STARTS HERE</span><h2>Curious about tech?<br><em>Let's build your skills.</em></h2><p>From cybersecurity and ethical hacking to web development, programming, networking and more — tell us what you want to learn. UNIVERY will receive your request on WhatsApp.</p><div class="public-tech-tags"><span>Cybersecurity</span><span>Web development</span><span>Programming</span><span>Data analysis</span><span>Networking &amp; ICT</span><span>Roblox development</span></div></div>
+        <form class="public-tech-form" id="public-tech-form">
+          <div class="public-tech-form-head"><span class="public-tech-form-icon">${icon("campus")}</span><div><strong>Find your learning path</strong><small>Quick enquiry · WhatsApp follow-up</small></div></div>
+          <label for="public-tech-name">Your name</label><input id="public-tech-name" name="name" autocomplete="name" maxlength="80" required placeholder="e.g. Ada John">
+          <label for="public-tech-contact">Phone or email</label><input id="public-tech-contact" name="contact" maxlength="120" required placeholder="How can we reach you?">
+          <label for="public-tech-skill">What would you like to learn?</label><select id="public-tech-skill" name="skill" required><option value="">Choose a tech skill</option><option>Cybersecurity &amp; ethical hacking</option><option>Web development</option><option>Software development &amp; programming</option><option>Data analysis</option><option>Networking &amp; ICT</option><option>Roblox development</option><option>Data annotation</option><option>UI/UX design</option><option>Cloud computing &amp; DevOps</option><option>Other tech skill</option></select>
+          <label for="public-tech-level">Your current level</label><select id="public-tech-level" name="level" required><option value="">Select your level</option><option>Complete beginner</option><option>Basic knowledge</option><option>Intermediate</option><option>Advanced</option></select>
+          <label for="public-tech-goal">What do you hope to achieve? <span>(optional)</span></label><textarea id="public-tech-goal" name="goal" rows="2" maxlength="500" placeholder="Tell us what you want to build or learn"></textarea>
+          <button class="public-button public-button-lime public-tech-submit" type="submit">Send learning request ${icon("arrow")}</button>
+          <small class="public-tech-privacy">WhatsApp opens with your details filled in. You choose whether to send them.</small>
+        </form>
+      </div>
+    </section>
     <section class="public-partners"><div class="public-wrap"><div class="public-section-heading public-partners-heading public-reveal"><div><span class="public-eyebrow">BUILT WITH THE CAMPUS COMMUNITY</span><h2>Make room for<br><em>local partners.</em></h2></div><p>Local merchants, delivery partners and ambassadors each contribute in different ways. Partner access requires an application and review.</p></div>${partnersContent()}</div></section>
     <section class="public-home-faq public-section"><div class="public-wrap public-faq-grid"><div class="public-faq-intro public-reveal"><span class="public-eyebrow">A FEW THINGS TO KNOW</span><h2>Good questions.<br><em>Clear answers.</em></h2><p>New to UNIVERY? Start with the basics about availability, orders and partner applications.</p><a class="public-text-link" href="/help">Visit help and FAQs ${icon("arrow")}</a></div><div class="public-faq-list public-home-faq-preview"><details><summary>Where is UNIVERY available? <span>+</span></summary><p>We are starting at the University of Port Harcourt in Choba and nearby communities. Active stores and delivery options depend on approved listings and service zones.</p></details><details><summary>Do I need an account to order? <span>+</span></summary><p>Yes. Create an account and complete campus setup to use customer ordering features. You can explore this public website before signing up.</p></details><details><summary>Are partner applications automatically approved? <span>+</span></summary><p>No. Merchant, rider and ambassador applications are reviewed before access is granted.</p></details></div></div></section>
     <section class="public-final-cta"><div class="public-wrap public-final-inner"><div><span class="public-eyebrow">CAMPUS LIFE, MADE EASIER</span><h2>Everything your campus needs,<br><em>in one connected place.</em></h2><p>Explore UNIVERY first, then create an account when you are ready to take the next step.</p></div><div><button type="button" class="public-button public-button-lime" data-public-auth="register">Create an account ${icon("arrow")}</button><a class="public-button public-button-outline" href="/explore">Explore campus</a></div></div></section>`;
@@ -216,6 +244,25 @@ export function renderPublicHome() {
     window.UNIVERY_OPEN_AUTH?.(button.dataset.publicAuth, button.dataset.publicRole || "");
   }));
   root.querySelectorAll("[data-public-policy]").forEach((button) => button.addEventListener("click", () => renderPolicy(button.dataset.publicPolicy)));
+  root.querySelector("#public-tech-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const fields = ["name", "contact", "skill", "level"];
+    if (fields.some((field) => !String(data.get(field) || "").trim())) {
+      form.reportValidity();
+      return;
+    }
+    const message = [
+      "UNIVERY TECH SKILL LEARNING REQUEST",
+      "Name: " + String(data.get("name")).trim(),
+      "Contact: " + String(data.get("contact")).trim(),
+      "Skill: " + String(data.get("skill")).trim(),
+      "Experience: " + String(data.get("level")).trim(),
+      "Learning goal: " + (String(data.get("goal") || "").trim() || "Not specified")
+    ].join("\\n");
+    window.open("https://wa.me/2347077812780?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+  });
   const dialog = root.querySelector(".public-policy-dialog");
   dialog?.querySelector(".public-policy-close")?.addEventListener("click", () => dialog.close());
   dialog?.addEventListener("click", (event) => {
