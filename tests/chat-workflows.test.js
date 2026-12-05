@@ -115,17 +115,18 @@ test("store messaging opens even when the separate support-chat bootstrap fails"
       preview: false,
       roles: ["customer"],
       user: { id: "customer-1" },
-      profile: { campus_id: "campus-1" },
+      profile: { campus_id: "campus-1", university_id: "university-1" },
       campusLabel: "University of Port Harcourt · Choba"
     },
     UNIVERY_SUPABASE: client,
     UNIVERY_CATALOG: {
-      async listCampusCatalog() {
+      async listUniversityCatalog() {
         return {
           businesses: [{
             id: "store-1",
             name: "Choba Store",
             campusId: "campus-1",
+            universityId: "university-1",
             deliveryFee: "₦300",
             isOpen: true
           }],
