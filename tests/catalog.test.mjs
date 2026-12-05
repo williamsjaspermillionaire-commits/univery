@@ -85,7 +85,7 @@ test("loads approved open businesses across the selected university and active c
   ]);
 });
 
-test("does not query categories or products when no approved open campus businesses exist", async () => {
+test("does not query categories or products when no approved open university businesses exist", async () => {
   const { client, calls } = fakeSupabase({
     merchant_businesses: { data: [], error: null }
   });
@@ -106,7 +106,7 @@ test("filters products whose business or category does not match the approved ca
       { ...product, id: "uncategorized", category_id: null }
     ], error: null }
   });
-  const catalog = await createCatalogService(client).listCampusCatalog("campus-1");
+  const catalog = await createCatalogService(client).listUniversityCatalog("university-1");
   assert.deepEqual(catalog.products.map(({ id }) => id), ["product-1", "uncategorized"]);
 });
 
@@ -115,15 +115,15 @@ test("surfaces query errors with the failing catalog stage and never falls back 
     merchant_businesses: { data: null, error: { message: "permission denied" } }
   });
   await assert.rejects(
-    createCatalogService(client).listCampusCatalog("campus-1"),
+    createCatalogService(client).listUniversityCatalog("university-1"),
     (error) => error instanceof CatalogError && error.stage === "businesses" && /permission denied/.test(error.message)
   );
 });
 
-test("requires a campus and rejects unsafe prices", async () => {
+test("requires a university and rejects unsafe prices", async () => {
   const { client } = fakeSupabase({});
   const catalog = createCatalogService(client);
-  await assert.rejects(catalog.listUniversityCatalog(" "), /Choose a campus/);
+  await assert.rejects(catalog.listUniversityCatalog(" "), /Choose a university/);
   assert.equal(formatNaira(380000), "₦3,800");
   assert.throws(() => formatNaira(-1), /non-negative/);
   assert.throws(() => formatNaira(Number.MAX_SAFE_INTEGER + 1), /non-negative/);
