@@ -1,33 +1,43 @@
 /* UNIVERY PWA service worker. Keep network-only operations out of the cache. */
-importScripts("https://www.gstatic.com/firebasejs/12.0.0/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/12.0.0/firebase-messaging-compat.js");
+let univeryMessaging = null;
+try {
+  importScripts("https://www.gstatic.com/firebasejs/12.0.0/firebase-app-compat.js");
+  importScripts("https://www.gstatic.com/firebasejs/12.0.0/firebase-messaging-compat.js");
+  if (self.firebase?.messaging) {
+    self.firebase.initializeApp({
+      apiKey: "AIzaSyCmz16hWXiCqQPDykzLWdBx--4C8n0khQk",
+      authDomain: "univery-7d8e8.firebaseapp.com",
+      projectId: "univery-7d8e8",
+      storageBucket: "univery-7d8e8.firebasestorage.app",
+      messagingSenderId: "1019910226406",
+      appId: "1:1019910226406:web:8546cc2aaeabfc7cf99627",
+      measurementId: "G-9ZYDYLXG0K"
+    });
+    univeryMessaging = self.firebase.messaging();
+    univeryMessaging.onBackgroundMessage((payload) => {
+      const title = payload?.notification?.title || "UNIVERY";
+      self.registration.showNotification(title, {
+        body: payload?.notification?.body || "You have a new update.",
+        icon: "/univery-mark.png",
+        badge: "/univery-mark.png",
+        data: payload?.data || {}
+      });
+    });
+  }
+} catch (error) {
+  // Push is optional; a blocked Firebase CDN must never prevent PWA installation.
+  console.warn("UNIVERY background push is unavailable in this browser session.", error);
+}
 
-firebase.initializeApp({
-  apiKey: "AIzaSyCmz16hWXiCqQPDykzLWdBx--4C8n0khQk",
-  authDomain: "univery-7d8e8.firebaseapp.com",
-  projectId: "univery-7d8e8",
-  storageBucket: "univery-7d8e8.firebasestorage.app",
-  messagingSenderId: "1019910226406",
-  appId: "1:1019910226406:web:8546cc2aaeabfc7cf99627",
-  measurementId: "G-9ZYDYLXG0K"
-});
-const messaging = firebase.messaging();
-messaging.onBackgroundMessage((payload) => {
-  const title = payload?.notification?.title || "UNIVERY";
-  self.registration.showNotification(title, {
-    body: payload?.notification?.body || "You have a new update.",
-    icon: "/univery-mark.png",
-    badge: "/univery-mark.png",
-    data: payload?.data || {}
-  });
-});
-
-const CACHE_NAME = "univery-shell-v2";
+const CACHE_NAME = "univery-shell-v3";
 const APP_SHELL = [
   "/",
   "/index.html",
+  "/styles.css",
+  "/design-system.css",
   "/pwa.css",
   "/univery-mark.png",
+  "/univery-pwa.svg",
   "/manifest.webmanifest"
 ];
 
@@ -37,10 +47,6 @@ self.addEventListener("install", (event) => {
     await Promise.allSettled(APP_SHELL.map(async (url) => {
       const response = await fetch(url, { cache: "reload" });
       if (!response.ok) throw new Error("App shell asset unavailable: " + url);
-      const type = response.headers.get("content-type") || "";
-      if (url.endsWith(".png") && !type.includes("image/")) throw new Error("Unexpected app icon response.");
-      if (url.endsWith(".css") && !type.includes("text/css")) throw new Error("Unexpected stylesheet response.");
-      if (url.endsWith(".webmanifest") && !type.includes("json")) throw new Error("Unexpected manifest response.");
       await cache.put(url, response);
     }));
     await self.skipWaiting();
