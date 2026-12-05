@@ -637,3 +637,28 @@ html[data-theme="dark"] .public-live-features,html[data-theme="system"] .public-
 @media(max-width:850px){.public-scroll-story{padding:78px 0}.public-story-layout{grid-template-columns:1fr;gap:24px}.public-story-stage{position:relative;top:auto;min-height:420px;grid-row:1}.public-story-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.public-story-step{min-height:0;justify-content:flex-start;padding:22px 12px 24px;border:1px solid rgba(255,255,255,.13);border-radius:16px;opacity:.58;transform:none}.public-story-step:before{display:none}.public-story-step h3{font-size:20px}.public-story-step p{font-size:11px}.public-story-step-line{margin-top:auto;padding-top:22px}}
 @media(max-width:560px){.public-scroll-story{padding:62px 0 70px}.public-story-heading{margin-bottom:30px}.public-story-heading h2{font-size:39px;letter-spacing:-2px}.public-story-heading>p{font-size:12px}.public-story-stage{min-height:330px;border-radius:22px}.public-story-orbit{width:270px;height:270px}.public-story-orbit-b{width:195px;height:195px}.public-story-node>span{width:49px;height:49px;border-radius:16px}.public-story-node-store{left:7%;top:22%}.public-story-node-rider{right:6%;top:39%}.public-story-node-home{left:36%;bottom:22%}.public-story-route{inset:19% 6% 23%}.public-story-stage-caption{left:12px;right:12px;bottom:12px;padding:11px 12px}.public-story-stage-number{font-size:25px}.public-story-steps{grid-template-columns:1fr;gap:9px}.public-story-step{padding:17px 17px 19px}.public-story-step h3{margin:9px 0 6px;font-size:22px}.public-story-step p{font-size:12px}.public-story-step-line{margin-top:15px;padding-top:0}}
 @media(prefers-reduced-motion:reduce){.public-scroll-progress{display:none}.public-story-orbit,.public-story-route:after,.public-story-stage-caption>i{animation:none!important}.public-story-step,.public-story-node,.public-story-step-line{transition:none!important;transform:none!important}.public-story-step{opacity:1}.public-story-step:before{background:#c8ff45}}
+
+
+/* Cinematic section reveals: image masks, staggered panels and editorial depth. */
+.public-about-image.public-reveal-pending{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 22px)}
+.public-about-image.public-reveal-pending img{clip-path:inset(0 0 0 100% round 22px);transform:scale(1.12);filter:saturate(.72)}
+.public-about-image.public-reveal-visible img{clip-path:inset(0 0 0 0 round 22px);transform:scale(1);filter:saturate(1);transition:clip-path 1.05s cubic-bezier(.2,.78,.18,1),transform 1.2s cubic-bezier(.2,.78,.18,1),filter 1s ease}
+.public-about-image.public-reveal-visible .public-image-caption{animation:univery-caption-rise .7s .45s both}
+.public-feature-float.public-reveal-pending{transform:translate3d(0,32px,0) rotate(-1.5deg) scale(.97)}
+.public-feature-float.public-reveal-visible{transition:opacity .8s ease,transform .9s cubic-bezier(.16,1,.3,1);transition-delay:var(--public-reveal-delay,0ms)}
+.public-tech-form.public-reveal-pending{transform:translate3d(0,38px,0) scale(.97);filter:blur(5px)}
+.public-tech-form.public-reveal-visible{filter:blur(0);transition:opacity .8s ease,transform .9s cubic-bezier(.16,1,.3,1),filter .9s ease;transition-delay:var(--public-reveal-delay,0ms)}
+.public-faq-list details.public-reveal-pending{transform:translateX(24px)}
+.public-faq-list details.public-reveal-visible{transition:opacity .65s ease,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--public-reveal-delay,0ms)}
+.public-final-inner>div.public-reveal-visible{animation:univery-cta-arrive .85s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--public-reveal-delay,0ms)}
+@keyframes univery-caption-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes univery-cta-arrive{from{transform:translateY(24px) scale(.98)}to{transform:translateY(0) scale(1)}}
+@media(max-width:760px){
+  .public-about-image.public-reveal-pending img{clip-path:inset(0 0 100% 0 round 18px);transform:scale(1.06)}
+  .public-about-image.public-reveal-visible img{clip-path:inset(0 0 0 0 round 18px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .public-about-image.public-reveal-pending,.public-about-image.public-reveal-pending img,.public-about-image.public-reveal-visible img{clip-path:none!important;transform:none!important;filter:none!important;transition:none!important}
+  .public-about-image.public-reveal-visible .public-image-caption,.public-final-inner>div.public-reveal-visible{animation:none!important}
+  .public-tech-form.public-reveal-pending,.public-tech-form.public-reveal-visible{filter:none!important}
+}
