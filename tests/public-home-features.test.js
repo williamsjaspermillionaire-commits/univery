@@ -80,6 +80,17 @@ test("homepage unfolds a scroll-led order story with an evolving route scene", (
 });
 
 
+test("homepage includes progressive page transitions, kinetic typography and pointer-responsive depth", () => {
+  assert.match(home, /--public-tilt-x/);
+  assert.match(home, /--public-pointer-x/);
+  assert.match(home, /pointerleave/);
+  assert.match(styles, /@view-transition\{navigation:auto\}/);
+  assert.match(styles, /univery-page-in/);
+  assert.match(styles, /univery-kinetic-headline/);
+  assert.match(styles, /univery-route-dash/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
+
 test("homepage scroll reveals include the campus image, learning form, FAQ and final call to action", () => {
   assert.match(home, /\.public-about-image, \.public-about-copy, \.public-tech-copy, \.public-tech-form/);
   assert.match(home, /\.public-faq-list details/);
