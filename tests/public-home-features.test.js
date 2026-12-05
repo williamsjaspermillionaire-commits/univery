@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const home = await readFile(new URL("../src/public-home.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../src/public-home.css", import.meta.url), "utf8");
+
+test("public homepage explains current location-aware delivery and rider verification", () => {
+  assert.match(home, /Location-aware discovery/);
+  assert.match(home, /Assigned rider photo/);
+  assert.match(home, /Pickup &amp; delivery PINs/);
+  assert.match(home, /Use order PIN checks/);
+});
+
+test("public homepage includes a public tech learning enquiry form", () => {
+  assert.match(home, /id="public-tech-form"/);
+  assert.match(home, /Cybersecurity &amp; ethical hacking/);
+  assert.match(home, /Web development/);
+  assert.match(home, /Networking &amp; ICT/);
+  assert.match(home, /Data analysis/);
+  assert.match(home, /Cloud computing &amp; DevOps/);
+  assert.match(home, /wa\.me\/2347077812780/);
+  assert.match(home, /WhatsApp opens with your details filled in/);
+});
+
+test("homepage animation is CSS-only, responsive and respects reduced motion", () => {
+  assert.match(styles, /@keyframes univery-card-hover/);
+  assert.match(styles, /@keyframes univery-orbit-spin/);
+  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(styles, /@media\(max-width:560px\)/);
+});
