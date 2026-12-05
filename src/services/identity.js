@@ -122,7 +122,7 @@ export async function getIdentity(supabase, user) {
       completed: Boolean(profile.onboarding_completed_at),
       step: profile.onboarding_step || 1,
       preferences: profile.onboarding_preferences || [],
-      policiesAccepted: profile.terms_version === "2026-11-28" && profile.privacy_version === "2026-11-28"
+      policiesAccepted: profile.terms_version === "2026-12-05-prelaunch" && profile.privacy_version === "2026-12-05-prelaunch"
     },
     campusLabel: universityResult.data && campusResult.data
       ? universityResult.data.name + " · " + campusResult.data.name
