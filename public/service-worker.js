@@ -28,6 +28,7 @@ const APP_SHELL = [
   "/index.html",
   "/styles.css",
   "/design-system.css",
+  "/pwa.css",
   "/favicon.svg",
   "/univery-mark.png",
   "/univery-logo.png",
