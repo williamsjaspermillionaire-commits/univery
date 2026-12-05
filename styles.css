@@ -1797,3 +1797,75 @@ html[data-theme="dark"] .chat-message-row.mine .chat-bubble{background:color-mix
 .live-product-art:has(.live-product-photo){padding:0;background:#f5f4ef;}
 .live-product-art:has(.live-product-photo)>span{display:none;}
 @media(max-width:560px){.live-product-photo{min-height:120px;max-height:170px;}}
+
+
+/* Mobile Messages correction: avoid nested scrolling that clips the first chat row. */
+@media (max-width: 640px) {
+  .chat-page {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    padding-top: 8px !important;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .chat-page .page-heading {
+    flex: 0 0 auto !important;
+    gap: 8px !important;
+    margin: 0 0 10px !important;
+  }
+  .chat-page .page-heading h1 {
+    margin: 2px 0 !important;
+    font-size: 30px !important;
+    line-height: 1.1 !important;
+  }
+  .chat-page .page-heading p {
+    margin: 4px 0 0 !important;
+    line-height: 1.35 !important;
+  }
+  .chat-layout {
+    flex: 1 1 auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 280px !important;
+    max-height: none !important;
+    margin: 0 0 10px !important;
+    overflow: hidden !important;
+  }
+  .chat-sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  .chat-sidebar-head,
+  .chat-search,
+  .chat-filter-tabs {
+    flex: 0 0 auto !important;
+  }
+  .chat-conversation-list {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-padding-top: 4px;
+  }
+  .chat-conversation {
+    position: relative !important;
+    display: flex !important;
+    min-height: 76px !important;
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    scroll-margin-top: 4px;
+  }
+  .chat-layout.has-active .chat-thread {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+}
