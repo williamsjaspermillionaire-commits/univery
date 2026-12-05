@@ -10,7 +10,9 @@
   "orientation": "any",
   "background_color": "#F7F7F2",
   "theme_color": "#C8FF45",
+  "prefer_related_applications": false,
   "icons": [
+    { "src": "/univery-pwa.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/univery-mark.png", "sizes": "320x320", "type": "image/png", "purpose": "any" }
   ],
   "categories": ["shopping", "food", "lifestyle"]
