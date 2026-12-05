@@ -4,6 +4,7 @@ import { measurePasswordStrength } from "./password-strength.mjs";
 import { getCampusOptions, getIdentity, applyForRole, normalizeNigerianPhone, safeRedirectTarget, saveOnboardingProgress } from "./services/identity.js";
 import { POLICY_COPY } from "./legal.js";
 import { UNIPORT_FACULTIES, UNIPORT_FACULTY_DEPARTMENTS } from "./data/uniport-academics.js";
+import { renderPublicHome } from "./public-home.js";
 
 const host = document.getElementById("app");
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -36,6 +37,20 @@ let authSubscription = null;
 let resendTicker = null;
 let suppressSignOutReload = false;
 
+window.UNIVERY_OPEN_AUTH = (screen = "login", requestedRole = "") => {
+  try {
+    window.sessionStorage.removeItem("univery.pending-partner-role");
+    if (screen === "register" && ["merchant", "rider", "influencer"].includes(requestedRole)) {
+      window.sessionStorage.setItem("univery.pending-partner-role", requestedRole);
+    }
+  } catch {}
+  state.screen = screen === "register" ? "register" : "login";
+  state.message = supabaseClient ? "" : "Account services are not connected yet. You can still explore the sample campus.";
+  state.messageKind = supabaseClient ? "info" : "error";
+  renderAuth();
+};
+window.UNIVERY_RETURN_TO_PREVIEW = () => startPreview();
+
 function clearResendTicker() {
   if (resendTicker !== null) window.clearInterval(resendTicker);
   resendTicker = null;
@@ -55,17 +70,7 @@ function brand() {
 }
 
 function renderMissingConfiguration() {
-  state.screen = "login";
-  renderMainAuth();
-  const card = host.querySelector(".auth-card-inner");
-  if (card) {
-    const notice = document.createElement("div");
-    notice.className = "auth-config-note";
-    notice.setAttribute("role", "status");
-    notice.innerHTML = "<strong>Account services are not connected yet.</strong><span>Login and registration are shown, but authentication is disabled until the deployment is configured with its Supabase URL and publishable key.</span>";
-    card.insertBefore(notice, card.querySelector(".auth-form"));
-    card.querySelectorAll("#auth-form input, #auth-form button[type=submit], [data-action=google]").forEach((control) => { control.disabled = true; });
-  }
+  renderPublicHome();
 }
 
 function statusMessage(message = state.message, kind = state.messageKind) {
@@ -196,14 +201,22 @@ function renderMainAuth() {
   const secondary = login
     ? '<button class="auth-link" type="button" data-screen="recovery">Forgot password?</button>'
     : '<button class="auth-link" type="button" data-screen="login">Back to sign in</button>';
+  const previewLink = !recovery && !passwordReset
+    ? '<button class="auth-link auth-preview-link" type="button" data-action="return-preview">Back to UNIVERY home</button>'
+    : "";
+  const configNotice = authUnavailable
+    ? '<div class="auth-config-note" role="status"><strong>Account services are not connected yet.</strong><span>You can still explore the sample campus. Sign-in and registration will be available when account services are configured.</span></div>'
+    : "";
 
   shell(brand() + '<span class="auth-eyebrow">CAMPUS LIFE, MADE EASIER</span><h1>' + title + '</h1><p class="auth-copy">' + copy + '</p>'
+    + configNotice
     + (!recovery && !passwordReset ? tabMarkup() : "")
     + '<form id="auth-form" class="auth-form" novalidate>' + fields + statusMessage()
     + (state.campusError ? '<div class="auth-inline-error" role="alert">' + escapeHtml(state.campusError) + '<button type="button" class="auth-link" data-action="retry-campuses">Try again</button></div>' : "")
     + '<button class="btn btn-lime auth-submit" type="submit" ' + (state.busy || authUnavailable ? "disabled" : "") + '>' + submitLabel + '<span aria-hidden="true">→</span></button></form>'
     + (!recovery && !passwordReset ? '<div class="auth-divider"><span>or</span></div>' + googleButton() : "")
     + secondary
+    + previewLink
     + '<small class="auth-footnote">' + (register ? 'Your account is protected and your data stays private.' : 'Sign-in sessions stay on this device according to your session preference.') + '</small>'
     + policiesDialogMarkup(), state.screen);
   wireAuthForm();
@@ -390,6 +403,7 @@ function wireAuthForm() {
   }));
   host.querySelector('[data-action="google"]')?.addEventListener("click", startGoogleSignIn);
   host.querySelector('[data-action="retry-campuses"]')?.addEventListener("click", loadCampuses);
+  host.querySelector('[data-action="return-preview"]')?.addEventListener("click", startPreview);
   host.querySelector("#auth-form")?.addEventListener("input", handleAuthInput);
   host.querySelector("#register-avatar")?.addEventListener("change", handleAvatarSelection);
   host.querySelector("#auth-form")?.addEventListener("change", handleAuthInput);
@@ -806,8 +820,23 @@ function enterApplication(identity) {
     window.location.replace(target);
     return;
   }
-  if (window.App?.setIdentity) window.App.setIdentity(window.UNIVERY_CONTEXT);
-  else void import("../domain.js").then(() => import("../app.js"));
+  if (window.App?.setIdentity) {
+    window.App.setIdentity(window.UNIVERY_CONTEXT);
+    openPendingPartnerProfile(identity);
+  } else {
+    void import("../domain.js").then(() => import("../app.js")).then(() => openPendingPartnerProfile(identity));
+  }
+}
+
+function openPendingPartnerProfile(identity) {
+  let role = "";
+  try {
+    role = window.sessionStorage.getItem("univery.pending-partner-role") || "";
+    window.sessionStorage.removeItem("univery.pending-partner-role");
+  } catch {}
+  if (!["merchant", "rider", "influencer"].includes(role) || identity.roles.includes(role)) return;
+  window.App?.setPage("profile");
+  window.App?.showToast("Your account is ready. Continue your " + (role === "influencer" ? "ambassador" : role) + " request from Profile → Partner access. Applications require review.");
 }
 
 function wireOnboardingForm() {
@@ -972,8 +1001,7 @@ async function loadCampuses({ render = true } = {}) {
 }
 
 function startPreview() {
-  window.UNIVERY_CONTEXT = { preview: true, roles: ["customer", "merchant", "rider", "influencer", "admin"], campusLabel: "University of Port Harcourt · Choba" };
-  import("../domain.js").then(() => import("../app.js"));
+  renderPublicHome();
 }
 
 export async function startAuthentication(supabase) {
@@ -989,7 +1017,7 @@ export async function startAuthentication(supabase) {
     state.message = callbackMessage;
     state.messageKind = "error";
   }
-  renderAuth();
+  renderLoading("Welcome to your campus", "Loading the UNIVERY homepage.");
   const campusPromise = loadCampuses({ render: false });
   if (authSubscription?.unsubscribe) authSubscription.unsubscribe();
   const subscription = supabase.auth.onAuthStateChange((event, session) => {
@@ -1013,7 +1041,6 @@ export async function startAuthentication(supabase) {
   try {
     sessionResult = await supabase.auth.getSession();
   } catch (error) {
-    await campusPromise;
     state.message = mapAuthError(error);
     state.messageKind = "error";
     renderAuth();
@@ -1022,15 +1049,21 @@ export async function startAuthentication(supabase) {
   const { data, error } = sessionResult;
 
   if (error) {
-    await campusPromise;
     state.message = mapAuthError(error);
     state.messageKind = "error";
     renderAuth();
     return () => authSubscription?.unsubscribe?.();
   }
-  await campusPromise;
-  if (data.session?.user && !state.recoveryFlow) await activate(data.session.user);
-  else renderAuth();
+  if (data.session?.user && !state.recoveryFlow) {
+    await campusPromise;
+    await activate(data.session.user);
+  }
+  else if (callbackMessage) {
+    state.message = callbackMessage;
+    state.messageKind = "error";
+    renderAuth();
+  }
+  else startPreview();
   return () => authSubscription?.unsubscribe?.();
 }
 

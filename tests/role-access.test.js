@@ -10,9 +10,11 @@ function loadApp(roles) {
   const values = new Map();
   const host = { innerHTML: "" };
   const navigations = [];
+  const authRequests = [];
   const fakeWindow = {
     UniveryDomain: domain,
     UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL: () => false,
+    UNIVERY_OPEN_AUTH(screen) { authRequests.push(screen); },
     UNIVERY_CONTEXT: {
       preview: false,
       roles,
@@ -53,7 +55,7 @@ function loadApp(roles) {
     crypto: require("node:crypto").webcrypto,
     console
   }, { filename: "app.js" });
-  return { app: fakeWindow.App, host, values, navigations };
+  return { app: fakeWindow.App, host, values, navigations, authRequests };
 }
 
 test("authenticated users cannot switch into roles that are not approved", () => {
@@ -117,9 +119,20 @@ test("authenticated customer pages hide preview commerce and block local order c
   assert.match(host.innerHTML, /Choose a store checkout button to pay for that bag/);
 });
 
-test("local marketplace preview stays clearly labeled without the customer welcome banner", () => {
-  const { app, host } = loadApp(["customer"]);
+test("public marketplace preview reuses customer navigation and provides sign-in and signup actions", () => {
+  const { app, host, authRequests } = loadApp(["customer"]);
   app.startPreview();
   assert.match(host.innerHTML, /Sample marketplace/);
+  assert.match(host.innerHTML, /No real orders or payments/);
+  for (const label of ["Home", "Explore", "Orders", "Messages", "Profile"]) {
+    assert.match(host.innerHTML, new RegExp(label));
+  }
+  assert.match(host.innerHTML, /Create account/);
+  assert.match(host.innerHTML, /Sign in/);
+  assert.doesNotMatch(host.innerHTML, /Merchant mode|Rider mode|Operations mode|Ambassador mode/);
   assert.doesNotMatch(host.innerHTML, /Welcome to UNIVERY|Campus stores and services will appear here/);
+
+  app.openAuth("register");
+  app.openAuth("login");
+  assert.deepEqual(authRequests, ["register", "login"]);
 });

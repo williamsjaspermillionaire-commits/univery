@@ -460,6 +460,15 @@ begin
   if p_user_id is null or p_user_id = (select auth.uid()) then
     raise exception 'Select a different existing user';
   end if;
+  if not exists (
+    select 1 from auth.users u
+    join public.profiles p on p.id = u.id
+    where u.id = p_user_id
+      and u.email_confirmed_at is not null
+      and p.suspended_at is null
+  ) then
+    raise exception 'Staff recipients must have a verified, active UNIVERY account';
+  end if;
   if p_permission not in (
     'orders', 'live_deliveries', 'finance', 'influencers', 'analytics', 'support', 'fraud',
     'applications', 'merchants', 'customers', 'products', 'campuses', 'universities',

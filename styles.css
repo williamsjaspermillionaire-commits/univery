@@ -1391,6 +1391,11 @@ html[data-theme="system"] .bottom-nav button.active:before{background:#C8FF45}
 @media(max-width:760px){.main-column{padding-bottom:calc(85px + env(safe-area-inset-bottom))!important}.bottom-nav button{font-size:10px!important}}
 .release-banner{font-size:11px;gap:10px;flex-wrap:wrap}
 .release-banner button{border:1px solid rgba(80,85,65,.2);background:rgba(255,255,255,.4);color:inherit;padding:6px 10px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.preview-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
+.release-banner .preview-actions button{min-height:32px;padding:6px 13px;border-radius:999px;cursor:pointer}
+.release-banner .preview-actions .preview-signup{border-color:#151515;background:#151515;color:#F7F7F2}
+html[data-theme="dark"] .release-banner .preview-actions .preview-signup{border-color:#C8FF45;background:#C8FF45;color:#151515}
+@media(max-width:600px){.preview-actions{width:100%;margin-left:0}.release-banner .preview-actions button{flex:1}.preview-banner{padding-bottom:10px}}
 html[data-theme="dark"] .release-banner button{background:#2A2D27;border-color:#41453D;color:#E8EAE3}
 @media(prefers-color-scheme:dark){html[data-theme="system"] .release-banner button{background:#2A2D27;border-color:#41453D;color:#E8EAE3}}
 .catalog-state{gap:12px;padding:28px 20px}

@@ -6,6 +6,15 @@ const CAMPUS_PLACE_CATEGORY_GROUPS = Object.freeze([
   "sport,administrative,religion,commercial,activity"
 ]);
 export const CAMPUS_PLACE_BOUNDS = Object.freeze({ west: 6.86, south: 4.85, east: 6.99, north: 4.96 });
+export function campusDirectoryErrorMessage(error) {
+  if (error?.code === "PGRST205") {
+    return "The campus place directory isn't available yet. Approved UNIVERY businesses will still be shown.";
+  }
+  if (error?.code === "42501" || [401, 403].includes(Number(error?.status))) {
+    return "The campus place directory couldn't be accessed. Approved UNIVERY businesses will still be shown.";
+  }
+  return "The campus place directory couldn't be loaded right now. Approved UNIVERY businesses will still be shown.";
+}
 const CAMPUS_PLACE_FILTERS = Object.freeze({
   all: () => true,
   academic: (categories) => !categories.some((value) => value === "library" || value.startsWith("education.library"))
@@ -19,7 +28,6 @@ const CAMPUS_PLACE_FILTERS = Object.freeze({
   transport: (categories) => categories.some((value) => value === "transport_junction" || value.startsWith("public_transport")),
   services: (categories) => categories.some((value) => value === "approved_service" || value === "laundry" || value.startsWith("service")),
   health: (categories) => categories.some((value) => value === "pharmacy_health" || value.startsWith("healthcare")),
-  admin: (categories) => categories.some((value) => value === "university_building" || value.startsWith("administrative")),
   sports: (categories) => categories.some((value) => value === "sports" || value.startsWith("sport") || value.startsWith("activity.sport")),
   worship: (categories) => categories.some((value) => value === "worship" || value.startsWith("religion")),
   landmarks: (categories) => categories.some((value) => value === "public_landmark"),
@@ -59,6 +67,10 @@ export function campusPlaceMatches(item, category, search) {
   const query = String(search || "").trim().toLocaleLowerCase();
   return acceptsCategory(item.categories || [], item)
     && (!query || [item.name, item.address, ...(item.alternateNames || []), ...(item.categories || [])].join(" ").toLocaleLowerCase().includes(query));
+}
+
+export function campusMarkerGroupKind(items) {
+  return items.length > 0 && items.every((item) => item.kind === "business") ? "business" : "place";
 }
 
 export function createMapService({ client, apiKey = "", fetchImpl = (...args) => globalThis.fetch(...args) } = {}) {
@@ -397,18 +409,18 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       const groups = new Map();
       visible.forEach((item) => {
         const point = map.project([item.lat, item.lon], zoom);
-        const key = Math.floor(point.x / cellSize) + ":" + Math.floor(point.y / cellSize);
+        const key = Math.floor(point.x / cellSize) + ":" + Math.floor(point.y / cellSize) + ":" + (item.kind === "business" ? "business" : "place");
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(item);
       });
       groups.forEach((items) => {
         const lat = items.reduce((sum, item) => sum + item.lat, 0) / items.length;
         const lon = items.reduce((sum, item) => sum + item.lon, 0) / items.length;
-        const isBusiness = items.length === 1 && items[0].kind === "business";
+        const isBusiness = campusMarkerGroupKind(items) === "business";
         const marker = L.marker([lat, lon], {
           icon: L.divIcon({
             className: "campus-map-marker-wrap",
-            html: '<span class="campus-map-marker' + (isBusiness ? " business" : items.length > 1 ? " cluster" : "") + '">' + (items.length > 1 ? String(items.length) : isBusiness ? "▣" : "•") + "</span>",
+            html: '<span class="campus-map-marker' + (isBusiness ? " business" : "") + (items.length > 1 ? " cluster" : "") + '">' + (items.length > 1 ? String(items.length) : isBusiness ? "▣" : "•") + "</span>",
             iconSize: [items.length > 1 ? 42 : 34, items.length > 1 ? 42 : 34],
             iconAnchor: [items.length > 1 ? 21 : 17, items.length > 1 ? 21 : 17]
           })
@@ -535,15 +547,13 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         ? places.length + " verified public places and " + visibleBusinesses.length + " approved UNIVERY businesses · " + deliveryZones.length + " active delivery zones outlined · choose a result to zoom to it"
         : "No verified public places have been added in this area yet. " + deliveryZones.length + " active delivery zones are outlined; approved UNIVERY businesses are shown separately.");
       window.requestAnimationFrame(() => { if (active) map.invalidateSize(); });
-    } catch {
-      setSummary("Mapped places couldn't load right now. Please try again later.");
-      if (resultList) {
-        resultList.replaceChildren();
-        const message = document.createElement("p");
-        message.className = "live-place-empty";
-        message.textContent = "Mapped places couldn't load right now. Please try again later.";
-        resultList.append(message);
-      }
+    } catch (error) {
+      const messageText = campusDirectoryErrorMessage(error);
+      setSummary(messageText);
+      console.error("[campus-map] Directory request failed", {
+        code: error?.code || "unknown",
+        status: error?.status || null
+      });
       if (!active) return cleanup;
       (businesses || []).forEach((business) => {
         const lat = Number(business.latitude), lon = Number(business.longitude);
@@ -551,6 +561,12 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         allItems.push({ id: String(business.id), kind: "business", name: String(business.name || "UNIVERY business"), categories: ["commercial"], label: "UNIVERY business", address: String(business.publicAddress || ""), lat, lon, businessId: business.id });
       });
       renderList();
+      if (resultList) {
+        const message = document.createElement("p");
+        message.className = "live-place-empty";
+        message.textContent = messageText;
+        resultList.append(message);
+      }
       refreshMarkers();
     }
     return cleanup;
@@ -579,7 +595,6 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       ["transportation", "Transport"],
       ["service", "Services"],
       ["healthcare", "Health"],
-      ["administrative", "Admin"],
       ["religion", "Worship"],
       ["commercial", "Businesses"],
       ["activity", "Academic"]

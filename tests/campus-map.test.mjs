@@ -1,9 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CAMPUS_PLACE_BOUNDS, campusPlaceMatches, createMapService, normalizeCampusPlaceFeature } from "../src/services/map.mjs";
+import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusPlaceFeature } from "../src/services/map.mjs";
 
 test("map remains bounded to the initial Uniport–Choba corridor", () => {
   assert.deepEqual(CAMPUS_PLACE_BOUNDS, { west: 6.86, south: 4.85, east: 6.99, north: 4.96 });
+});
+
+test("campus map errors explain availability without exposing backend messages", () => {
+  const missingTable = campusDirectoryErrorMessage({
+    code: "PGRST205",
+    message: "Could not find table 'public.campus_locations' in the schema cache"
+  });
+  assert.match(missingTable, /directory isn't available yet/i);
+  assert.doesNotMatch(missingTable, /PGRST205|schema cache|campus_locations/i);
+  assert.match(campusDirectoryErrorMessage({ code: "42501" }), /couldn't be accessed/i);
 });
 
 test("Geoapify candidates normalize source identities and reject unusable places", () => {
@@ -184,6 +194,12 @@ test("campus directory filters mapped POIs by category and search without includ
   assert.equal(campusPlaceMatches(business, "businesses", "kitchen"), true);
   assert.equal(campusPlaceMatches(supermarket, "groceries", ""), true);
   assert.equal(campusPlaceMatches(guestHouse, "food", ""), false);
+});
+
+test("map marker groups retain distinct public-place and UNIVERY-store identity", () => {
+  assert.equal(campusMarkerGroupKind([{ kind: "business" }, { kind: "business" }]), "business");
+  assert.equal(campusMarkerGroupKind([{ kind: "place" }, { kind: "place" }]), "place");
+  assert.equal(campusMarkerGroupKind([{ kind: "business" }, { kind: "place" }]), "place");
 });
 
 test("walking directions use Geoapify routing with the requested coordinates", async () => {
