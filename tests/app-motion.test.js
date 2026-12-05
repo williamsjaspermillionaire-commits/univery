@@ -36,3 +36,13 @@ test("cart and checkout interactions have clear, reduced-motion-safe feedback", 
   assert.match(app, /cart-trigger/);
   assert.match(app, /cart-item/);
 });
+
+
+test("order progress timeline animates only the actual current and completed statuses", () => {
+  assert.match(styles, /\.timeline-step\.done/);
+  assert.match(styles, /\.timeline-step\.current/);
+  assert.match(styles, /univery-step-complete/);
+  assert.match(styles, /univery-current-pulse/);
+  assert.match(styles, /univery-current-ring/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});

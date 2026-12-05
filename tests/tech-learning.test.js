@@ -26,3 +26,16 @@ test("tech skill form has responsive and dark theme styling", () => {
   assert.match(styles, /@media\(max-width:560px\)\{\.tech-learning-panel/);
   assert.match(styles, /html\[data-theme="dark"\] \.tech-learning-dialog/);
 });
+
+
+test("WhatsApp learning requests use readable sections and real line breaks", () => {
+  assert.match(app, /UNIVERY \\| TECH SKILL ENQUIRY/);
+  assert.match(app, /APPLICANT DETAILS/);
+  assert.match(app, /LEARNING PATH/);
+  assert.match(app, /LEARNING GOAL/);
+  assert.match(app, /Source: Customer profile/);
+  assert.match(app, /Received: /);
+  assert.match(app, /\\.join\("\\n"\)/);
+  assert.doesNotMatch(app, /\\.join\("\\\\n"\)/);
+  assert.match(app, /replace\(\/\[\\\\r\\\\n\]\+\/g, " "\)/);
+});

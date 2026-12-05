@@ -2060,13 +2060,28 @@
     const level = String(values.get("level") || "").trim();
     const goal = String(values.get("goal") || "").trim();
     if (!name || !contact || !skill || !level) return showToast("Please complete all required fields.");
+    const clean = (value) => String(value || "").replace(/[\\r\\n]+/g, " ").trim();
+    const submittedAt = new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
     const message = [
-      "UNIVERY TECH SKILL LEARNING REQUEST",
-      "Name: " + name,
-      "Contact: " + contact,
-      "Skill: " + skill,
-      "Experience: " + level,
-      "Learning goal: " + (goal || "Not specified")
+      "📩 UNIVERY | TECH SKILL ENQUIRY",
+      "━━━━━━━━━━━━━━━━━━━━",
+      "",
+      "👤 APPLICANT DETAILS",
+      "Name: " + clean(name),
+      "Preferred contact: " + clean(contact),
+      "",
+      "🎯 LEARNING PATH",
+      "Skill: " + clean(skill),
+      "Current level: " + clean(level),
+      "",
+      "🧭 LEARNING GOAL",
+      clean(goal) || "Not specified",
+      "",
+      "🗂️ REQUEST DETAILS",
+      "Source: Customer profile",
+      "Received: " + submittedAt,
+      "━━━━━━━━━━━━━━━━━━━━",
+      "UNIVERY team: Please follow up with the applicant."
     ].join("\\n");
     const url = "https://wa.me/2347077812780?text=" + encodeURIComponent(message);
     window.open(url, "_blank", "noopener,noreferrer");

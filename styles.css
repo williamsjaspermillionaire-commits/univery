@@ -1947,3 +1947,18 @@ html[data-theme="dark"] .tech-learning-form input,html[data-theme="dark"] .tech-
 @keyframes univery-count-pop{0%{transform:scale(.5);opacity:.3}70%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
 @media(max-width:760px){.drawer.cart-drawer{animation:univery-drawer-arrive .34s cubic-bezier(.16,1,.3,1) both;transform-origin:bottom center}.cart-drawer .cart-item:nth-child(n+5){animation-delay:.12s}}
 @media(prefers-reduced-motion:reduce){.drawer-backdrop,.drawer.cart-drawer,.cart-drawer .drawer-head,.cart-drawer .cart-item,.cart-drawer .qty-control strong,.cart-trigger .count-dot{animation:none!important}.cart-drawer .qty-control button,.cart-drawer .checkout-btn,.product-card .add-mini{transition:none!important}.cart-drawer .checkout-btn:before{display:none!important}}
+
+
+/* Order tracking timeline: status-driven progress, never a simulated delivery state. */
+.timeline-step{opacity:.72;transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+.timeline-step.done{opacity:1}
+.timeline-step.current{opacity:1;transform:translateX(2px)}
+.timeline-step:not(:last-child):before{border-image:linear-gradient(to bottom,#c8ff45 0%,#c8ff45 55%,#ddded6 100%) 1}
+.timeline-step.done .timeline-dot{animation:univery-step-complete .36s cubic-bezier(.16,1,.3,1) both}
+.timeline-step.current .timeline-dot{position:relative;animation:univery-current-pulse 2s ease-in-out infinite}
+.timeline-step.current .timeline-dot:after{position:absolute;inset:-5px;border:1px solid rgba(200,255,69,.58);border-radius:50%;content:"";animation:univery-current-ring 2s ease-out infinite}
+.timeline-step.current strong{color:#303b1d}
+@keyframes univery-step-complete{0%{transform:scale(.65);opacity:.5}75%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+@keyframes univery-current-pulse{0%,100%{box-shadow:0 0 0 4px rgba(200,255,69,.16)}50%{box-shadow:0 0 0 7px rgba(200,255,69,.24)}}
+@keyframes univery-current-ring{0%{transform:scale(.7);opacity:.8}100%{transform:scale(1.55);opacity:0}}
+@media(prefers-reduced-motion:reduce){.timeline-step,.timeline-step.done .timeline-dot,.timeline-step.current .timeline-dot,.timeline-step.current .timeline-dot:after{animation:none!important;transition:none!important}}

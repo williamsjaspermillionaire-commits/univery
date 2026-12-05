@@ -450,13 +450,28 @@ export function renderPublicHome() {
       form.reportValidity();
       return;
     }
+    const clean = (value) => String(value || "").replace(/[\\r\\n]+/g, " ").trim();
+    const submittedAt = new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
     const message = [
-      "UNIVERY TECH SKILL LEARNING REQUEST",
-      "Name: " + String(data.get("name")).trim(),
-      "Contact: " + String(data.get("contact")).trim(),
-      "Skill: " + String(data.get("skill")).trim(),
-      "Experience: " + String(data.get("level")).trim(),
-      "Learning goal: " + (String(data.get("goal") || "").trim() || "Not specified")
+      "📩 UNIVERY | TECH SKILL ENQUIRY",
+      "━━━━━━━━━━━━━━━━━━━━",
+      "",
+      "👤 APPLICANT DETAILS",
+      "Name: " + clean(data.get("name")),
+      "Preferred contact: " + clean(data.get("contact")),
+      "",
+      "🎯 LEARNING PATH",
+      "Skill: " + clean(data.get("skill")),
+      "Current level: " + clean(data.get("level")),
+      "",
+      "🧭 LEARNING GOAL",
+      clean(data.get("goal")) || "Not specified",
+      "",
+      "🗂️ REQUEST DETAILS",
+      "Source: Public homepage",
+      "Received: " + submittedAt,
+      "━━━━━━━━━━━━━━━━━━━━",
+      "UNIVERY team: Please follow up with the applicant."
     ].join("\\n");
     window.open("https://wa.me/2347077812780?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
   });
