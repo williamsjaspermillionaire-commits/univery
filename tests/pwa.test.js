@@ -38,6 +38,15 @@ test("Firebase messaging reuses the PWA worker registration", () => {
   assert.match(firebase, /getRegistration\("\/service-worker\.js"/);
 });
 
+test("install UI only appears with the native browser install prompt", async () => {
+  const install = await readFile(new URL("../src/pwa.js", import.meta.url), "utf8");
+  assert.match(install, /beforeinstallprompt/);
+  assert.match(install, /promptEvent\.prompt\(\)/);
+  assert.match(install, /promptEvent\.userChoice/);
+  assert.doesNotMatch(install, /Add to Home Screen|Open your browser menu|tap Share in Safari/);
+  assert.match(install, /appinstalled/);
+});
+
 test("main entry imports PWA install and offline support", () => {
   assert.match(main, /import "\.\/pwa\.js"/);
 });
