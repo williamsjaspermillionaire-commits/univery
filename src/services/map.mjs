@@ -256,6 +256,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     map.setMaxBounds(areaBounds);
     map.setMaxBoundsViscosity(1);
     map.fitBounds(areaBounds, { padding: [12, 12] });
+    map.setMinZoom(map.getZoom());
     // Keep users inside the Choba launch corridor while allowing closer zoom.
 
     const allItems = [];
