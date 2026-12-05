@@ -6,6 +6,7 @@ const BUSINESS_FIELDS = [
   "business_type",
   "university_id",
   "campus_id",
+  "campus_name",
   "public_address",
   "latitude",
   "longitude",
@@ -50,11 +51,11 @@ export function isSafeCloudinaryImageUrl(value) {
   return typeof value === "string" && value.length <= 2048 && CLOUDINARY_IMAGE_URL.test(value);
 }
 
-function requireCampusId(campusId) {
-  if (typeof campusId !== "string" || !campusId.trim()) {
-    throw new TypeError("Choose a campus before loading its catalog.");
+function requireUniversityId(universityId) {
+  if (typeof universityId !== "string" || !universityId.trim()) {
+    throw new TypeError("Choose a university before loading its marketplace.");
   }
-  return campusId.trim();
+  return universityId.trim();
 }
 
 function requireClient(client) {
@@ -64,7 +65,7 @@ function requireClient(client) {
 }
 
 function throwQueryError(stage, error) {
-  const message = error?.message || "Could not load the campus catalog.";
+  const message = error?.message || "Could not load the marketplace.";
   throw new CatalogError(stage, message, error);
 }
 
@@ -84,12 +85,12 @@ function safeKobo(value) {
 export function createCatalogService(client) {
   requireClient(client);
 
-  async function listCampusCatalog(campusId) {
-    const selectedCampusId = requireCampusId(campusId);
+  async function listUniversityCatalog(universityId) {
+    const selectedUniversityId = requireUniversityId(universityId);
     const businessResult = await client
       .from("merchant_businesses")
       .select(BUSINESS_FIELDS)
-      .eq("campus_id", selectedCampusId)
+      .eq("university_id", selectedUniversityId)
       .eq("status", "approved")
       .eq("is_open", true)
       .order("name", { ascending: true });
@@ -104,6 +105,7 @@ export function createCatalogService(client) {
       type: business.business_type,
       universityId: business.university_id,
       campusId: business.campus_id,
+      campusName: business.campus_name || "",
       publicAddress: business.public_address || "",
       latitude: business.latitude == null ? null : Number(business.latitude),
       longitude: business.longitude == null ? null : Number(business.longitude),
@@ -180,5 +182,5 @@ export function createCatalogService(client) {
     return { businesses, categories, products };
   }
 
-  return Object.freeze({ listCampusCatalog });
+  return Object.freeze({ listUniversityCatalog });
 }
