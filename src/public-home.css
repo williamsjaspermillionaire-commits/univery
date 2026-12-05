@@ -547,3 +547,27 @@ html[data-theme="dark"] .public-live-features,html[data-theme="system"] .public-
 .public-hero-scan{z-index:4}
 @media(max-width:760px){.public-particle-canvas{opacity:.55}.public-feature-float,.public-service-card,.public-partner-card{transform:none!important}}
 @media(prefers-reduced-motion:reduce){.public-particle-canvas{display:none}.public-feature-float,.public-service-card,.public-partner-card,.public-button-lime{transform:none!important;transition:none!important}}
+/* Cinematic holographic campus route HUD — pure CSS/SVG, no external assets. */
+.public-hero-visual{perspective:1200px;transform-style:preserve-3d}
+.public-hero-hud{position:absolute;z-index:5;inset:0;overflow:hidden;border-radius:29px;pointer-events:none;transform-style:preserve-3d}
+.public-hud-orbit{position:absolute;inset:5% 2% 7% 2%;width:96%;height:88%;overflow:visible;opacity:.82;filter:drop-shadow(0 0 8px rgba(200,255,69,.35));transform:translateZ(36px);animation:univery-hud-float 8s ease-in-out infinite alternate}
+.public-hud-route{stroke-dasharray:5 9;animation:univery-route-flow 12s linear infinite}
+.public-hud-chip{position:absolute;display:flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid rgba(200,255,69,.34);border-radius:12px;background:rgba(12,18,12,.62);color:#f6f8ed;box-shadow:0 10px 35px rgba(0,0,0,.22),inset 0 0 20px rgba(200,255,69,.07);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform:translateZ(54px);animation:univery-chip-drift 5.8s ease-in-out infinite}
+.public-hud-chip-top{top:22px;right:20px;display:grid;grid-template-columns:8px 1fr;column-gap:8px;row-gap:3px}
+.public-hud-chip-top i{grid-row:span 2;width:7px;height:7px;margin-top:3px;border-radius:50%;background:#c8ff45;box-shadow:0 0 0 0 rgba(200,255,69,.6);animation:univery-live-ping 1.8s infinite}
+.public-hud-chip b{font-size:8px;letter-spacing:1.4px}
+.public-hud-chip small{font-size:7px;letter-spacing:1.2px;color:#c8ff45}
+.public-hud-chip-bottom{left:20px;top:24px;animation-delay:-2.4s}
+.public-hud-chip-bottom>b{font-size:23px;line-height:1;color:#c8ff45}
+.public-hud-chip-bottom>span{display:grid;gap:3px}
+.public-hud-chip-bottom strong{font-size:8px;letter-spacing:1.3px}
+.public-hud-chip-bottom small{font-size:7px;letter-spacing:.9px;color:#d1d5c8}
+.public-hud-crosshair{position:absolute;width:19px;height:19px;border-color:rgba(200,255,69,.75);border-style:solid;opacity:.8}
+.public-hud-crosshair-one{right:18%;top:36%;border-width:1px 1px 0 0}
+.public-hud-crosshair-two{left:25%;bottom:22%;border-width:0 0 1px 1px}
+@keyframes univery-route-flow{to{stroke-dashoffset:-140}}
+@keyframes univery-hud-float{from{transform:translate3d(0,5px,36px) scale(.99)}to{transform:translate3d(0,-5px,36px) scale(1.015)}}
+@keyframes univery-chip-drift{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@media(max-width:760px){.public-hud-orbit{inset:9% 0 10%;width:100%;height:82%;opacity:.62}.public-hud-chip{padding:8px 10px}.public-hud-chip-top{top:14px;right:12px}.public-hud-chip-bottom{left:12px;top:14px}}
+@media(max-width:480px){.public-hud-chip-top{transform:translateZ(20px) scale(.84);transform-origin:top right}.public-hud-chip-bottom{transform:translateZ(20px) scale(.84);transform-origin:top left}.public-hud-crosshair{display:none}}
+@media(prefers-reduced-motion:reduce){.public-hud-orbit,.public-hud-route,.public-hud-chip,.public-hud-chip-top i{animation:none!important}}
