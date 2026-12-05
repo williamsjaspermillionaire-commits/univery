@@ -9,7 +9,7 @@ const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const admin = await readFile(new URL("../src/admin-access.js", import.meta.url), "utf8");
 const chatMigration = await readFile(new URL("../supabase/migrations/20261129153341_univery_role_aware_customer_support_and_order_chat.sql", import.meta.url), "utf8");
 const merchantChatMigration = await readFile(new URL("../supabase/migrations/20261203110000_secure_merchant_chat_start.sql", import.meta.url), "utf8");
-const universityWideChatMigration = await readFile(new URL("../supabase/migrations/20261205175500_allow_university_wide_store_chat.sql", import.meta.url), "utf8");
+const universityWideChatMigration = await readFile(new URL("../supabase/migrations/20261205185139_allow_university_wide_store_chat.sql", import.meta.url), "utf8");
 const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 
 test("customers automatically receive a persistent UNIVERY support conversation", () => {
