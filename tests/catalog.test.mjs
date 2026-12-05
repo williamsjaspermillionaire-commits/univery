@@ -13,7 +13,7 @@ function fakeSupabase(results) {
         eq(column, value) { call.filters.push(["eq", column, value]); return query; },
         in(column, values) { call.filters.push(["in", column, values]); return query; },
         order(column, options) { call.orders.push([column, options]); return query; },
-        then(resolve, reject) { return Promise.resolve(results[table]).then(resolve, reject); }
+        then(resolve, reject) { return Promise.resolve(results[table] || { data: [], error: null }).then(resolve, reject); }
       };
       return query;
     }
