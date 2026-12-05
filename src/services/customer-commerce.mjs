@@ -49,6 +49,7 @@ function requireId(value, label) {
 }
 
 function validCoordinate(value, min, max, label) {
+  if (value == null || value === "") throw new CustomerCommerceError(`${label} is required for a delivery pin.`, "INVALID_LOCATION");
   const number = Number(value);
   if (!Number.isFinite(number) || number < min || number > max) {
     throw new CustomerCommerceError(`${label} is required for a delivery pin.`, "INVALID_LOCATION");
@@ -57,6 +58,7 @@ function validCoordinate(value, min, max, label) {
 }
 
 function validAccuracy(value) {
+  if (value == null || value === "") throw new CustomerCommerceError("Your GPS accuracy is required.", "LOCATION_ACCURACY");
   const number = Number(value);
   if (!Number.isFinite(number) || number < 0 || number > 100) {
     throw new CustomerCommerceError("Your GPS accuracy must be 100 metres or better. Try capturing your pin outdoors.", "LOCATION_ACCURACY");
