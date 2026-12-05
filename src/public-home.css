@@ -571,3 +571,19 @@ html[data-theme="dark"] .public-live-features,html[data-theme="system"] .public-
 @media(max-width:760px){.public-hud-orbit{inset:9% 0 10%;width:100%;height:82%;opacity:.62}.public-hud-chip{padding:8px 10px}.public-hud-chip-top{top:14px;right:12px}.public-hud-chip-bottom{left:12px;top:14px}}
 @media(max-width:480px){.public-hud-chip-top{transform:translateZ(20px) scale(.84);transform-origin:top right}.public-hud-chip-bottom{transform:translateZ(20px) scale(.84);transform-origin:top left}.public-hud-crosshair{display:none}}
 @media(prefers-reduced-motion:reduce){.public-hud-orbit,.public-hud-route,.public-hud-chip,.public-hud-chip-top i{animation:none!important}}
+
+
+/* Mobile hero photo: keep the location badge and caption in separate, non-overlapping zones. */
+@media(max-width:560px){
+  .public-hero-hud .public-hud-chip{display:none!important}
+  .public-hero-location{top:10px!important;right:10px!important;bottom:auto!important;left:auto!important;max-width:calc(100% - 20px);white-space:nowrap}
+  .public-hero-label{left:10px!important;right:10px!important;bottom:10px!important;width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;transform:none!important}
+  .public-hero-label>span:last-child{min-width:0}
+  .public-hero-label strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:360px){
+  .public-hero-location{font-size:7px;padding:6px 8px}
+  .public-hero-label{gap:7px;padding:8px}
+  .public-label-icon{width:30px;height:30px;flex:0 0 30px}
+  .public-hero-label strong{font-size:9px}
+}
