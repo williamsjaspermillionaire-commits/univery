@@ -35,11 +35,11 @@ test("merchant chat creation uses a scoped RPC instead of direct browser inserts
 });
 
 test("customers can start a private store chat across campuses within their university", () => {
-  assert.match(universityWideChatMigration, /select p\\.campus_id, p\\.university_id/);
-  assert.match(universityWideChatMigration, /b\\.university_id = v_university_id/);
-  assert.doesNotMatch(universityWideChatMigration, /b\\.campus_id = v_campus_id/);
-  assert.match(universityWideChatMigration, /campus_id, conversation_type[\\s\\S]*v_campus_id, 'merchant'/);
-  assert.match(universityWideChatMigration, /private\\.is_current_user_active\\(\\)/);
+  assert.match(universityWideChatMigration, /select p\.campus_id, p\.university_id/);
+  assert.match(universityWideChatMigration, /b\.university_id = v_university_id/);
+  assert.doesNotMatch(universityWideChatMigration, /b\.campus_id = v_campus_id/);
+  assert.match(universityWideChatMigration, /campus_id, conversation_type[\s\S]*v_campus_id, 'merchant'/);
+  assert.match(universityWideChatMigration, /private\.is_current_user_active\(\)/);
   assert.match(universityWideChatMigration, /private\\.has_approved_role\\('customer'::public\\.univery_role\\)/);
 });
 
