@@ -343,7 +343,7 @@
     const logoImage = isSafeCloudinaryImageUrl(business.logoPath)
       ? '<img src="' + esc(business.logoPath) + '" loading="lazy" decoding="async" alt="" onerror="this.remove()">'
       : "";
-    return '<button class="merchant-card live-merchant-card" onclick="App.openMerchant(\'' + esc(business.id) + '\')"><div class="merchant-art live-merchant-art">' + coverImage + '<span class="live-merchant-logo">' + logoImage + '<span class="merchant-monogram">' + esc(mark) + '</span></span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(business.name) + '</h3><p>' + esc(business.description || business.type || "Campus store") + '</p></div></div><div class="merchant-foot"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + count + (count === 1 ? " item" : " items") + '</span></div></button>';
+    return '<button class="merchant-card live-merchant-card" onclick="App.openMerchant(\'' + esc(business.id) + '\')"><div class="merchant-art live-merchant-art">' + coverImage + '<span class="live-merchant-logo">' + logoImage + '<span class="merchant-monogram">' + esc(mark) + '</span></span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(business.name) + '</h3><p>' + esc(business.description || business.type || "Campus store") + (business.campusName ? " · " + esc(business.campusName) : "") + '</p></div></div><div class="merchant-foot"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + count + (count === 1 ? " item" : " items") + '</span></div></button>';
   }
   function liveProductCard(product) {
     const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
@@ -496,9 +496,9 @@
   }
   async function refreshLiveCatalog() {
     if (runtime.preview) return;
-    const campusId = runtime.profile?.campus_id;
-    if (!campusId || !window.UNIVERY_CATALOG?.listCampusCatalog) {
-      liveCatalog = { ...liveCatalog, status: "error", error: "Your campus catalog is not available for this account." };
+    const universityId = runtime.profile?.university_id;
+    if (!universityId || !window.UNIVERY_CATALOG?.listUniversityCatalog) {
+      liveCatalog = { ...liveCatalog, status: "error", error: "Your university marketplace is not available for this account." };
       render();
       return;
     }
@@ -506,13 +506,13 @@
     liveCatalog = { ...liveCatalog, status: "loading", error: "" };
     render();
     try {
-      const result = await window.UNIVERY_CATALOG.listCampusCatalog(campusId);
-      if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId) return;
+      const result = await window.UNIVERY_CATALOG.listUniversityCatalog(universityId);
+      if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.university_id !== universityId) return;
       liveCatalog = { ...result, status: "ready", error: "" };
       void refreshCustomerData();
     } catch (error) {
       if (runtime.preview || runtime.user?.id !== userId) return;
-      liveCatalog = { ...liveCatalog, status: "error", error: safeCustomerError(error, "We could not load the campus catalog.") };
+      liveCatalog = { ...liveCatalog, status: "error", error: safeCustomerError(error, "We could not load the marketplace.") };
     }
     render();
   }
