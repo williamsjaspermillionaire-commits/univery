@@ -24,8 +24,10 @@ test("document declares Android/Desktop and Apple home-screen metadata", () => {
 
 test("PWA worker caches the app shell but bypasses API requests", () => {
   assert.match(worker, /request\.mode === "navigate"/);
-  assert.match(worker, /\/(rest|auth|functions|storage|realtime|api)/);
+  assert.match(worker, /rest\|auth\|functions\|storage\|realtime\|api/);
   assert.match(worker, /onBackgroundMessage/);
+  assert.match(worker, /Promise\\.allSettled/);
+  assert.doesNotMatch(worker, /"\\/styles\\.css"|"\\/design-system\\.css"|"\\/favicon\\.svg"|"\\/univery-logo\\.png"/);
 });
 
 test("Firebase messaging reuses the PWA worker registration", () => {
