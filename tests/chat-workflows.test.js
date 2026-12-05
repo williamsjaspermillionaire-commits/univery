@@ -9,6 +9,7 @@ const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const admin = await readFile(new URL("../src/admin-access.js", import.meta.url), "utf8");
 const chatMigration = await readFile(new URL("../supabase/migrations/20261129153341_univery_role_aware_customer_support_and_order_chat.sql", import.meta.url), "utf8");
 const merchantChatMigration = await readFile(new URL("../supabase/migrations/20261203110000_secure_merchant_chat_start.sql", import.meta.url), "utf8");
+const universityWideChatMigration = await readFile(new URL("../supabase/migrations/20261205175500_allow_university_wide_store_chat.sql", import.meta.url), "utf8");
 const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 
 test("customers automatically receive a persistent UNIVERY support conversation", () => {
@@ -31,6 +32,15 @@ test("merchant chat creation uses a scoped RPC instead of direct browser inserts
   assert.match(merchantChatMigration, /grant execute on function public\.start_merchant_chat\(uuid\) to authenticated/i);
   assert.match(merchantChatMigration, /notify pgrst,\s*'reload schema'/i);
   assert.doesNotMatch(app, /\.from\("chat_conversations"\)\.insert/);
+});
+
+test("customers can start a private store chat across campuses within their university", () => {
+  assert.match(universityWideChatMigration, /select p\\.campus_id, p\\.university_id/);
+  assert.match(universityWideChatMigration, /b\\.university_id = v_university_id/);
+  assert.doesNotMatch(universityWideChatMigration, /b\\.campus_id = v_campus_id/);
+  assert.match(universityWideChatMigration, /campus_id, conversation_type[\\s\\S]*v_campus_id, 'merchant'/);
+  assert.match(universityWideChatMigration, /private\\.is_current_user_active\\(\\)/);
+  assert.match(universityWideChatMigration, /private\\.has_approved_role\\('customer'::public\\.univery_role\\)/);
 });
 
 test("store messaging opens even when the separate support-chat bootstrap fails", async () => {
