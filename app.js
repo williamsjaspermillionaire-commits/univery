@@ -130,7 +130,7 @@
   let liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" };
   let customerLocation = null;
   let customerLocationRequested = false;
-  let liveCartState = { status: "idle", carts: [], error: "" };
+  let liveCartState = { status: "idle", carts: [], quotes: {}, error: "" };
   let liveAddressState = { status: "idle", addresses: [], error: "" };
   let liveOrderState = { status: "idle", orders: [], error: "" };
   let liveRefundState = { status: "idle", refunds: [], error: "" };
@@ -585,8 +585,8 @@
       ? { status: "ready", addresses: addressesResult.value, error: "" }
       : { status: "error", addresses: [], error: addressesResult.reason?.message || "Could not load your saved delivery locations." };
     liveCartState = cartsResult.status === "fulfilled"
-      ? { status: "ready", carts: cartsResult.value, error: "" }
-      : { status: "error", carts: [], error: cartsResult.reason?.message || "Could not load your bag." };
+      ? { status: "ready", carts: cartsResult.value, quotes: {}, error: "" }
+      : { status: "error", carts: [], quotes: {}, error: cartsResult.reason?.message || "Could not load your bag." };
     liveOrderState = ordersResult.status === "fulfilled"
       ? { status: "ready", orders: ordersResult.value, error: "" }
       : { status: "error", orders: [], error: ordersResult.reason?.message || "Could not load your orders." };
@@ -595,6 +595,18 @@
       : { status: "error", refunds: [], error: refundsResult.reason?.message || "Could not load refund updates." };
     if (!data.selectedAddress || !liveAddressState.addresses.some((address) => address.id === data.selectedAddress)) {
       data.selectedAddress = liveAddressState.addresses.find((address) => address.isDefault)?.id || liveAddressState.addresses[0]?.id || null;
+    }
+    if (liveCartState.status === "ready" && data.selectedAddress && service.quoteDelivery) {
+      const quotePairs = await Promise.all(liveCartState.carts.map(async (cart) => {
+        try {
+          const quote = await service.quoteDelivery({ userId, cartId: cart.id, addressId: data.selectedAddress });
+          return [cart.id, quote];
+        } catch (_) {
+          return [cart.id, { eligible: false, error: "Delivery is not available at this pin yet. The store must have an accurate GPS pin and your address must be inside an active UNIVERY delivery zone." }];
+        }
+      }));
+      if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey) return;
+      liveCartState = { ...liveCartState, quotes: Object.fromEntries(quotePairs) };
     }
     render();
   }
@@ -1344,12 +1356,15 @@
         const product = liveCatalog.products.find((row) => row.id === item.productId);
         return sum + (product ? Number(product.priceKobo || 0) * Number(item.quantity || 0) : 0);
       }, 0);
-      const deliveryFee = Number(store?.deliveryFeeKobo || 0);
+      const quote = liveCartState.quotes?.[cart.id];
+      const deliveryFee = quote?.eligible === true ? Number(quote.delivery_fee_kobo) : null;
       const serviceFee = subtotal < 1000000 ? 5000 : 10000;
       const serviceFeeVat = Math.round(serviceFee * 0.075);
-      const total = subtotal + deliveryFee + serviceFee + serviceFeeVat;
-      const canCheckout = Boolean(address && subtotal > 0 && cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId && product.businessId === cart.businessId)));
-      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '<div class="cart-totals"><div><span>Items</span><strong>' + money(subtotal / 100) + '</strong></div><div><span>Delivery</span><strong>' + money(deliveryFee / 100) + '</strong></div><div><span>UNIVERY service fee</span><strong>' + money(serviceFee / 100) + '</strong></div><div><span>VAT (7.5%)</span><strong>' + money(serviceFeeVat / 100) + '</strong></div><div class="total-line"><span>Total</span><strong>' + money(total / 100) + '</strong></div></div><button class="btn btn-lime checkout-btn" type="button" onclick="App.checkoutCart(\'' + esc(cart.id) + '\')" ' + (canCheckout ? '' : 'disabled') + '>Secure checkout · ' + money(total / 100) + '</button></section>';
+      const total = deliveryFee == null ? null : subtotal + deliveryFee + serviceFee + serviceFeeVat;
+      const canCheckout = Boolean(address && quote?.eligible === true && subtotal > 0 && cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId && product.businessId === cart.businessId)));
+      const deliveryLabel = deliveryFee == null ? "Not available" : money(deliveryFee / 100);
+      const totalLabel = total == null ? "Unavailable" : money(total / 100);
+      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '<div class="cart-totals"><div><span>Items</span><strong>' + money(subtotal / 100) + '</strong></div><div><span>Delivery · ' + esc(quote?.distance_km != null ? Number(quote.distance_km).toFixed(2) + ' km' : 'service coverage') + '</span><strong>' + deliveryLabel + '</strong></div><div><span>UNIVERY service fee</span><strong>' + money(serviceFee / 100) + '</strong></div><div><span>VAT (7.5%)</span><strong>' + money(serviceFeeVat / 100) + '</strong></div><div class="total-line"><span>Total</span><strong>' + totalLabel + '</strong></div></div>' + (quote?.eligible === true ? '' : '<p class="notice-card" role="status">' + esc(quote?.error || 'Checking delivery coverage…') + '</p>') + '<button class="btn btn-lime checkout-btn" type="button" onclick="App.checkoutCart(\'' + esc(cart.id) + '\')" ' + (canCheckout ? '' : 'disabled') + '>' + (canCheckout ? 'Secure checkout · ' + totalLabel : 'Delivery quote required') + '</button></section>';
     }).join("");
     const body = liveCartState.status === "loading" || liveCartState.status === "idle"
       ? '<div class="empty-state drawer-empty"><h3>Loading your bag</h3><p>Your saved items are being loaded securely.</p></div>'
@@ -1369,7 +1384,7 @@
         ? '<div class="notice-card" role="alert"><p>' + esc(liveAddressState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshCustomerData(true)">Try again</button></div>'
         : rows || '<div class="empty-state compact-empty"><h3>No saved locations</h3><p>Add a hostel, residence or other delivery point on this campus.</p></div>';
     const editingAddress = addresses.find((address) => address.id === editingAddressId) || null;
-    return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer address-drawer" role="dialog" aria-modal="true" aria-label="Saved campus delivery locations"><div class="drawer-head"><div><span class="eyebrow">YOUR CAMPUS</span><h2>Delivery locations</h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close locations">' + icon("close", 20) + '</button></div><p class="support-intro">These private locations are saved to your account for this campus.</p><div class="saved-address-list">' + list + '</div><form class="support-form address-form" onsubmit="App.saveAddress(event)"><h3>' + (editingAddress ? 'Edit location' : 'Add a location') + '</h3><label>Location name<input name="label" required minlength="2" maxlength="80" placeholder="Hostel, residence or gate" value="' + esc(editingAddress?.label || '') + '"></label><label>Campus address<input name="addressLine1" required minlength="2" maxlength="300" placeholder="Building, hostel and room" value="' + esc(editingAddress?.addressLine1 || '') + '"></label><label>More details <span>(optional)</span><input name="addressLine2" maxlength="300" placeholder="Landmark or nearby gate" value="' + esc(editingAddress?.addressLine2 || '') + '"></label><label>Delivery instructions <span>(optional)</span><textarea name="deliveryInstructions" rows="3" maxlength="1000" placeholder="Helpful directions for finding you">' + esc(editingAddress?.deliveryInstructions || '') + '</textarea></label><button class="btn btn-lime btn-full" type="submit"' + (liveAddressState.status === "saving" ? ' disabled' : '') + '>' + (editingAddress ? 'Save changes' : 'Save delivery location') + '</button>' + (editingAddress ? '<button class="btn btn-secondary btn-full" type="button" onclick="App.cancelAddressEdit()">Cancel</button>' : '') + '</form></aside>';
+    return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer address-drawer" role="dialog" aria-modal="true" aria-label="Saved campus delivery locations"><div class="drawer-head"><div><span class="eyebrow">YOUR CAMPUS</span><h2>Delivery locations</h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close locations">' + icon("close", 20) + '</button></div><p class="support-intro">These private locations are saved to your account for this campus. Allow GPS access when saving so UNIVERY can calculate delivery distance and check service coverage. Your pin is shared with the assigned rider only for an active delivery.</p><div class="saved-address-list">' + list + '</div><form class="support-form address-form" onsubmit="App.saveAddress(event)"><h3>' + (editingAddress ? 'Edit location' : 'Add a location') + '</h3><label>Location name<input name="label" required minlength="2" maxlength="80" placeholder="Hostel, residence or gate" value="' + esc(editingAddress?.label || '') + '"></label><label>Campus address<input name="addressLine1" required minlength="2" maxlength="300" placeholder="Building, hostel and room" value="' + esc(editingAddress?.addressLine1 || '') + '"></label><label>More details <span>(optional)</span><input name="addressLine2" maxlength="300" placeholder="Landmark or nearby gate" value="' + esc(editingAddress?.addressLine2 || '') + '"></label><label>Delivery instructions <span>(optional)</span><textarea name="deliveryInstructions" rows="3" maxlength="1000" placeholder="Helpful directions for finding you">' + esc(editingAddress?.deliveryInstructions || '') + '</textarea></label><button class="btn btn-lime btn-full" type="submit"' + (liveAddressState.status === "saving" ? ' disabled' : '') + '>' + (editingAddress ? 'Save changes' : 'Save delivery location') + '</button>' + (editingAddress ? '<button class="btn btn-secondary btn-full" type="button" onclick="App.cancelAddressEdit()">Cancel</button>' : '') + '</form></aside>';
   }
   function renderSecurityDrawer() {
     const email = runtime.user?.email || "";
@@ -1796,8 +1811,9 @@
     const address = liveAddressState.addresses.find((item) => item.id === id);
     if (!address) return showToast("Choose a saved location from your account.");
     data.selectedAddress = address.id;
+    liveCartState = { ...liveCartState, quotes: {} };
     persist();
-    render();
+    void refreshCustomerData(true);
   }
   async function saveAddress(event) {
     if (runtime.preview) return;
@@ -1818,6 +1834,14 @@
         addressLine2: formData.get("addressLine2"),
         deliveryInstructions: formData.get("deliveryInstructions")
       };
+      if (!navigator.geolocation) throw new Error("This browser cannot capture a delivery pin. Use a location-enabled browser.");
+      const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
+      const accuracy = Number(position.coords.accuracy || 0);
+      if (!Number.isFinite(accuracy) || accuracy > 100) throw new Error("GPS accuracy is currently " + Math.round(accuracy) + " m. We need 100 m or better. Move outdoors and capture the pin again.");
+      addressPayload.latitude = Number(position.coords.latitude);
+      addressPayload.longitude = Number(position.coords.longitude);
+      addressPayload.locationAccuracyM = accuracy;
+      addressPayload.locationCapturedAt = new Date().toISOString();
       const address = editingAddressId
         ? await window.UNIVERY_CUSTOMER_COMMERCE.updateAddress({ ...addressPayload, addressId: editingAddressId })
         : await window.UNIVERY_CUSTOMER_COMMERCE.addAddress(addressPayload);
