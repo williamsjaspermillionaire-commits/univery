@@ -21,13 +21,24 @@ function makeOrder(status = "READY_FOR_PICKUP") {
   };
 }
 
-test("calculates integer order totals and rounds the service fee", () => {
+test("applies the ₦50 VAT-inclusive service fee below ₦10,000", () => {
   const result = domain.calculateTotals(
     [{ productId: "p1", qty: 2 }],
     [{ id: "p1", merchant: "m1", price: 3800 }],
     [{ id: "m1", fee: 350 }]
   );
-  assert.deepEqual(result, { subtotal: 7600, delivery: 350, service: 190, total: 8140 });
+  assert.deepEqual(result, { subtotal: 7600, delivery: 350, service: 50, serviceVat: 3.49, total: 8000 });
+});
+
+test("applies the ₦100 VAT-inclusive service fee at and above ₦10,000", () => {
+  const result = domain.calculateTotals(
+    [{ productId: "p1", qty: 1 }],
+    [{ id: "p1", merchant: "m1", price: 10000 }],
+    [{ id: "m1", fee: 0 }]
+  );
+  assert.equal(result.service, 100);
+  assert.equal(result.serviceVat, 6.98);
+  assert.equal(result.total, 10100);
 });
 
 test("rejects mixed merchant carts and malformed quantities", () => {
