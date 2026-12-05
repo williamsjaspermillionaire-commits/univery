@@ -886,7 +886,9 @@
     const settings = '<section class="settings-list"><div class="settings-section"><h3>Campus & delivery</h3><button onclick="App.toggleCampus()">' + icon("pin", 18) + '<span><strong>University and campus</strong><small>' + esc(data.campus) + '</small></span>' + icon("chevron", 16) + '</button><button onclick="App.addAddress()">' + icon("store", 18) + '<span><strong>Saved addresses</strong><small>' + esc(addressLabel) + '</small></span>' + icon("plus", 17) + '</button></div>' +
       '<div class="settings-section"><h3>Preferences</h3>' + appearanceSetting() + '<button onclick="App.togglePushNotifications()">' + icon("bell", 18) + '<span><strong>Push alerts</strong><small>' + (pushStatus.loading ? "Checking…" : pushStatus.enabled ? "Device registered · push delivery not active" : "Off · register this device") + '</small></span>' + (pushStatus.enabled ? '<span class="toggle-on"></span>' : icon("chevron", 16)) + '</button><button onclick="App.openSecuritySettings()">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
       installSetting + '<div class="settings-section"><h3>More</h3><button onclick="App.openSupport()">' + icon("help", 18) + '<span><strong>Help & support</strong><small>We’re here when you need us</small></span>' + icon("chevron", 16) + '</button><button onclick="App.showToast(\'This release connects account identity and campus roles.\')">' + icon("logout", 18) + '<span><strong>About this release</strong><small>' + (runtime.preview ? "UNIVERY · Local preview" : "Phase A · Authentication connected") + '</small></span>' + icon("chevron", 16) + '</button></div></section>';
-    return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ACCOUNT</span><h1>Profile</h1><p>Personal details and preferences.</p></div></div><div class="profile-layout">' + profileCard + settings + applicationPanel + '</div></main>';
+    const techLearningPanel = '<section class="detail-panel tech-learning-panel"><span class="eyebrow">GROW YOUR SKILLS</span><h2>Learn a tech skill</h2><p>Interested in cybersecurity, programming or another technology skill? Tell us what you want to learn and our team will follow up.</p><button type="button" class="btn btn-lime" onclick="App.openTechSkillForm()">Explore learning options ' + icon("arrow", 16) + '</button></section>';
+    const techLearningDialog = '<dialog class="tech-learning-dialog" id="tech-skill-dialog" aria-labelledby="tech-skill-title"><form class="tech-learning-form" onsubmit="App.sendTechSkillRequest(event)"><div class="tech-learning-heading"><div><span class="eyebrow">UNIVERY LEARNING</span><h2 id="tech-skill-title">What would you like to learn?</h2><p>Complete this short form. WhatsApp will open with your application ready to send.</p></div><button type="button" class="tech-learning-close" onclick="App.closeTechSkillForm()" aria-label="Close">×</button></div><label for="tech-skill-name">Your name</label><input id="tech-skill-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Enter your name"><label for="tech-skill-contact">Your phone or email</label><input id="tech-skill-contact" name="contact" type="text" maxlength="120" required placeholder="How can we reach you?"><label for="tech-skill-choice">Choose a skill</label><select id="tech-skill-choice" name="skill" required><option value="">Select a learning path</option><option>Cybersecurity & ethical hacking</option><option>Web development</option><option>Software development & programming</option><option>Data analysis</option><option>Networking & ICT</option><option>Roblox development</option><option>Data annotation</option><option>UI/UX design</option><option>Cloud computing & DevOps</option><option>Other tech skill</option></select><label for="tech-skill-level">Current experience</label><select id="tech-skill-level" name="level" required><option value="">Choose your level</option><option>Complete beginner</option><option>Basic knowledge</option><option>Intermediate</option><option>Advanced</option></select><label for="tech-skill-goal">What do you want to achieve? (optional)</label><textarea id="tech-skill-goal" name="goal" rows="3" maxlength="600" placeholder="Tell us what you hope to learn or build"></textarea><div class="tech-learning-actions"><button type="button" class="btn btn-secondary" onclick="App.closeTechSkillForm()">Cancel</button><button type="submit" class="btn btn-lime">Continue to WhatsApp ' + icon("arrow", 16) + '</button></div><small>Your details are shared with UNIVERY only when you choose to send the WhatsApp message.</small></form></dialog>';
+    return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ACCOUNT</span><h1>Profile</h1><p>Personal details and preferences.</p></div></div><div class="profile-layout">' + profileCard + settings + techLearningPanel + applicationPanel + '</div>' + techLearningDialog + '</main>';
   }  function riderOrders() {
     return data.orders.filter((o) => ["READY_FOR_PICKUP", "RIDER_ASSIGNED", "RIDER_ARRIVING", "PICKED_UP", "IN_TRANSIT", "ARRIVING"].includes(o.status));
   }
@@ -2037,7 +2039,43 @@
     if (window.UNIVERY_PARTNER_WORKSPACE) void window.UNIVERY_PARTNER_WORKSPACE.refresh();
   }
 
+  function openTechSkillForm() {
+    const dialog = document.getElementById("tech-skill-dialog");
+    if (!dialog) return showToast("The learning form is unavailable right now.");
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+  }
+  function closeTechSkillForm() {
+    const dialog = document.getElementById("tech-skill-dialog");
+    if (dialog?.close) dialog.close();
+    else dialog?.removeAttribute("open");
+  }
+  function sendTechSkillRequest(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const name = String(values.get("name") || "").trim();
+    const contact = String(values.get("contact") || "").trim();
+    const skill = String(values.get("skill") || "").trim();
+    const level = String(values.get("level") || "").trim();
+    const goal = String(values.get("goal") || "").trim();
+    if (!name || !contact || !skill || !level) return showToast("Please complete all required fields.");
+    const message = [
+      "UNIVERY TECH SKILL LEARNING REQUEST",
+      "Name: " + name,
+      "Contact: " + contact,
+      "Skill: " + skill,
+      "Experience: " + level,
+      "Learning goal: " + (goal || "Not specified")
+    ].join("\\n");
+    const url = "https://wa.me/2347077812780?text=" + encodeURIComponent(message);
+    window.open(url, "_blank", "noopener,noreferrer");
+    closeTechSkillForm();
+    form.reset();
+    showToast("WhatsApp opened. Tap Send to submit your learning request.");
+  }
   window.App = {
+    openTechSkillForm, closeTechSkillForm, sendTechSkillRequest,
     installApp: async () => {
       const result = window.UNIVERY_INSTALL_APP ? await window.UNIVERY_INSTALL_APP() : { outcome: "unavailable" };
       if (result.outcome === "accepted" || result.outcome === "installed") return showToast("UNIVERY is ready on your device.");
