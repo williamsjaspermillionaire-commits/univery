@@ -93,7 +93,7 @@ test("address listing and deletion are scoped to current account and campus", as
 test("address updates can change only the selected owner and campus record", async () => {
   const { client, rows } = fakeClient();
   const service = createCustomerCommerceService(client);
-  const address = await service.addAddress({ userId: "user-1", campusId: "campus-1", label: "Hostel", addressLine1: "Block A" });
+  const address = await service.addAddress({ userId: "user-1", campusId: "campus-1", label: "Hostel", addressLine1: "Block A", ...validPin });
   const updated = await service.updateAddress({ userId: "user-1", campusId: "campus-1", addressId: address.id, label: "New hostel", addressLine1: "Block B", ...validPin });
   assert.equal(updated.label, "New hostel");
   assert.equal(rows.customer_addresses[0].address_line1, "Block B");
