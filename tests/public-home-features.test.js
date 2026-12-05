@@ -49,3 +49,12 @@ test("homepage adds an interactive lightweight particle field and tactile card m
   assert.match(styles, /--magnetic-x/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
+test("homepage adds a layered holographic route HUD without external animation dependencies", () => {
+  assert.match(home, /public-hero-hud/);
+  assert.match(home, /public-hud-orbit/);
+  assert.match(home, /public-hud-route/);
+  assert.match(home, /UNIVERY NETWORK/);
+  assert.match(styles, /univery-route-flow/);
+  assert.match(styles, /univery-hud-float/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
