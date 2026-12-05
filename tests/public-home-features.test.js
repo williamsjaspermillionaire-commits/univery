@@ -65,3 +65,16 @@ test("mobile hero image overlays never compete for the same corner", () => {
   assert.match(styles, /\.public-hero-label\{left:10px!important;right:10px!important;bottom:10px!important/);
   assert.match(styles, /max-width:calc\(100% - 20px\)/);
 });
+
+test("homepage unfolds a scroll-led order story with an evolving route scene", () => {
+  assert.match(home, /public-scroll-story/);
+  assert.match(home, /data-story-step="0"/);
+  assert.match(home, /data-story-step="1"/);
+  assert.match(home, /data-story-step="2"/);
+  assert.match(home, /illustrative walkthrough, not a live order/);
+  assert.match(home, /public-scroll-progress/);
+  assert.match(home, /IntersectionObserver/);
+  assert.match(styles, /\.public-story-stage\[data-active-step="2"\]/);
+  assert.match(styles, /position:sticky/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
