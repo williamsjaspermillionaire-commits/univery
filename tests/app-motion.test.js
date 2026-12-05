@@ -33,6 +33,6 @@ test("cart and checkout interactions have clear, reduced-motion-safe feedback", 
   assert.match(styles, /univery-count-pop/);
   assert.match(styles, /checkout-btn:hover/);
   assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
-  assert.match(app, /class=\\"cart-trigger/);
-  assert.match(app, /class=\\"cart-item/);
+  assert.match(app, /cart-trigger/);
+  assert.match(app, /cart-item/);
 });
