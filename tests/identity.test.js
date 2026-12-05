@@ -59,7 +59,7 @@ test("identity includes the server-side suspension marker", async () => {
   assert.equal(identity.riderApplicationAvailable, true);
 });
 
-test("identity setup falls back cleanly when merchant ID migrations are not deployed", async () => {
+test("missing merchant identity migration does not disable rider applications", async () => {
   const profile = {
     id: "user-1", full_name: "Member", phone: null, university_id: null, campus_id: null,
     avatar_path: null, suspended_at: null, onboarding_step: 1, onboarding_preferences: [],
@@ -76,9 +76,9 @@ test("identity setup falls back cleanly when merchant ID migrations are not depl
       if (table === "user_roles") return query({ data: [{ role: "customer", status: "approved" }], error: null });
       if (table === "role_applications") {
         applicationQueries++;
-        return query(applicationQueries === 1
-          ? { data: null, error: missingColumn }
-          : { data: [{ id: "application-1", role: "merchant", status: "pending", created_at: "2026-12-03" }], error: null });
+        if (applicationQueries === 1) return query({ data: [{ id: "application-1", role: "rider", status: "pending", created_at: "2026-12-03" }], error: null });
+        if (applicationQueries === 2) return query({ data: null, error: missingColumn });
+        return query({ data: [{ id: "application-1", rider_identity_document_path: "private/id.png" }], error: null });
       }
       throw new Error("Unexpected table " + table);
     }
@@ -87,13 +87,15 @@ test("identity setup falls back cleanly when merchant ID migrations are not depl
   const identity = await getIdentity(supabase, { id: "user-1" });
 
   assert.equal(identity.identityVerificationAvailable, false);
-  assert.equal(applicationQueries, 2);
-  assert.equal(identity.applications[0].role, "merchant");
+  assert.equal(identity.riderApplicationAvailable, true);
+  assert.equal(applicationQueries, 3);
+  assert.equal(identity.applications[0].role, "rider");
+  assert.equal(identity.applications[0].rider_identity_document_path, "private/id.png");
   assert.equal(isMissingMerchantIdentitySchema(missingColumn), true);
   assert.equal(isMissingMerchantIdentitySchema({ code: "42703", message: "column profiles.phone does not exist" }), false);
 });
 
-test("identity keeps merchant access available while rider verification migration is pending", async () => {
+test("missing rider verification migration does not disable merchant applications", async () => {
   const profile = {
     id: "user-1", full_name: "Member", phone: null, university_id: null, campus_id: null,
     avatar_path: null, suspended_at: null, onboarding_step: 1, onboarding_preferences: [],
@@ -110,9 +112,9 @@ test("identity keeps merchant access available while rider verification migratio
       if (table === "user_roles") return query({ data: [{ role: "customer", status: "approved" }], error: null });
       if (table === "role_applications") {
         applicationQueries++;
-        return query(applicationQueries === 1
-          ? { data: [{ id: "application-1", role: "rider", status: "pending", created_at: "2026-12-03" }], error: null }
-          : { data: null, error: missingRiderColumn });
+        if (applicationQueries === 1) return query({ data: [{ id: "application-1", role: "merchant", status: "pending", created_at: "2026-12-03" }], error: null });
+        if (applicationQueries === 2) return query({ data: [{ id: "application-1", identity_document_path: "private/id.png" }], error: null });
+        return query({ data: null, error: missingRiderColumn });
       }
       throw new Error("Unexpected table " + table);
     }
@@ -122,7 +124,7 @@ test("identity keeps merchant access available while rider verification migratio
 
   assert.equal(identity.identityVerificationAvailable, true);
   assert.equal(identity.riderApplicationAvailable, false);
-  assert.equal(identity.applications[0].role, "rider");
+  assert.equal(identity.applications[0].identity_document_path, "private/id.png");
   assert.equal(isMissingRiderApplicationSchema(missingRiderColumn), true);
 });
 
