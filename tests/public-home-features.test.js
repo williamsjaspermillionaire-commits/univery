@@ -38,3 +38,14 @@ test("homepage animation is CSS-only, responsive and respects reduced motion", (
   assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/);
   assert.match(styles, /@media\(max-width:560px\)/);
 });
+
+test("homepage adds an interactive lightweight particle field and tactile card motion", () => {
+  assert.match(home, /public-particle-canvas/);
+  assert.match(home, /requestAnimationFrame/);
+  assert.match(home, /pointermove/);
+  assert.match(home, /visibilitychange/);
+  assert.match(styles, /mix-blend-mode:screen/);
+  assert.match(styles, /--tilt-x/);
+  assert.match(styles, /--magnetic-x/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
