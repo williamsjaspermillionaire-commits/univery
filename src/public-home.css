@@ -639,6 +639,30 @@ html[data-theme="dark"] .public-live-features,html[data-theme="system"] .public-
 @media(prefers-reduced-motion:reduce){.public-scroll-progress{display:none}.public-story-orbit,.public-story-route:after,.public-story-stage-caption>i{animation:none!important}.public-story-step,.public-story-node,.public-story-step-line{transition:none!important;transform:none!important}.public-story-step{opacity:1}.public-story-step:before{background:#c8ff45}}
 
 
+/* Premium motion pass: native cross-page transitions, kinetic type and pointer-responsive depth. */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:univery-page-out .22s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:univery-page-in .42s cubic-bezier(.16,1,.3,1) both}
+@keyframes univery-page-out{to{opacity:.72;filter:blur(3px);transform:scale(.992)}}
+@keyframes univery-page-in{from{opacity:.72;filter:blur(3px);transform:translateY(8px) scale(.996)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+.public-hero-copy h1{animation:univery-kinetic-headline .9s cubic-bezier(.16,1,.3,1) both}
+.public-hero-copy h1 em{display:inline-block;animation:univery-headline-accent 1.1s .22s cubic-bezier(.16,1,.3,1) both}
+@keyframes univery-kinetic-headline{from{opacity:0;clip-path:inset(0 0 100% 0);transform:translateY(24px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:translateY(0)}}
+@keyframes univery-headline-accent{from{opacity:0;transform:translateY(18px) skewY(3deg);filter:blur(7px)}to{opacity:1;transform:translateY(0) skewY(0);filter:blur(0)}}
+.public-hero-visual{transform-style:preserve-3d;transform:perspective(1200px) rotateX(var(--public-tilt-x,0deg)) rotateY(var(--public-tilt-y,0deg));transition:transform .24s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.public-hero-hud:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(280px circle at var(--public-pointer-x,50%) var(--public-pointer-y,50%),rgba(200,255,69,.15),transparent 72%);opacity:.8;transition:opacity .3s}
+.public-story-stage{transform:perspective(1300px) rotateX(var(--public-tilt-x,0deg)) rotateY(var(--public-tilt-y,0deg));transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .35s;will-change:transform}
+.public-story-stage:after{position:absolute;inset:0;z-index:4;content:"";pointer-events:none;background:radial-gradient(260px circle at var(--public-pointer-x,50%) var(--public-pointer-y,50%),rgba(200,255,69,.13),transparent 72%);mix-blend-mode:screen}
+.public-story-route{border-style:dashed;animation:univery-route-dash 18s linear infinite}
+@keyframes univery-route-dash{to{stroke-dashoffset:-180}}
+.public-story-stage[data-active-step="1"] .public-story-route{filter:drop-shadow(0 0 12px rgba(200,255,69,.3))}
+.public-story-stage[data-active-step="2"] .public-story-node-home>span{box-shadow:0 0 0 8px rgba(200,255,69,.06),0 0 42px rgba(200,255,69,.32),inset 0 0 20px rgba(200,255,69,.12)}
+.public-signal-ticker{mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.public-button,.public-partner-link{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s}
+@media(hover:hover) and (pointer:fine){.public-button:hover,.public-partner-link:hover{transform:translateY(-3px)}}
+@media(max-width:760px){.public-hero-visual,.public-story-stage{transform:none!important;transition:none!important;will-change:auto}.public-hero-copy h1{animation-duration:.65s}.public-story-stage:after{display:none}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}.public-hero-copy h1,.public-hero-copy h1 em{animation:none!important}.public-hero-visual,.public-story-stage{transform:none!important;transition:none!important}.public-hero-hud:after,.public-story-stage:after{display:none!important}.public-story-route{animation:none!important}}
+
 /* Cinematic section reveals: image masks, staggered panels and editorial depth. */
 .public-about-image.public-reveal-pending{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 22px)}
 .public-about-image.public-reveal-pending img{clip-path:inset(0 0 0 100% round 22px);transform:scale(1.12);filter:saturate(.72)}
