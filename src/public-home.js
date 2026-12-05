@@ -168,6 +168,26 @@ function pageContent(page) {
         <article class="public-feature-float public-float-three"><span class="public-float-icon">${icon("shield")}</span><div><small>STEP 03</small><strong>Verify your handover</strong><em>Use order PIN checks</em></div><span class="public-float-check">${icon("check")}</span></article>
       </div>
     </section>
+    <section class="public-scroll-story" aria-label="How a UNIVERY order journey works">
+      <div class="public-wrap">
+        <div class="public-story-heading public-reveal"><span class="public-eyebrow">THE JOURNEY, IN MOTION</span><h2>One simple flow.<br><em>Every step connected.</em></h2><p>Scroll through the journey to see how discovery, rider assignment and a verified handover fit together. This is an illustrative walkthrough, not a live order.</p></div>
+        <div class="public-story-layout">
+          <div class="public-story-stage" aria-hidden="true">
+            <div class="public-story-stage-grid"></div><div class="public-story-orbit public-story-orbit-a"></div><div class="public-story-orbit public-story-orbit-b"></div>
+            <div class="public-story-node public-story-node-store"><span>▣</span><small>LOCAL STORE</small></div>
+            <div class="public-story-route"><i></i><i></i><i></i></div>
+            <div class="public-story-node public-story-node-rider"><span>↗</span><small>YOUR RIDER</small></div>
+            <div class="public-story-node public-story-node-home"><span>⌖</span><small>YOUR DOOR</small></div>
+            <div class="public-story-stage-caption"><span class="public-story-stage-number">01</span><span><b>DISCOVER</b><small>Campus stores, one place</small></span><i></i></div>
+          </div>
+          <div class="public-story-steps">
+            <article class="public-story-step is-active" data-story-step="0"><span class="public-story-step-no">01 / DISCOVER</span><h3>Find what you need.</h3><p>Explore participating campus stores and check the listings available to your location.</p><span class="public-story-step-line"></span></article>
+            <article class="public-story-step" data-story-step="1"><span class="public-story-step-no">02 / CONNECT</span><h3>Your delivery takes shape.</h3><p>When an order is accepted, the order journey connects the store, assigned rider and customer.</p><span class="public-story-step-line"></span></article>
+            <article class="public-story-step" data-story-step="2"><span class="public-story-step-no">03 / VERIFY</span><h3>Complete the handover.</h3><p>Order-specific verification helps the right people confirm pickup and delivery.</p><span class="public-story-step-line"></span></article>
+          </div>
+        </div>
+      </div>
+    </section>
     <section class="public-value-strip"><div class="public-wrap public-value-grid"><div class="public-reveal"><span>${icon("discover")}</span><strong>Discover nearby listings</strong><p>Browse participating stores and the products they have made available.</p></div><div class="public-reveal"><span>${icon("order")}</span><strong>Keep your order together</strong><p>Use one account to check details, manage orders and view updates.</p></div><div class="public-reveal"><span>${icon("campus")}</span><strong>Start with your campus</strong><p>See options based on approved listings and active service zones.</p></div></div></section>
     <section class="public-section public-home-links"><div class="public-wrap"><div class="public-section-heading public-reveal"><div><span class="public-eyebrow">YOUR DAY, A LITTLE SIMPLER</span><h2>Find the local option.<br><em>Understand what comes next.</em></h2></div><p>UNIVERY is designed to make the steps from discovery to delivery clear. Browse real listings that are available to your area, check the details, then use your account to follow your order.</p></div>
       <div class="public-home-journey">${stepsContent()}</div>
@@ -203,6 +223,7 @@ export function renderPublicHome() {
   updatePageMetadata(page);
   root.innerHTML = `
     <div class="public-site" data-public-page="${page}">
+      <div class="public-scroll-progress" aria-hidden="true"><span></span></div>
       <header class="public-header"><div class="public-header-inner">
         <a class="public-brand" href="/" aria-label="UNIVERY home"><span class="brand-mark"><span></span><span></span><span></span></span><span>univery</span></a>
         <button class="public-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">${icon("menu")}</button>
@@ -285,6 +306,43 @@ export function renderPublicHome() {
       button.addEventListener("pointermove", (event) => { const rect = button.getBoundingClientRect(); button.style.setProperty("--magnetic-x", ((event.clientX - rect.left - rect.width / 2) * 0.08).toFixed(1) + "px"); button.style.setProperty("--magnetic-y", ((event.clientY - rect.top - rect.height / 2) * 0.1).toFixed(1) + "px"); }, { passive: true });
       button.addEventListener("pointerleave", () => { button.style.setProperty("--magnetic-x", "0px"); button.style.setProperty("--magnetic-y", "0px"); }, { passive: true });
     });
+  }
+  const scrollProgress = root.querySelector(".public-scroll-progress > span");
+  const updateScrollProgress = () => {
+    if (!scrollProgress) return;
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+    scrollProgress.style.transform = "scaleX(" + progress + ")";
+  };
+  if (scrollProgress) {
+    let progressFrame = 0;
+    updateScrollProgress();
+    window.addEventListener("scroll", () => {
+      if (progressFrame) return;
+      progressFrame = window.requestAnimationFrame(() => { updateScrollProgress(); progressFrame = 0; });
+    }, { passive: true });
+    window.addEventListener("resize", updateScrollProgress, { passive: true });
+  }
+  const storySteps = [...root.querySelectorAll("[data-story-step]")];
+  const storyCaption = root.querySelector(".public-story-stage-caption");
+  const storyLabels = [["01","DISCOVER","Campus stores, one place"],["02","CONNECT","Your delivery takes shape"],["03","VERIFY","A confirmed handover"]];
+  if (storySteps.length && storyCaption) {
+    const activateStoryStep = (index) => {
+      storySteps.forEach((step, stepIndex) => step.classList.toggle("is-active", stepIndex === index));
+      const [number,label,detail] = storyLabels[index] || storyLabels[0];
+      storyCaption.querySelector(".public-story-stage-number").textContent = number;
+      storyCaption.querySelector("b").textContent = label;
+      storyCaption.querySelector("small").textContent = detail;
+      root.querySelector(".public-story-stage")?.setAttribute("data-active-step", String(index));
+    };
+    if (!reduceMotion && "IntersectionObserver" in window) {
+      const storyObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => { if (entry.isIntersecting) activateStoryStep(Number(entry.target.dataset.storyStep)); });
+      }, { threshold: 0.58, rootMargin: "-12% 0px -18% 0px" });
+      storySteps.forEach((step) => storyObserver.observe(step));
+    } else {
+      storySteps.forEach((step, index) => step.classList.toggle("is-active", index === 0));
+    }
   }
   if (!reduceMotion && "IntersectionObserver" in window) {
     const revealTargets = root.querySelectorAll(".public-reveal, .public-service-card, .public-step, .public-partner-card, .public-value-grid > div, .public-principle-grid > article, .public-home-link-grid > a");
