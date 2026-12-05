@@ -7,7 +7,23 @@ let installUi = null;
 
 async function installUnivery() {
   if (isStandalone()) return { outcome: "installed" };
-  if (!deferredInstallPrompt) return { outcome: "unavailable" };
+  if (!deferredInstallPrompt) {
+    const ua = navigator.userAgent || "";
+    const isAndroid = /Android/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    if (isAndroid) {
+      // In-app browsers and custom tabs often suppress beforeinstallprompt.
+      // Hand the user off to Chrome, where the installability UI is available.
+      window.location.href = "intent://univery.vercel.app/?source=install#Intent;scheme=https;package=com.android.chrome;end";
+      return { outcome: "external_browser" };
+    }
+    if (isIOS) {
+      window.alert("To install UNIVERY on iPhone or iPad: open this page in Safari, tap Share, then choose Add to Home Screen.");
+      return { outcome: "manual_instructions" };
+    }
+    window.alert("To install UNIVERY, open your browser menu and choose Install app or Add to Home Screen.");
+    return { outcome: "manual_instructions" };
+  }
   const promptEvent = deferredInstallPrompt;
   try {
     await promptEvent.prompt();
