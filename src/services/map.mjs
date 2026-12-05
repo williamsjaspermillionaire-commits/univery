@@ -111,16 +111,18 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     return point;
   }
 
-  async function routeBetween(from, to, mode = "drive") {
+  async function routeBetween(from, to, mode = "drive", details = "") {
     if (!from || !to || !key) return null;
-    const cacheKey = [mode, from.lat, from.lon, to.lat, to.lon].join("|");
+    const cacheKey = [mode, from.lat, from.lon, to.lat, to.lon, details].join("|");
     if (routeCache.has(cacheKey)) return routeCache.get(cacheKey);
     const params = new URLSearchParams({
       waypoints: from.lat + "," + from.lon + "|" + to.lat + "," + to.lon,
       mode,
       format: "geojson",
+      lang: "en",
       apiKey: key
     });
+    if (details) params.set("details", details);
     const response = await fetchImpl(ROUTING_URL + "?" + params.toString());
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
@@ -252,7 +254,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
     );
     map.fitBounds(areaBounds, { padding: [12, 12] });
-    map.setMaxBounds(areaBounds.pad(0.35));
+    // Keep the initial view focused on the campus, but allow routes to start outside it.
 
     const allItems = [];
     function filteredItems() {
@@ -321,17 +323,14 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       try {
         const position = await new Promise((resolve, reject) => {
           window.navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: false,
+            enableHighAccuracy: true,
             maximumAge: 60000,
-            timeout: 10000
+            timeout: 15000
           });
         });
         if (!active) return;
-        const route = await routeBetween(
-          { lat: position.coords.latitude, lon: position.coords.longitude },
-          { lat: item.lat, lon: item.lon },
-          "walk"
-        );
+        const origin = { lat: position.coords.latitude, lon: position.coords.longitude };
+        const route = await routeBetween(origin, { lat: item.lat, lon: item.lon }, "walk", "instruction_details");
         if (!active) return;
         const feature = route?.features?.[0];
         if (!feature) {
@@ -339,18 +338,67 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
           return;
         }
         if (campusRouteLayer) map.removeLayer(campusRouteLayer);
+        userLocationLayer.clearLayers();
+        L.circleMarker([origin.lat, origin.lon], {
+          radius: 8, color: "#FFFFFF", weight: 3, fillColor: "#2675D8", fillOpacity: 1
+        }).addTo(userLocationLayer).bindTooltip("Your starting location");
         campusRouteLayer = L.geoJSON(route, {
-          style: { color: "#8DBD19", weight: 5, opacity: 0.9 }
+          style: { color: "#8DBD19", weight: 5, opacity: 0.95 }
         }).addTo(map);
-        map.fitBounds(campusRouteLayer.getBounds().pad(0.15), { maxZoom: 17 });
+        map.fitBounds(campusRouteLayer.getBounds().pad(0.18), { maxZoom: 17 });
         const properties = feature.properties || {};
         const km = Number(properties.distance || 0) / 1000;
-        const minutes = Math.ceil(Number(properties.time || 0) / 60);
-        setSummary(km > 0
-          ? "Walking route to " + item.name + " · " + km.toFixed(1) + " km · about " + minutes + " min"
-          : "Walking route to " + item.name + " is shown on the map.");
-      } catch {
-        setSummary("Directions couldn't load. Check location access and try again.");
+        const minutes = Math.max(1, Math.ceil(Number(properties.time || 0) / 60));
+        const panel = document.createElement("section");
+        panel.className = "univery-directions-card";
+        const heading = document.createElement("strong");
+        heading.className = "univery-directions-title";
+        heading.textContent = "Walking directions";
+        const destination = document.createElement("div");
+        destination.className = "univery-directions-destination";
+        destination.textContent = "To " + item.name;
+        const summaryLine = document.createElement("p");
+        summaryLine.className = "univery-directions-summary";
+        summaryLine.textContent = (km > 0 ? km.toFixed(1) + " km" : "Route ready") + " · about " + minutes + " min";
+        const originLine = document.createElement("small");
+        originLine.className = "univery-directions-origin";
+        originLine.textContent = "Starting from your current location";
+        const stepsTitle = document.createElement("strong");
+        stepsTitle.className = "univery-directions-steps-title";
+        stepsTitle.textContent = "Route steps";
+        const stepsList = document.createElement("ol");
+        stepsList.className = "univery-directions-steps";
+        const steps = (properties.legs || []).flatMap((leg) => leg.steps || [])
+          .map((step) => typeof step.instruction === "string" ? step.instruction : step.instruction?.text)
+          .filter((instruction) => typeof instruction === "string" && instruction.trim());
+        (steps.length ? steps : ["Follow the highlighted walking route to " + item.name + "."]).forEach((instruction) => {
+          const step = document.createElement("li");
+          step.textContent = instruction;
+          stepsList.append(step);
+        });
+        const googleLink = document.createElement("a");
+        const googleParams = new URLSearchParams({
+          api: "1",
+          origin: origin.lat + "," + origin.lon,
+          destination: item.lat + "," + item.lon,
+          travelmode: "walking"
+        });
+        googleLink.href = "https://www.google.com/maps/dir/?" + googleParams.toString();
+        googleLink.target = "_blank";
+        googleLink.rel = "noopener noreferrer";
+        googleLink.className = "univery-directions-external";
+        googleLink.textContent = "Open in Google Maps";
+        panel.append(heading, destination, summaryLine, originLine, stepsTitle, stepsList, googleLink);
+        L.popup({ maxWidth: 320, minWidth: 250, className: "univery-directions-popup", autoPan: true })
+          .setLatLng([item.lat, item.lon])
+          .setContent(panel)
+          .openOn(map);
+        setSummary("Walking route to " + item.name + " · " + km.toFixed(1) + " km · about " + minutes + " min");
+      } catch (error) {
+        if (!active) return;
+        setSummary(error?.code === 1
+          ? "Allow location access to get directions from your current location."
+          : "Directions couldn't load. Check your location permission and try again.");
       }
     }
     function renderList() {
