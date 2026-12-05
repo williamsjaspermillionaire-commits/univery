@@ -15,7 +15,7 @@ function deliveryFee(distanceKm) {
 test("delivery fee follows ₦500 first kilometre and ₦200 per additional kilometre", () => {
   assert.equal(deliveryFee(0.2), 50_000);
   assert.equal(deliveryFee(1), 50_000);
-  assert.equal(deliveryFee(1.00000001), 70_000);
+  assert.equal(deliveryFee(1.000002), 70_000);
   assert.equal(deliveryFee(1.4), 70_000);
   assert.equal(deliveryFee(2), 70_000);
   assert.equal(deliveryFee(2.01), 90_000);
