@@ -61,41 +61,41 @@ export async function getIdentity(supabase, user) {
       .eq("user_id", user.id)
       .eq("status", "approved"),
     supabase.from("role_applications")
-      .select("id,role,status,created_at,identity_document_path,identity_document_type,identity_verified_at")
+      .select("id,role,status,created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
   ]);
   if (profileResult.error) throw profileResult.error;
   if (rolesResult.error) throw rolesResult.error;
+  if (applicationsResult.error) throw applicationsResult.error;
+
   let applications = applicationsResult.data || [];
   let identityVerificationAvailable = true;
   let riderApplicationAvailable = true;
-  if (applicationsResult.error) {
-    if (!isMissingMerchantIdentitySchema(applicationsResult.error)) throw applicationsResult.error;
-    const fallbackApplicationsResult = await supabase.from("role_applications")
-      .select("id,role,status,created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
-    if (fallbackApplicationsResult.error) throw fallbackApplicationsResult.error;
-    applications = fallbackApplicationsResult.data || [];
-    identityVerificationAvailable = false;
-    riderApplicationAvailable = false;
-  } else {
-    const riderApplicationsResult = await supabase.from("role_applications")
+  const [merchantDocumentsResult, riderDocumentsResult] = await Promise.all([
+    supabase.from("role_applications")
+      .select("id,identity_document_path,identity_document_type,identity_applicant_name,identity_consent_at,identity_consent_version,identity_verified_at,identity_verified_by,identity_document_delete_after,identity_document_deleted_at")
+      .eq("user_id", user.id),
+    supabase.from("role_applications")
       .select("id,rider_identity_document_path,rider_identity_document_type,rider_face_photo_path,rider_vehicle_photo_path,rider_verified_at,rider_verified_by,rider_identity_delete_after,rider_documents_delete_after,rider_identity_deleted_at,rider_documents_deleted_at")
       .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
-    if (riderApplicationsResult.error) {
-      if (!isMissingRiderApplicationSchema(riderApplicationsResult.error)) throw riderApplicationsResult.error;
-      riderApplicationAvailable = false;
-    } else {
-      const riderApplications = new Map((riderApplicationsResult.data || []).map((application) => [application.id, application]));
-      applications = applications.map((application) => ({
-        ...application,
-        ...(riderApplications.get(application.id) || {})
-      }));
-    }
+      .order("created_at", { ascending: false })
+  ]);
+  if (merchantDocumentsResult.error) {
+    if (!isMissingMerchantIdentitySchema(merchantDocumentsResult.error)) throw merchantDocumentsResult.error;
+    identityVerificationAvailable = false;
   }
+  if (riderDocumentsResult.error) {
+    if (!isMissingRiderApplicationSchema(riderDocumentsResult.error)) throw riderDocumentsResult.error;
+    riderApplicationAvailable = false;
+  }
+  const merchantDocuments = new Map((merchantDocumentsResult.data || []).map((application) => [application.id, application]));
+  const riderDocuments = new Map((riderDocumentsResult.data || []).map((application) => [application.id, application]));
+  applications = applications.map((application) => ({
+    ...application,
+    ...(merchantDocuments.get(application.id) || {}),
+    ...(riderDocuments.get(application.id) || {})
+  }));
   if (!profileResult.data) throw new Error("Your profile is not ready yet. Apply the UNIVERY identity and onboarding migrations, then sign in again.");
 
   const profile = profileResult.data;
