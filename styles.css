@@ -1869,3 +1869,26 @@ html[data-theme="dark"] .chat-message-row.mine .chat-bubble{background:color-mix
     min-height: 0 !important;
   }
 }
+
+
+/* UNIVERY tech-skill learning enquiry */
+.tech-learning-panel{display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:linear-gradient(135deg,rgba(200,255,69,.12),transparent 72%),var(--surface,#fff);border:1px solid var(--border-subtle,#e6e6df);border-radius:20px;padding:22px}
+.tech-learning-panel h2{margin:0;font-size:22px;color:var(--text-primary,#151515)}
+.tech-learning-panel p{margin:0 0 4px;max-width:620px;color:var(--text-secondary,#686a62);line-height:1.55}
+.tech-learning-dialog{width:min(560px,calc(100vw - 28px));max-height:min(88dvh,820px);padding:0;border:1px solid var(--border-subtle,#e5e5de);border-radius:22px;background:var(--surface,#fff);color:var(--text-primary,#151515);box-shadow:0 24px 80px rgba(0,0,0,.24)}
+.tech-learning-dialog::backdrop{background:rgba(15,16,13,.58);backdrop-filter:blur(5px)}
+.tech-learning-form{display:flex;flex-direction:column;gap:10px;padding:clamp(20px,4vw,30px);max-height:88dvh;overflow:auto}
+.tech-learning-heading{display:flex;justify-content:space-between;gap:14px;margin-bottom:6px}
+.tech-learning-heading h2{margin:7px 0;font-size:clamp(23px,5vw,29px);line-height:1.15}
+.tech-learning-heading p{margin:0;color:var(--text-secondary,#686a62);line-height:1.45}
+.tech-learning-close{flex:0 0 38px;width:38px;height:38px;border:0;border-radius:50%;background:var(--surface-muted,#f0f0e9);font-size:26px;cursor:pointer}
+.tech-learning-form label{margin-top:5px;font-size:13px;font-weight:700}
+.tech-learning-form input,.tech-learning-form select,.tech-learning-form textarea{width:100%;min-height:46px;padding:11px 13px;border:1px solid var(--border-subtle,#deded6);border-radius:12px;background:var(--surface,#fff);color:var(--text-primary,#151515);font:inherit;font-size:15px}
+.tech-learning-form textarea{resize:vertical;min-height:84px}
+.tech-learning-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}
+.tech-learning-form>small{color:var(--text-secondary,#77796f);font-size:12px;line-height:1.45}
+html[data-theme="dark"] .tech-learning-panel,html[data-theme="system"] .tech-learning-panel{background:linear-gradient(135deg,rgba(200,255,69,.08),transparent 72%),var(--surface,#252721);border-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] .tech-learning-panel h2,html[data-theme="system"] .tech-learning-panel h2{color:var(--text-primary,#f3f4ed)}
+html[data-theme="dark"] .tech-learning-dialog,html[data-theme="system"] .tech-learning-dialog{background:#242722;color:#f3f4ed;border-color:rgba(255,255,255,.14)}
+html[data-theme="dark"] .tech-learning-form input,html[data-theme="dark"] .tech-learning-form select,html[data-theme="dark"] .tech-learning-form textarea,html[data-theme="system"] .tech-learning-form input,html[data-theme="system"] .tech-learning-form select,html[data-theme="system"] .tech-learning-form textarea{background:#1b1d19;color:#f3f4ed;border-color:rgba(255,255,255,.17)}
+@media(max-width:560px){.tech-learning-panel{padding:18px}.tech-learning-actions{flex-direction:column-reverse}.tech-learning-actions .btn{width:100%}}
