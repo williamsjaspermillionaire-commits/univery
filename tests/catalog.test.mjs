@@ -54,22 +54,24 @@ const product = {
   is_available: true
 };
 
-test("loads only approved open businesses and active category products for the selected campus", async () => {
+test("loads approved open businesses across the selected university and active category products", async () => {
   const { client, calls } = fakeSupabase({
     merchant_businesses: { data: [business], error: null },
+    campuses: { data: [{ id: "campus-1", name: "Choba" }], error: null },
     product_categories: { data: [category], error: null },
     products: { data: [product], error: null }
   });
-  const catalog = await createCatalogService(client).listCampusCatalog(" campus-1 ");
+  const catalog = await createCatalogService(client).listUniversityCatalog(" university-1 ");
 
   assert.deepEqual(catalog.businesses.map((entry) => entry.name), ["Choba Kitchen"]);
   assert.deepEqual(catalog.categories.map((entry) => entry.name), ["Meals"]);
   assert.equal(catalog.products[0].priceKobo, 380000);
   assert.equal(catalog.products[0].businessName, "Choba Kitchen");
+  assert.equal(catalog.businesses[0].campusName, "Choba");
   assert.equal(catalog.products[0].imagePath, product.image_path);
   assert.match(catalog.products[0].price, /₦3,800/);
   assert.deepEqual(calls.find((call) => call.table === "merchant_businesses").filters, [
-    ["eq", "campus_id", "campus-1"],
+    ["eq", "university_id", "university-1"],
     ["eq", "status", "approved"],
     ["eq", "is_open", true]
   ]);
@@ -87,7 +89,7 @@ test("does not query categories or products when no approved open campus busines
   const { client, calls } = fakeSupabase({
     merchant_businesses: { data: [], error: null }
   });
-  const catalog = await createCatalogService(client).listCampusCatalog("campus-1");
+  const catalog = await createCatalogService(client).listUniversityCatalog("university-1");
   assert.deepEqual(catalog, { businesses: [], categories: [], products: [] });
   assert.deepEqual(calls.map((call) => call.table), ["merchant_businesses"]);
 });
@@ -121,7 +123,7 @@ test("surfaces query errors with the failing catalog stage and never falls back 
 test("requires a campus and rejects unsafe prices", async () => {
   const { client } = fakeSupabase({});
   const catalog = createCatalogService(client);
-  await assert.rejects(catalog.listCampusCatalog(" "), /Choose a campus/);
+  await assert.rejects(catalog.listUniversityCatalog(" "), /Choose a campus/);
   assert.equal(formatNaira(380000), "₦3,800");
   assert.throws(() => formatNaira(-1), /non-negative/);
   assert.throws(() => formatNaira(Number.MAX_SAFE_INTEGER + 1), /non-negative/);
