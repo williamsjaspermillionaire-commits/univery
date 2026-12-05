@@ -323,6 +323,28 @@ export function renderPublicHome() {
     }, { passive: true });
     window.addEventListener("resize", updateScrollProgress, { passive: true });
   }
+  const heroVisual = root.querySelector(".public-hero-visual");
+  const storyStage = root.querySelector(".public-story-stage");
+  const finePointer = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+  if (!reduceMotion && finePointer) {
+    [heroVisual, storyStage].filter(Boolean).forEach((surface) => {
+      surface.addEventListener("pointermove", (event) => {
+        const rect = surface.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+        const y = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+        surface.style.setProperty("--public-tilt-x", (y * -3.2).toFixed(2) + "deg");
+        surface.style.setProperty("--public-tilt-y", (x * 3.8).toFixed(2) + "deg");
+        surface.style.setProperty("--public-pointer-x", (x * 100 + 50).toFixed(1) + "%");
+        surface.style.setProperty("--public-pointer-y", (y * 100 + 50).toFixed(1) + "%");
+      }, { passive: true });
+      surface.addEventListener("pointerleave", () => {
+        surface.style.setProperty("--public-tilt-x", "0deg");
+        surface.style.setProperty("--public-tilt-y", "0deg");
+        surface.style.setProperty("--public-pointer-x", "50%");
+        surface.style.setProperty("--public-pointer-y", "50%");
+      }, { passive: true });
+    });
+  }
   const storySteps = [...root.querySelectorAll("[data-story-step]")];
   const storyCaption = root.querySelector(".public-story-stage-caption");
   const storyLabels = [["01","DISCOVER","Campus stores, one place"],["02","CONNECT","Your delivery takes shape"],["03","VERIFY","A confirmed handover"]];
