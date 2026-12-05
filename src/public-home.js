@@ -47,7 +47,7 @@ function renderPolicy(key) {
 const pages = ["home", "explore", "partners", "about", "help"];
 const pageRoutes = { "/": "home", "/explore": "explore", "/partners": "partners", "/about": "about", "/help": "help" };
 const pageTitles = {
-  home: ["UNIVERY — Your campus. Your essentials. Delivered.", "Discover campus food, local stores and available services with UNIVERY. Starting at the University of Port Harcourt in Choba."],
+  home: ["UNIVERY — Your campus. Your essentials. Delivered.", "Discover campus-wide stores, location-aware delivery, rider identity and order PIN verification. Learn cybersecurity, web development and more with UNIVERY. Starting at UNIPORT, Choba."],
   explore: ["Explore campus — UNIVERY", "Explore campus food, everyday essentials, local stores and services available through UNIVERY."],
   partners: ["Become a UNIVERY partner", "Learn how merchants, riders and campus ambassadors can apply to join UNIVERY."],
   about: ["About UNIVERY", "UNIVERY connects customers, campus businesses and delivery partners, starting at the University of Port Harcourt."],
@@ -153,7 +153,7 @@ function pageContent(page) {
     <section class="public-live-features public-wrap" aria-label="UNIVERY platform features">
       <div class="public-feature-orbit" aria-hidden="true"><span></span><i></i><b></b></div>
       <div class="public-live-copy"><span class="public-eyebrow"><i></i> BUILT FOR REAL CAMPUS MOVEMENT</span><h2>From the nearest store<br><em>to your doorstep.</em></h2><p>Discover participating businesses across your university, see options ranked with location in mind, and follow your order as it moves through the delivery process.</p>
-        <div class="public-feature-pills"><span>${icon("pin")} Location-aware discovery</span><span>${icon("rider")} Assigned rider details</span><span>${icon("shield")} Pickup &amp; delivery PINs</span></div>
+        <div class="public-feature-pills"><span>${icon("pin")} Location-aware discovery</span><span>${icon("rider")} Assigned rider photo</span><span>${icon("shield")} Pickup &amp; delivery PINs</span></div>
         <a class="public-text-link" href="/explore">Explore how it works ${icon("arrow")}</a>
       </div>
       <div class="public-feature-stack" aria-label="Order journey">
