@@ -96,7 +96,7 @@ export async function getIdentity(supabase, user) {
     ...(merchantDocuments.get(application.id) || {}),
     ...(riderDocuments.get(application.id) || {})
   }));
-  if (!profileResult.data) throw new Error("Your profile is not ready yet. Apply the UNIVERY identity and onboarding migrations, then sign in again.");
+  if (!profileResult.data) throw new Error("Your profile is not ready yet. Please contact UNIVERY support so we can help finish setting up your account.");
 
   const profile = profileResult.data;
   const [universityResult, campusResult] = await Promise.all([
