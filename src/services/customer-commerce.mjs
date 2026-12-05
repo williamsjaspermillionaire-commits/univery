@@ -317,7 +317,7 @@ export function createCustomerCommerceService(client) {
     const ownerId = await clientUserId(client, userId);
     const safeLimit = Number.isInteger(limit) ? Math.min(100, Math.max(1, limit)) : 50;
     const { data, error } = await client.from("orders")
-      .select("id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,total_kobo,delivery_address_snapshot,customer_note,assigned_rider_id,payment_expires_at,created_at,updated_at,order_items(id,product_id,product_name,quantity,unit_price_kobo,line_total_kobo),order_events(id,from_status,to_status,from_payment_status,to_payment_status,created_at),merchant_businesses(name,public_address)")
+      .select("id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,service_fee_vat_kobo,total_kobo,delivery_address_snapshot,customer_note,assigned_rider_id,payment_expires_at,created_at,updated_at,order_items(id,product_id,product_name,quantity,unit_price_kobo,line_total_kobo),order_events(id,from_status,to_status,from_payment_status,to_payment_status,created_at),merchant_businesses(name,public_address)")
       .eq("customer_id", ownerId)
       .order("created_at", { ascending: false })
       .limit(safeLimit);
