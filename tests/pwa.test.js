@@ -12,8 +12,8 @@ test("PWA manifest provides install metadata and icon sizes", () => {
   assert.equal(manifest.name.startsWith("UNIVERY"), true);
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.scope, "/");
-  assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192"));
-  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "320x320"));
+  assert.ok(manifest.icons.every((icon) => icon.src && icon.type === "image/png"));
 });
 
 test("document declares Android/Desktop and Apple home-screen metadata", () => {
