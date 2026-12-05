@@ -56,8 +56,9 @@
     if (!Number.isSafeInteger(subtotal)) throw new Error("Order subtotal is too large.");
     const merchant = merchantsById.find((item) => item.id === merchantId);
     const delivery = merchant ? merchant.fee : 0;
-    const service = Math.round(subtotal * 0.025);
-    return { subtotal, delivery, service, total: subtotal + delivery + service };
+    const service = subtotal < 10000 ? 50 : 100;
+    const serviceVat = Math.round(service * 750 / 10750 * 100) / 100;
+    return { subtotal, delivery, service, serviceVat, total: subtotal + delivery + service };
   }
 
   function generateCode() {
