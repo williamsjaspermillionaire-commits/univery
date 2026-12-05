@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCustomerCommerceService, CustomerCommerceError } from "../src/services/customer-commerce.mjs";
 
+const validPin = { latitude: 4.9, longitude: 6.93, locationAccuracyM: 15, locationCapturedAt: "2026-12-06T10:00:00.000Z" };
+
 function fakeClient({ userId = "user-1" } = {}) {
   const rows = { customer_addresses: [], shopping_carts: [], shopping_cart_items: [] };
   const writes = [];
@@ -57,7 +59,7 @@ test("address writes derive ownership from the verified session and validate cam
   const service = createCustomerCommerceService(client);
   const address = await service.addAddress({
     userId: "user-1", campusId: "campus-1", label: "My hostel", addressLine1: "Block C, Room 14",
-    addressLine2: "Near the library", deliveryInstructions: "Call at the gate"
+    addressLine2: "Near the library", deliveryInstructions: "Call at the gate", ...validPin
   });
   assert.equal(address.label, "My hostel");
   assert.equal(address.addressLine1, "Block C, Room 14");
@@ -80,8 +82,8 @@ test("address mutations reject a changed account and malformed fields before wri
 test("address listing and deletion are scoped to current account and campus", async () => {
   const { client, rows } = fakeClient();
   const service = createCustomerCommerceService(client);
-  const first = await service.addAddress({ userId: "user-1", campusId: "campus-1", label: "Hostel", addressLine1: "Block A" });
-  await service.addAddress({ userId: "user-1", campusId: "campus-2", label: "Home", addressLine1: "Block B" });
+  const first = await service.addAddress({ userId: "user-1", campusId: "campus-1", label: "Hostel", addressLine1: "Block A", ...validPin });
+  await service.addAddress({ userId: "user-1", campusId: "campus-2", label: "Home", addressLine1: "Block B", ...validPin });
   assert.deepEqual((await service.listAddresses({ userId: "user-1", campusId: "campus-1" })).map((item) => item.id), [first.id]);
   await service.deleteAddress({ userId: "user-1", campusId: "campus-1", addressId: first.id });
   assert.equal(rows.customer_addresses.length, 1);
@@ -92,10 +94,10 @@ test("address updates can change only the selected owner and campus record", asy
   const { client, rows } = fakeClient();
   const service = createCustomerCommerceService(client);
   const address = await service.addAddress({ userId: "user-1", campusId: "campus-1", label: "Hostel", addressLine1: "Block A" });
-  const updated = await service.updateAddress({ userId: "user-1", campusId: "campus-1", addressId: address.id, label: "New hostel", addressLine1: "Block B" });
+  const updated = await service.updateAddress({ userId: "user-1", campusId: "campus-1", addressId: address.id, label: "New hostel", addressLine1: "Block B", ...validPin });
   assert.equal(updated.label, "New hostel");
   assert.equal(rows.customer_addresses[0].address_line1, "Block B");
-  await assert.rejects(service.updateAddress({ userId: "user-1", campusId: "campus-2", addressId: address.id, label: "Other", addressLine1: "Block C" }),
+  await assert.rejects(service.updateAddress({ userId: "user-1", campusId: "campus-2", addressId: address.id, label: "Other", addressLine1: "Block C", ...validPin }),
     (error) => error instanceof CustomerCommerceError && error.code === "NOT_FOUND");
 });
 
