@@ -79,7 +79,7 @@ self.addEventListener("fetch", (event) => {
         const refresh = fetch(request).then((response) => {
           if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
           return response;
-        }).catch(() => cached);
+        }).catch(() => cached || Response.error());
         return cached || refresh;
       })
     );
