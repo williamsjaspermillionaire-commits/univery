@@ -48,6 +48,24 @@ function requireId(value, label) {
   return value.trim();
 }
 
+function validCoordinate(value, min, max, label) {
+  if (value == null || value === "") throw new CustomerCommerceError(`${label} is required for a delivery pin.`, "INVALID_LOCATION");
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < min || number > max) throw new CustomerCommerceError(`${label} is invalid.`, "INVALID_LOCATION");
+  return number;
+}
+function validAccuracy(value) {
+  if (value == null || value === "") throw new CustomerCommerceError("Your GPS accuracy is required.", "LOCATION_ACCURACY");
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0 || number > 100) throw new CustomerCommerceError("Your GPS accuracy must be 100 metres or better. Try capturing your pin outdoors.", "LOCATION_ACCURACY");
+  return number;
+}
+function validCaptureTime(value) {
+  const timestamp = typeof value === "string" ? new Date(value) : null;
+  if (!timestamp || !Number.isFinite(timestamp.getTime())) throw new CustomerCommerceError("Capture your delivery pin again before saving.", "INVALID_LOCATION");
+  return timestamp.toISOString();
+}
+
 function mapAddress(row) {
   return {
     id: row.id,
@@ -56,6 +74,10 @@ function mapAddress(row) {
     addressLine1: row.address_line1,
     addressLine2: row.address_line2 || "",
     deliveryInstructions: row.delivery_instructions || "",
+    latitude: row.latitude == null ? null : Number(row.latitude),
+    longitude: row.longitude == null ? null : Number(row.longitude),
+    locationAccuracyM: row.location_accuracy_m == null ? null : Number(row.location_accuracy_m),
+    locationCapturedAt: row.location_captured_at || null,
     isDefault: row.is_default === true,
     createdAt: row.created_at
   };
@@ -75,7 +97,7 @@ export function createCustomerCommerceService(client) {
     const ownerId = await clientUserId(client, userId);
     const selectedCampusId = campusId ? requireId(campusId, "Campus") : null;
     let query = client.from("customer_addresses")
-      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,is_default,created_at")
+      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,latitude,longitude,location_accuracy_m,location_captured_at,is_default,created_at")
       .eq("customer_id", ownerId);
     if (selectedCampusId) query = query.eq("campus_id", selectedCampusId);
     const { data, error } = await query.order("is_default", { ascending: false }).order("created_at", { ascending: false });
@@ -83,7 +105,7 @@ export function createCustomerCommerceService(client) {
     return (data || []).map(mapAddress);
   }
 
-  async function addAddress({ userId, campusId, label, addressLine1, addressLine2, deliveryInstructions } = {}) {
+  async function addAddress({ userId, campusId, label, addressLine1, addressLine2, deliveryInstructions, latitude, longitude, locationAccuracyM, locationCapturedAt } = {}) {
     const ownerId = await clientUserId(client, userId);
     const selectedCampusId = requireId(campusId, "Campus");
     const payload = {
@@ -93,17 +115,21 @@ export function createCustomerCommerceService(client) {
       address_line1: requiredText(addressLine1, "Address", ADDRESS_LIMITS.line1, 2),
       address_line2: optionalText(addressLine2, "Address details", ADDRESS_LIMITS.line2),
       delivery_instructions: optionalText(deliveryInstructions, "Delivery instructions", ADDRESS_LIMITS.instructions),
+      latitude: validCoordinate(latitude, -90, 90, "Latitude"),
+      longitude: validCoordinate(longitude, -180, 180, "Longitude"),
+      location_accuracy_m: validAccuracy(locationAccuracyM),
+      location_captured_at: validCaptureTime(locationCapturedAt),
       is_default: false
     };
     const { data, error } = await client.from("customer_addresses")
       .insert(payload)
-      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,is_default,created_at")
+      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,latitude,longitude,location_accuracy_m,location_captured_at,is_default,created_at")
       .single();
     if (error) throw queryError(error, "Could not save this delivery location.");
     return mapAddress(data);
   }
 
-  async function updateAddress({ userId, campusId, addressId, label, addressLine1, addressLine2, deliveryInstructions } = {}) {
+  async function updateAddress({ userId, campusId, addressId, label, addressLine1, addressLine2, deliveryInstructions, latitude, longitude, locationAccuracyM, locationCapturedAt } = {}) {
     const ownerId = await clientUserId(client, userId);
     const selectedCampusId = requireId(campusId, "Campus");
     const selectedAddressId = requireId(addressId, "Address");
@@ -111,14 +137,18 @@ export function createCustomerCommerceService(client) {
       label: requiredText(label, "Location name", ADDRESS_LIMITS.label, 2),
       address_line1: requiredText(addressLine1, "Address", ADDRESS_LIMITS.line1, 2),
       address_line2: optionalText(addressLine2, "Address details", ADDRESS_LIMITS.line2),
-      delivery_instructions: optionalText(deliveryInstructions, "Delivery instructions", ADDRESS_LIMITS.instructions)
+      delivery_instructions: optionalText(deliveryInstructions, "Delivery instructions", ADDRESS_LIMITS.instructions),
+      latitude: validCoordinate(latitude, -90, 90, "Latitude"),
+      longitude: validCoordinate(longitude, -180, 180, "Longitude"),
+      location_accuracy_m: validAccuracy(locationAccuracyM),
+      location_captured_at: validCaptureTime(locationCapturedAt)
     };
     const { data, error } = await client.from("customer_addresses")
       .update(payload)
       .eq("id", selectedAddressId)
       .eq("customer_id", ownerId)
       .eq("campus_id", selectedCampusId)
-      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,is_default,created_at")
+      .select("id,campus_id,label,address_line1,address_line2,delivery_instructions,latitude,longitude,location_accuracy_m,location_captured_at,is_default,created_at")
       .maybeSingle();
     if (error) throw queryError(error, "Could not update this delivery location.");
     if (!data) throw new CustomerCommerceError("This delivery location was not found for your account.", "NOT_FOUND");
@@ -344,5 +374,17 @@ export function createCustomerCommerceService(client) {
     return data;
   }
 
-  return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders, listMyRefundRequests, requestRefund });
+    async function quoteDelivery({ userId, cartId, addressId } = {}) {
+    await clientUserId(client, userId);
+    const selectedCartId = requireId(cartId, "Bag");
+    const selectedAddressId = requireId(addressId, "Delivery location");
+    const { data, error } = await client.rpc("quote_delivery_for_cart", { p_cart_id: selectedCartId, p_address_id: selectedAddressId });
+    if (error) throw queryError(error, "Could not calculate delivery for this location.");
+    if (!data || data.eligible !== true || !Number.isSafeInteger(Number(data.delivery_fee_kobo))) {
+      throw new CustomerCommerceError("Delivery is not available at this location yet.", "DELIVERY_UNAVAILABLE");
+    }
+    return data;
+  }
+
+return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, quoteDelivery, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders, listMyRefundRequests, requestRefund });
 }
