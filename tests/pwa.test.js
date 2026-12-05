@@ -26,8 +26,11 @@ test("PWA worker caches the app shell but bypasses API requests", () => {
   assert.match(worker, /request\.mode === "navigate"/);
   assert.match(worker, /rest\|auth\|functions\|storage\|realtime\|api/);
   assert.match(worker, /onBackgroundMessage/);
-  assert.match(worker, /Promise\\.allSettled/);
-  assert.doesNotMatch(worker, /"\\/styles\\.css"|"\\/design-system\\.css"|"\\/favicon\\.svg"|"\\/univery-logo\\.png"/);
+  assert.ok(worker.includes("Promise.allSettled"));
+  assert.ok(!worker.includes('"/styles.css"'));
+  assert.ok(!worker.includes('"/design-system.css"'));
+  assert.ok(!worker.includes('"/favicon.svg"'));
+  assert.ok(!worker.includes('"/univery-logo.png"'));
 });
 
 test("Firebase messaging reuses the PWA worker registration", () => {
