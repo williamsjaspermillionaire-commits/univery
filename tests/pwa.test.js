@@ -8,12 +8,12 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const firebase = await readFile(new URL("../src/firebase.js", import.meta.url), "utf8");
 const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
 
-test("PWA manifest provides install metadata and icon sizes", () => {
+test("PWA manifest provides scalable install metadata and icons", () => {
   assert.equal(manifest.name.startsWith("UNIVERY"), true);
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.scope, "/");
-  assert.ok(manifest.icons.some((icon) => icon.sizes === "320x320"));
-  assert.ok(manifest.icons.every((icon) => icon.src && icon.type === "image/png"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "any" && icon.type === "image/svg+xml"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "320x320" && icon.type === "image/png"));
 });
 
 test("document declares Android/Desktop and Apple home-screen metadata", () => {
@@ -26,27 +26,27 @@ test("PWA worker caches the app shell but bypasses API requests", () => {
   assert.match(worker, /request\.mode === "navigate"/);
   assert.match(worker, /rest\|auth\|functions\|storage\|realtime\|api/);
   assert.match(worker, /onBackgroundMessage/);
-  assert.ok(worker.includes("Promise.allSettled"));
-  assert.ok(!worker.includes('"/styles.css"'));
-  assert.ok(!worker.includes('"/design-system.css"'));
-  assert.ok(!worker.includes('"/favicon.svg"'));
-  assert.ok(!worker.includes('"/univery-logo.png"'));
+  assert.match(worker, /catch \(error\)/);
+  assert.match(worker, /Promise\.allSettled/);
+  assert.match(worker, /univery-shell-v3/);
 });
 
-test("Firebase messaging reuses the PWA worker registration", () => {
-  assert.match(firebase, /register\("\/service-worker\.js"/);
-  assert.match(firebase, /getRegistration\("\/service-worker\.js"/);
-});
-
-test("install UI only appears with the native browser install prompt", async () => {
+test("PWA install flow provides native prompt and manual browser instructions", async () => {
   const install = await readFile(new URL("../src/pwa.js", import.meta.url), "utf8");
   assert.match(install, /beforeinstallprompt/);
   assert.match(install, /promptEvent\.prompt\(\)/);
   assert.match(install, /promptEvent\.userChoice/);
   assert.match(install, /Add to Home Screen/);
-  assert.match(install, /open this page in Safari, tap Share/);
-  assert.match(install, /intent:\/\/univery\.vercel\.app/);
+  assert.match(install, /open this page in Safari/);
+  assert.match(install, /Google Chrome/);
+  assert.match(install, /showInstallUi\(\)/);
   assert.match(install, /appinstalled/);
+  assert.doesNotMatch(install, /intent:\/\//);
+});
+
+test("Firebase messaging reuses the PWA worker registration", () => {
+  assert.match(firebase, /register\("\/service-worker\.js"/);
+  assert.match(firebase, /getRegistration\("\/service-worker\.js"/);
 });
 
 test("main entry imports PWA install and offline support", () => {
