@@ -43,7 +43,9 @@ test("install UI only appears with the native browser install prompt", async () 
   assert.match(install, /beforeinstallprompt/);
   assert.match(install, /promptEvent\.prompt\(\)/);
   assert.match(install, /promptEvent\.userChoice/);
-  assert.doesNotMatch(install, /Add to Home Screen|Open your browser menu|tap Share in Safari/);
+  assert.match(install, /Add to Home Screen/);
+  assert.match(install, /open this page in Safari, tap Share/);
+  assert.match(install, /intent:\/\/univery\.vercel\.app/);
   assert.match(install, /appinstalled/);
 });
 
