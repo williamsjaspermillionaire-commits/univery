@@ -1846,8 +1846,8 @@
         ? await window.UNIVERY_CUSTOMER_COMMERCE.updateAddress({ ...addressPayload, addressId: editingAddressId })
         : await window.UNIVERY_CUSTOMER_COMMERCE.addAddress(addressPayload);
       editingAddressId = null;
-      await refreshCustomerData(true);
       data.selectedAddress = address.id;
+      await refreshCustomerData(true);
       persist();
       render();
       showToast("Delivery location saved to your account.");
