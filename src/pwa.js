@@ -5,23 +5,24 @@ const isStandalone = () =>
 let deferredInstallPrompt = null;
 let installUi = null;
 
+function installInstructions() {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  if (isIOS) {
+    window.alert("Install UNIVERY: open this page in Safari, tap Share, then choose Add to Home Screen. If you are in WhatsApp or another in-app browser, first open the page in Safari.");
+  } else if (isAndroid) {
+    window.alert("Install UNIVERY: open this page in Google Chrome, tap the ⋮ menu, then choose Install app or Add to Home screen. If you are inside WhatsApp or another app, choose Open in Chrome first.");
+  } else {
+    window.alert("Install UNIVERY: open your browser menu and choose Install UNIVERY, Install app or Create shortcut. The wording depends on your browser.");
+  }
+}
+
 async function installUnivery() {
   if (isStandalone()) return { outcome: "installed" };
   if (!deferredInstallPrompt) {
-    const ua = navigator.userAgent || "";
-    const isAndroid = /Android/i.test(ua);
-    const isIOS = /iPhone|iPad|iPod/i.test(ua);
-    if (isAndroid) {
-      // In-app browsers and custom tabs often suppress beforeinstallprompt.
-      // Hand the user off to Chrome, where the installability UI is available.
-      window.location.href = "intent://univery.vercel.app/?source=install#Intent;scheme=https;package=com.android.chrome;end";
-      return { outcome: "external_browser" };
-    }
-    if (isIOS) {
-      window.alert("To install UNIVERY on iPhone or iPad: open this page in Safari, tap Share, then choose Add to Home Screen.");
-      return { outcome: "manual_instructions" };
-    }
-    window.alert("To install UNIVERY, open your browser menu and choose Install app or Add to Home Screen.");
+    installInstructions();
     return { outcome: "manual_instructions" };
   }
   const promptEvent = deferredInstallPrompt;
@@ -44,14 +45,12 @@ function removeInstallUi() {
 }
 
 function showInstallUi() {
-  if (installUi || isStandalone() || !deferredInstallPrompt) return;
-
+  if (installUi || isStandalone()) return;
   installUi = document.createElement("aside");
   installUi.className = "univery-install-prompt";
   installUi.setAttribute("aria-label", "Install UNIVERY");
   installUi.innerHTML =
-    '<div class="univery-install-copy"><strong>Get the UNIVERY app</strong><span>Install for quick access from your home screen.</span></div><button type="button" class="univery-install-action">Install</button><button type="button" class="univery-install-close" aria-label="Dismiss install prompt">×</button>';
-
+    '<div class="univery-install-copy"><strong>Get the UNIVERY app</strong><span>Install UNIVERY on your home screen for quicker access.</span></div><button type="button" class="univery-install-action">Install</button><button type="button" class="univery-install-close" aria-label="Dismiss install prompt">×</button>';
   document.body.append(installUi);
   installUi.querySelector(".univery-install-close").addEventListener("click", removeInstallUi);
   installUi.querySelector(".univery-install-action").addEventListener("click", async () => {
@@ -80,6 +79,8 @@ window.addEventListener("appinstalled", () => {
 window.addEventListener("load", () => {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+      .then((registration) => registration.update().catch(() => {}))
       .catch((error) => console.warn("UNIVERY offline support could not be registered:", error));
   }
+  if (!isStandalone()) showInstallUi();
 });
