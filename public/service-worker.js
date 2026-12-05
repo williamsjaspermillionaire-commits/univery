@@ -22,21 +22,29 @@ messaging.onBackgroundMessage((payload) => {
   });
 });
 
-const CACHE_NAME = "univery-shell-v1";
+const CACHE_NAME = "univery-shell-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/styles.css",
-  "/design-system.css",
   "/pwa.css",
-  "/favicon.svg",
   "/univery-mark.png",
-  "/univery-logo.png",
   "/manifest.webmanifest"
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(APP_SHELL.map(async (url) => {
+      const response = await fetch(url, { cache: "reload" });
+      if (!response.ok) throw new Error("App shell asset unavailable: " + url);
+      const type = response.headers.get("content-type") || "";
+      if (url.endsWith(".png") && !type.includes("image/")) throw new Error("Unexpected app icon response.");
+      if (url.endsWith(".css") && !type.includes("text/css")) throw new Error("Unexpected stylesheet response.");
+      if (url.endsWith(".webmanifest") && !type.includes("json")) throw new Error("Unexpected manifest response.");
+      await cache.put(url, response);
+    }));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(
