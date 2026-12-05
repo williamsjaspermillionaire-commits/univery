@@ -77,8 +77,8 @@ function syncRealtime(){
     }).subscribe();
   if(roles.includes("rider")){
     dispatchPollTimer=window.setInterval(()=>{
-      if(ctx().user?.id===userId&&ctx().roles?.includes("rider"))void load();
-    },30000);
+      if(ctx().user?.id===userId&&ctx().roles?.includes("rider"))void pollDispatchOffers();
+    },5000);
   }
 }
 function metric(label,value,caption,icon){return '<article class="partner-metric"><span class="partner-metric-icon">'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong><p>'+caption+'</p></article>'}
@@ -158,6 +158,25 @@ async function load(){
     window.App?.refreshPartnerWorkspace?.();
   }
 }
+async function pollDispatchOffers(){
+  if(state.loading)return;
+  const client=supabase(),user=ctx().user?.id;
+  if(!client||!user||!ctx().roles?.includes("rider")||state.riderProfile?.status!=="approved")return;
+  const {data,error}=await client.rpc("rider_get_dispatch_offers");
+  if(error)return;
+  const offers=data||[];
+  const previous=state.dispatchOffers.map(order=>order.id).sort().join("|");
+  const next=offers.map(order=>order.id).sort().join("|");
+  state.dispatchOffers=offers;
+  if(previous===next)return;
+  state.orders=[
+    ...state.orders.filter(order=>!order.dispatch_offer),
+    ...offers.map(order=>({...order,dispatch_offer:true}))
+  ];
+  render();
+  window.App?.refreshPartnerWorkspace?.();
+}
+
 function merchantPage(){
 if(!state.business){
 const latest=state.merchantApplications[0];
