@@ -12,6 +12,8 @@ test("PWA manifest provides scalable install metadata and icons", () => {
   assert.equal(manifest.name.startsWith("UNIVERY"), true);
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.scope, "/");
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192" && icon.type === "image/png"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512" && icon.type === "image/png"));
   assert.ok(manifest.icons.some((icon) => icon.sizes === "any" && icon.type === "image/svg+xml"));
   assert.ok(manifest.icons.some((icon) => icon.sizes === "320x320" && icon.type === "image/png"));
 });

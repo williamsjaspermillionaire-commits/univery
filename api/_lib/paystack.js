@@ -11,9 +11,13 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+function isValidPaystackSecret(secret = PAYSTACK_SECRET) {
+  return /^sk_(?:test|live)_[A-Za-z0-9]+$/.test(String(secret || ""));
+}
+
 function requireServerConfig() {
-  if (!SUPABASE_URL || !SERVICE_KEY || !PAYSTACK_SECRET || !PAYSTACK_SECRET.startsWith("sk_test_")) {
-    const error = new Error("Payment service is not configured.");
+  if (!SUPABASE_URL || !SERVICE_KEY || !isValidPaystackSecret()) {
+    const error = new Error("Payment service is not configured with a valid Paystack test or live secret key.");
     error.statusCode = 503;
     throw error;
   }
@@ -173,7 +177,7 @@ function verifyWebhookSignature(rawBody, headers = {}) {
 
 module.exports = {
   APP_URL, SUPABASE_URL, SERVICE_KEY, PAYSTACK_SECRET,
-  sendJson, requireServerConfig, authenticate, supabaseRest,
+  sendJson, requireServerConfig, isValidPaystackSecret, authenticate, supabaseRest,
   callFinalize, verifyWithPaystack, validateSuccessfulCharge,
   readRawBody, readJsonBody, verifyWebhookSignature
 };
