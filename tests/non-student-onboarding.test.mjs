@@ -29,7 +29,7 @@ test("matric and academic details are rendered only on the student path", () => 
 test("non-students keep their affiliation and save without a matric number", () => {
   assert.match(auth, /name="nonstudent_affiliation"/);
   assert.match(auth, /state\.onboarding\.affiliationType = target\.value === "student" \? "student" : "visitor"/);
-  assert.match(auth, /p_matric_number: matricNumber/);
+  assert.match(identity, /p_matric_number: matricNumber/);
   assert.match(identity, /p_affiliation_type: affiliationType/);
   assert.match(styles, /\.auth-choice-card\.is-selected/);
 });
