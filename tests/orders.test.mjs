@@ -77,6 +77,22 @@ test("maps expected backend failures to stable user-facing error codes", async (
   );
 });
 
+test("maps delivery pin and zone blockers to actionable checkout guidance", async () => {
+  const cases = [
+    ["The store needs a precise GPS pin (100 metres accuracy or better) before delivery can be quoted.", "STORE_LOCATION_REQUIRED", /shop’s delivery location/],
+    ["Save your delivery address with a precise GPS pin (100 metres accuracy or better).", "CUSTOMER_LOCATION_REQUIRED", /more accurate GPS pin/],
+    ["Delivery is not available between this store and address. An active UNIVERY delivery zone must cover both pins.", "OUTSIDE_DELIVERY_ZONE", /not available between this shop/],
+    ["A delivery pin is outside valid geographic coordinates.", "INVALID_LOCATION", /saved delivery location is invalid/]
+  ];
+  for (const [message, code, copy] of cases) {
+    const { client } = fakeClient({ rpcResult: { data: null, error: { message } } });
+    await assert.rejects(
+      createOrderService(client).createFromCart({ cartId, addressId }),
+      (error) => error instanceof OrderServiceError && error.code === code && copy.test(error.message)
+    );
+  }
+});
+
 test("does not expose unknown Postgres error text to the caller", async () => {
   const { client } = fakeClient({ rpcResult: { data: null, error: { message: "relation private.secrets does not exist" } } });
   await assert.rejects(
