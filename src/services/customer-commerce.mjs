@@ -366,7 +366,7 @@ export function createCustomerCommerceService(client) {
       throw new CustomerCommerceError("The order was not created. Please try again.", "ORDER_CREATE_FAILED");
     }
     const { data, error } = await client.from("orders")
-      .select("id,customer_id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,total_kobo,payment_expires_at,created_at")
+      .select("id,customer_id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,service_fee_vat_kobo,total_kobo,payment_expires_at,created_at")
       .eq("id", orderId)
       .eq("customer_id", ownerId)
       .single();
