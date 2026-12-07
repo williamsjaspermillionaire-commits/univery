@@ -919,7 +919,7 @@ async function handleOnboardingSubmit(event) {
     if (!campus) errors.campus_id = "Choose an active campus.";
     const affiliation = state.onboarding.affiliationType || "student";
     if (!["student","staff","visitor","other"].includes(affiliation)) errors.affiliation_type = "Choose your campus affiliation.";
-    if (affiliation === "student" && !/^[A-Z]{1,3}\d{4}\/\d{6,10}$/u.test(String(state.onboarding.matricNumber || "").trim().toUpperCase())) errors.matric_number = "Use the format U2025/5720076.";
+    if (affiliation === "student" && !/^[A-Z0-9][A-Z0-9/.-]{2,39}$/u.test(String(state.onboarding.matricNumber || "").trim().toUpperCase())) errors.matric_number = "Enter your matric number as shown on your student ID.";
     if (affiliation === "student" && !String(state.onboarding.faculty || "").trim()) errors.faculty = "Enter your faculty.";
     if (["student","staff"].includes(affiliation) && !String(state.onboarding.department || "").trim()) errors.department = "Enter your department.";
     if (affiliation === "student" && !String(state.onboarding.academicLevel || "").trim()) errors.academic_level = "Choose your current level.";
