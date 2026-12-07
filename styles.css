@@ -1972,3 +1972,19 @@ html[data-theme="dark"] .tech-learning-form input,html[data-theme="dark"] .tech-
 ::view-transition-new(root){animation-name:univery-theme-reveal}
 @keyframes univery-theme-reveal{from{clip-path:circle(0 at 50% 8%);opacity:.7}to{clip-path:circle(150% at 50% 8%);opacity:1}}
 @media(prefers-reduced-motion:reduce){.product-card,.product-card .product-art,.product-card .product-image{transform:none!important;transition:none!important}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
+
+
+/* Clear student / non-student choice during first-time onboarding */
+.auth-student-choice { min-width: 0; margin: 2px 0; padding: 0; border: 0; }
+.auth-student-choice legend { margin-bottom: 8px; color: #47483f; font-size: 11px; font-weight: 750; }
+.auth-choice-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.auth-choice-card { display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: 13px 11px; border: 1px solid #deded7; border-radius: 10px; background: #fff; cursor: pointer; transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
+.auth-choice-card.is-selected { border-color: #9abf35; background: rgba(200,255,69,.16); box-shadow: 0 0 0 2px rgba(200,255,69,.16); }
+.auth-choice-card input { flex: 0 0 auto; width: 15px; height: 15px; margin: 2px 0 0; accent-color: #7a9f20; }
+.auth-choice-card span { display: grid; gap: 4px; }
+.auth-choice-card strong { color: #20211c; font-size: 11px; }
+.auth-choice-card small { color: #77786f; font-size: 9px; font-weight: 500; line-height: 1.4; }
+@media (max-width: 420px) { .auth-choice-grid { gap: 7px; } .auth-choice-card { padding: 11px 8px; } .auth-choice-card strong { font-size: 10px; } }
+html[data-theme="dark"] .auth-choice-card, html[data-theme="system"] .auth-choice-card { background: #242722; border-color: #44483f; }
+html[data-theme="dark"] .auth-choice-card strong, html[data-theme="system"] .auth-choice-card strong { color: #f2f3ed; }
+html[data-theme="dark"] .auth-choice-card small, html[data-theme="system"] .auth-choice-card small { color: #c3c5bb; }
