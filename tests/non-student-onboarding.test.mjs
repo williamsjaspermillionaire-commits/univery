@@ -13,7 +13,7 @@ test("first-time onboarding offers student and non-student account paths", () =>
   assert.match(auth, /Are you a student\?/);
   assert.match(auth, /name="account_type" value="student"/);
   assert.match(auth, /name="account_type" value="non_student"/);
-  assert.match(auth, /affiliationType: identity\\.profile\\.affiliation_type \\|\\| ""/);
+  assert.match(auth, /affiliationType: identity\.profile\.affiliation_type \|\| ""/);|\\| ""/);
   assert.match(auth, /Continue without a matric number/);
 });
 
