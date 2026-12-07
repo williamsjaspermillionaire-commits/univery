@@ -295,7 +295,7 @@
       ? window.UNIVERY_SUPABASE.storage.from("avatars").getPublicUrl(avatarPath).data?.publicUrl || ""
       : "";
     const accountAvatar = '<span class="account-avatar' + (avatarUrl ? ' has-account-photo' : '') + '">' +
-      (avatarUrl ? '<img src="' + esc(avatarUrl) + '" alt="" loading="eager" decoding="async" onerror="this.remove();this.parentElement.classList.remove(\\'has-account-photo\\')">' : '') +
+      (avatarUrl ? '<img src="' + esc(avatarUrl) + '" alt="" loading="eager" decoding="async" onerror="this.remove();this.parentElement.classList.remove(&quot;has-account-photo&quot;)">' : '') +
       '<span class="account-avatar-fallback">' + avatarFallback + '</span></span>';
     const accountActions = data.mode === "admin"
       ? '<span class="account-admin-badge">ADMIN CONSOLE</span><button class="account-menu-action" onclick="App.exitAdminConsole()">Back to account</button>'
