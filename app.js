@@ -289,13 +289,21 @@
   }
   function renderAccountMenu() {
     const campusName = data.campus.replace("University of Port Harcourt · ", "");
+    const avatarFallback = esc(roleLabels[data.mode]?.[0] || "U");
+    const avatarPath = runtime.profile?.avatar_path || "";
+    const avatarUrl = avatarPath && window.UNIVERY_SUPABASE
+      ? window.UNIVERY_SUPABASE.storage.from("avatars").getPublicUrl(avatarPath).data?.publicUrl || ""
+      : "";
+    const accountAvatar = '<span class="account-avatar' + (avatarUrl ? ' has-account-photo' : '') + '">' +
+      (avatarUrl ? '<img src="' + esc(avatarUrl) + '" alt="" loading="eager" decoding="async" onerror="this.remove();this.parentElement.classList.remove(\\'has-account-photo\\')">' : '') +
+      '<span class="account-avatar-fallback">' + avatarFallback + '</span></span>';
     const accountActions = data.mode === "admin"
       ? '<span class="account-admin-badge">ADMIN CONSOLE</span><button class="account-menu-action" onclick="App.exitAdminConsole()">Back to account</button>'
       : (hasAdminRole() ? '<button class="account-menu-action" onclick="App.openAdminConsole()">' + icon("grid", 16) + "<span>Admin console</span></button>" : "") +
         (runtime.preview
           ? '<button class="account-menu-action" onclick="App.openAuth(\'login\')">' + icon("user", 16) + "<span>Sign in</span></button><button class=\"account-menu-action\" onclick=\"App.openAuth('register')\">" + icon("arrow", 16) + "<span>Create account</span></button>"
           : '<button class="account-menu-action" onclick="App.signOut()">' + icon("logout", 16) + "<span>Sign out</span></button>");
-    return '<details class="account-menu"><summary class="account-menu-trigger" aria-label="Open account menu"><span class="account-avatar">' + esc(roleLabels[data.mode]?.[0] || "U") + '</span><span class="account-menu-label">Account</span>' + icon("chevron", 14) + '</summary><div class="account-menu-panel"><div class="account-menu-heading"><span class="account-avatar">' + esc(roleLabels[data.mode]?.[0] || "U") + '</span><span><strong>' + esc(roleLabels[data.mode] || "Account") + '</strong><small>UNIVERY account</small></span></div><button class="account-menu-action account-campus-action" onclick="App.toggleCampus()">' + icon("pin", 16) + "<span>" + esc(campusName) + "</span></button>" +
+    return '<details class="account-menu"><summary class="account-menu-trigger" aria-label="Open account menu">' + accountAvatar + '<span class="account-menu-label">Account</span>' + icon("chevron", 14) + '</summary><div class="account-menu-panel"><div class="account-menu-heading">' + accountAvatar + '<span><strong>' + esc(roleLabels[data.mode] || "Account") + '</strong><small>UNIVERY account</small></span></div><button class="account-menu-action account-campus-action" onclick="App.toggleCampus()">' + icon("pin", 16) + "<span>" + esc(campusName) + "</span></button>" +
       (data.mode === "admin" || runtime.preview ? "" : '<label class="account-role"><span>Switch role</span><select aria-label="Switch role" onchange="App.setMode(this.value)">' + availableModes().map((role) => '<option value="' + role + '"' + (data.mode === role ? " selected" : "") + ">" + esc(roleLabels[role]) + " mode</option>").join("") + "</select></label>") +
       '<button class="account-menu-action" onclick="App.openSupport()">' + icon("help", 16) + "<span>Help & support</span></button>" + accountActions + "</div></details>";
   }
