@@ -21,6 +21,10 @@ test("service fee tiers and separately calculated VAT match the approved checkou
   assert.match(migration, /service_fee_kobo \+ service_fee_vat_kobo/);
 });
 
+test("newly created order details immediately include the separate VAT line", () => {
+  assert.match(commerce, /\.select\("id,customer_id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,service_fee_vat_kobo,total_kobo,payment_expires_at,created_at"\)/);
+});
+
 test("customer order queries load the separate VAT amount for receipts", () => {
   assert.ok((commerce.match(/service_fee_kobo,service_fee_vat_kobo,total_kobo/g) || []).length >= 1);
   assert.match(app, /order\.service_fee_vat_kobo/);
