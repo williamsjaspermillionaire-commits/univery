@@ -30,7 +30,7 @@ test("PWA worker caches the app shell but bypasses API requests", () => {
   assert.match(worker, /onBackgroundMessage/);
   assert.match(worker, /catch \(error\)/);
   assert.match(worker, /Promise\.allSettled/);
-  assert.match(worker, /univery-shell-v3/);
+  assert.match(worker, /univery-shell-v4/);
 });
 
 test("PWA install flow provides native prompt and manual browser instructions", async () => {
