@@ -1,4 +1,59 @@
 const mountedLeafletMaps = new WeakMap();
+function addUniveryBasemap(map, L, onStatus = () => {}) {
+  let activeLayer = null;
+  let fallbackStarted = false;
+  const addRasterFallback = () => {
+    if (fallbackStarted) return;
+    fallbackStarted = true;
+    try {
+      const previous = activeLayer;
+      let errors = 0;
+      activeLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        maxZoom: 20, subdomains: "abcd",
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
+        crossOrigin: true
+      }).addTo(map);
+      activeLayer.on("tileerror", () => {
+        errors += 1;
+        if (errors < 3) return;
+        const failed = activeLayer;
+        activeLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
+        }).addTo(map);
+        if (failed && map.hasLayer(failed)) map.removeLayer(failed);
+      });
+      if (previous && map.hasLayer(previous)) map.removeLayer(previous);
+      onStatus("Using the backup map layer.");
+    } catch (error) {
+      console.error("[campus-map] Raster fallback could not initialize", error);
+      onStatus("The map tiles could not be loaded. Check your connection and refresh.");
+    }
+  };
+  if (typeof L.maplibreGL !== "function") {
+    addRasterFallback();
+    return null;
+  }
+  try {
+    activeLayer = L.maplibreGL({
+      style: "https://tiles.openfreemap.org/styles/liberty",
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a>'
+    }).addTo(map);
+    const vectorMap = activeLayer.getMaplibreMap?.();
+    if (vectorMap) vectorMap.on("error", (event) => {
+      if (!fallbackStarted && event?.error && /webgl|context|style|source|tile|network|fetch/i.test(String(event.error.message || ""))) {
+        console.warn("[campus-map] OpenFreeMap failed; switching to raster fallback", event.error.message);
+        addRasterFallback();
+      }
+    });
+    return activeLayer;
+  } catch (error) {
+    console.warn("[campus-map] OpenFreeMap could not initialize; switching to raster fallback", error);
+    addRasterFallback();
+    return null;
+  }
+}
+
 const GEOCODE_URL = "https://api.geoapify.com/v1/geocode/search";
 const ROUTING_URL = "https://api.geoapify.com/v1/routing";
 const PLACES_URL = "https://api.geoapify.com/v2/places";
@@ -254,19 +309,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     window.requestAnimationFrame(() => {
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
-    const openFreeMapLayer = L.maplibreGL({
-      style: "https://tiles.openfreemap.org/styles/liberty"
-    }).addTo(map);
-    const vectorMap = openFreeMapLayer.getMaplibreMap?.();
-    if (vectorMap) {
-      vectorMap.on("error", (event) => {
-        if (!active) return;
-        const message = event?.error?.message || "";
-        if (/style|source|tile|webgl/i.test(message)) {
-          setSummary("OpenFreeMap is having trouble loading map tiles. Please refresh and try again.");
-        }
-      });
-    }
+    addUniveryBasemap(map, L, setSummary);
     const areaBounds = L.latLngBounds(
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
@@ -689,11 +732,6 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       node.textContent = "The map engine couldn't be loaded right now. Please refresh and try again.";
       return () => {};
     }
-    if (!key) {
-      node.textContent = "The delivery map is temporarily unavailable. Please try again later.";
-      return () => {};
-    }
-
     const L = window.L;
     const previousCleanup = mountedLeafletMaps.get(node);
     if (typeof previousCleanup === "function") previousCleanup();
@@ -719,12 +757,9 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
 
-    const openFreeMapLayer = L.maplibreGL({
-      style: "https://tiles.openfreemap.org/styles/liberty"
-    }).addTo(map);
-    const vectorMap = openFreeMapLayer.getMaplibreMap?.();
-    if (vectorMap) vectorMap.on("error", (event) => {
-      if (active && event?.error) console.warn("[order-map] OpenFreeMap tile/style error", event.error.message || event.error);
+    addUniveryBasemap(map, L, (message) => {
+      const summary = document.getElementById(containerId + "-summary");
+      if (summary) summary.textContent = message;
     });
     map.setView([4.895, 6.911], 15);
 
