@@ -1476,21 +1476,10 @@
         // A Leaflet setup exception must not leave the customer with an empty map.
         // Replace the failed map instance with a plain OpenStreetMap embed.
         if (mapNode.isConnected) {
-          const params = new URLSearchParams({
-            bbox: "6.86,4.85,6.99,4.96",
-            layer: "mapnik",
-            marker: "4.895,6.911"
-          });
-          const frame = document.createElement("iframe");
-          frame.className = "univery-map-iframe-fallback";
-          frame.title = "Campus map for UNIPORT Choba";
-          frame.src = "https://www.openstreetmap.org/export/embed.html?" + params.toString();
-          frame.loading = "eager";
-          frame.referrerPolicy = "strict-origin-when-cross-origin";
-          frame.setAttribute("allowfullscreen", "");
-          mapNode.style.position = "relative";
-          mapNode.replaceChildren(frame);
-          if (summary) summary.textContent = "Showing the campus map in compatibility mode. Interactive UNIVERY pins are temporarily unavailable.";
+          if (window.UNIVERY_MAP?.mountCampusMapFallback) {
+            window.UNIVERY_MAP.mountCampusMapFallback(mapNode.id, liveCatalog.businesses || []);
+          }
+          if (summary) summary.textContent = "Showing the campus map in compatibility mode. Verified UNIVERY shop pins remain available.";
         } else if (summary) {
           summary.textContent = "The map couldn't finish loading. Please refresh and try again.";
         }
