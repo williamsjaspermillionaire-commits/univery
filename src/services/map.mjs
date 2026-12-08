@@ -1,6 +1,7 @@
 const mountedLeafletMaps = new WeakMap();
 function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [] } = {}) {
   if (!container) return () => {};
+  container.replaceChildren();
   const params = new URLSearchParams({ bbox: "6.86,4.85,6.99,4.96", layer: "mapnik", marker: "4.895,6.911" });
   const frame = document.createElement("iframe");
   frame.className = "univery-map-iframe-fallback";
