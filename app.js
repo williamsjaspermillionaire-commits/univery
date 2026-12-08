@@ -115,6 +115,8 @@
   } catch (_) {
     data = initialData();
   }
+  // Toasts are transient UI feedback; never restore one from an old browser session.
+  data.toast = "";
   if (!Array.isArray(data.orders)) data.orders = [];
   if (!Array.isArray(data.cart)) data.cart = [];
   if (!availableModes().includes(data.mode)) data.mode = defaultMode();
