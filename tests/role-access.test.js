@@ -108,7 +108,7 @@ test("authenticated customer pages hide preview commerce and block local order c
   const { app, host, values } = loadApp(["customer"]);
 
   assert.doesNotMatch(host.innerHTML, /Welcome to UNIVERY|Campus stores and services will appear here/);
-  assert.match(host.innerHTML, /We could not load stores/);
+  assert.match(host.innerHTML, /Your university marketplace is not available for this account/);
   assert.doesNotMatch(host.innerHTML, /The Trench Kitchen|Jollof rice|LOCAL PREVIEW|demo order/i);
 
   app.addToCart("p1");
