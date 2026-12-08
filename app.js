@@ -376,8 +376,8 @@
     return '<article class="product-card live-product-card"><button class="product-art live-product-art" type="button" onclick="App.openProduct(\'' + esc(product.id) + '\')" aria-label="View ' + esc(product.name) + '">' + imageMarkup + '</button><div class="product-info"><button class="product-name-text live-product-name" type="button" onclick="App.openProduct(\'' + esc(product.id) + '\')">' + esc(product.name) + '</button><span class="product-merchant">' + esc(product.businessName) + (category ? " · " + esc(category.name) : "") + '</span><p class="live-product-description">' + esc(product.description || "") + '</p><div class="product-price-row"><strong>' + esc(product.price) + '</strong><button class="add-mini" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')" aria-label="Add ' + esc(product.name) + ' to bag" title="Add to your saved bag">' + icon("plus", 16) + '</button></div></div></article>';
   }
   function liveCatalogView() {
-    if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
-    if (liveCatalog.status === "error") return catalogFailure();
+    const catalogIsLoading = liveCatalog.status === "loading" || liveCatalog.status === "idle";
+    const catalogHasError = liveCatalog.status === "error";
     const isHome = data.page === "home";
     const query = data.search.trim().toLocaleLowerCase();
     const products = liveCatalog.products.filter((product) => {
@@ -414,7 +414,9 @@
       ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">REAL CAMPUS STORES</span><h2>'+ (query ? "Stores matching your search" : "Around your campus") +'</h2></div><div class="live-section-meta">'+businessMore+'<span class="live-section-count">'+businesses.length+' '+(businesses.length===1?"store":"stores")+'</span></div></div><div class="merchant-grid">'+visibleBusinesses.map(liveBusinessCard).join("")+'</div></section>'
       : liveCatalog.businesses.length
         ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>No matching stores</h2></div></div><div class="live-empty-inline"><p>No approved stores match this search or category. Try changing your filters.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear filters</button></div></section>'
-        : '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>Stores are joining UNIVERY</h2></div></div><section class="live-empty-card"><div class="live-empty-art" aria-hidden="true"><span class="live-empty-bag">U</span><i></i><i></i></div><div><h3>No approved stores here yet</h3><p>We’re welcoming campus merchants. Once stores are approved, you’ll find their menus and services right here.</p><button class="btn btn-primary" onclick="App.setPage(\'profile\')">Register as a merchant <span aria-hidden="true">→</span></button></div></section></section>';
+        : liveCatalog.status === "ready"
+        ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>Stores are joining UNIVERY</h2></div></div><section class="live-empty-card"><div class="live-empty-art" aria-hidden="true"><span class="live-empty-bag">U</span><i></i><i></i></div><div><h3>No approved stores here yet</h3><p>We’re welcoming campus merchants. Once stores are approved, you’ll find their menus and services right here.</p><button class="btn btn-primary" onclick="App.setPage(\'profile\')">Register as a merchant <span aria-hidden="true">→</span></button></div></section></section>'
+        : "";
     const productMore = isHome && products.length > visibleProducts.length
       ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">Browse all items <span aria-hidden="true">→</span></button>'
       : "";
@@ -428,7 +430,12 @@
       ? '<section class="live-categories"><div class="live-section-heading"><div><span class="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><h2>Shop by category</h2></div></div><div class="live-category-grid">'+categoryTiles+'</div></section>'
       : "";
     const filterSection = !isHome ? '<div class="live-filter-wrap"><div class="filter-row">'+filters+'</div></div>' : "";
-    return '<main class="page-content live-marketplace'+(isHome?" live-marketplace-home":" live-marketplace-explore")+'">'+homeHero+categorySection+filterSection+mapSection+businessSection+productSection+'</main>';
+    const catalogStatusSection = catalogIsLoading
+      ? '<section class="content-section live-catalog-status" role="status"><span class="loading-mark" aria-hidden="true"></span><span>Loading approved stores and products…</span></section>'
+      : catalogHasError
+        ? '<section class="content-section live-catalog-status" role="alert"><strong>Store listings are temporarily unavailable.</strong><span>'+esc(liveCatalog.error || "The campus map is still available. Try reloading the store listings.")+'</span><button class="btn btn-secondary" onclick="App.refreshCatalog()">Retry listings</button></section>'
+        : "";
+    return '<main class="page-content live-marketplace'+(isHome?" live-marketplace-home":" live-marketplace-explore")+'">'+homeHero+categorySection+filterSection+catalogStatusSection+mapSection+businessSection+productSection+'</main>';
   }
   function liveMerchantView() {
     if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
@@ -1438,7 +1445,7 @@
       ? (liveOrderState.orders || []).find((item) => item.id === data.selectedOrder)
       : null;
     const orderMapNode = mapOrder ? document.getElementById("order-map-" + mapOrder.id) : null;
-    const campusMapNode = !runtime.preview && ["home", "explore"].includes(data.page) && liveCatalog.status === "ready"
+    const campusMapNode = !runtime.preview && ["home", "explore"].includes(data.page)
       ? document.getElementById("campus-explore-map")
       : null;
     const mapNode = orderMapNode || campusMapNode;
