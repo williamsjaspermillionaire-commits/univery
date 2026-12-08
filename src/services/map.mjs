@@ -8,6 +8,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}) {
     try {
       const previous = activeLayer;
       let errors = 0;
+      let osmFallbackStarted = false;
       activeLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
         maxZoom: 20, subdomains: "abcd",
         attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
@@ -15,7 +16,8 @@ function addUniveryBasemap(map, L, onStatus = () => {}) {
       }).addTo(map);
       activeLayer.on("tileerror", () => {
         errors += 1;
-        if (errors < 3) return;
+        if (errors < 3 || osmFallbackStarted) return;
+        osmFallbackStarted = true;
         const failed = activeLayer;
         activeLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
