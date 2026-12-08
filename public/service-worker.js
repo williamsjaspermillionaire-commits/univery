@@ -71,7 +71,9 @@ self.addEventListener("fetch", (event) => {
       fetch(request).then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
+          event.waitUntil(caches.open(CACHE_NAME)
+            .then((cache) => cache.put("/index.html", copy))
+            .catch(() => {}));
         }
         return response;
       }).catch(async () => (await caches.match(request)) || (await caches.match("/index.html")) || Response.error())
@@ -83,7 +85,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.match(request).then((cached) => {
         const refresh = fetch(request).then((response) => {
-          if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE_NAME)
+              .then((cache) => cache.put(request, copy))
+              .catch(() => {}));
+          }
           return response;
         }).catch(() => cached || Response.error());
         return cached || refresh;
