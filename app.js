@@ -2186,6 +2186,13 @@
     openOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
+  window.addEventListener("univery:leaflet-ready", () => {
+    if (!liveMapNode || !liveMapNode.isConnected) return;
+    if (liveMapCleanup) liveMapCleanup();
+    liveMapCleanup = null;
+    liveMapNode = null;
+    render();
+  });
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && data.drawer) { data.drawer = ""; render(); }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
