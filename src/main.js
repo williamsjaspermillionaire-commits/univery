@@ -46,8 +46,8 @@ async function ensureLeaflet() {
         "https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
       ], () => Boolean(window.maplibregl), "MapLibre GL");
       await loadScript([
-        "https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/dist/leaflet-maplibre-gl.js",
-        "https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/dist/leaflet-maplibre-gl.js"
+        "https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js",
+        "https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"
       ], () => Boolean(window.L && window.L.maplibreGL), "MapLibre-Leaflet");
     })().catch((error) => {
       leafletLoadPromise = null;
