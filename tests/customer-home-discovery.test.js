@@ -90,7 +90,7 @@ async function startCustomerApp() {
   return { app: window.App, host };
 }
 
-test("live customer home previews approved listings and keeps discovery tools on Explore", async () => {
+test("live customer home previews approved listings and shows the campus map on Home and Explore", async () => {
   const { app, host } = await startCustomerApp();
 
   assert.match(host.innerHTML, /live-marketplace-home/);
@@ -99,7 +99,8 @@ test("live customer home previews approved listings and keeps discovery tools on
   assert.equal((host.innerHTML.match(/class="merchant-card live-merchant-card"/g) || []).length, 3);
   assert.equal((host.innerHTML.match(/class="product-card live-product-card"/g) || []).length, 4);
   assert.equal((host.innerHTML.match(/class="live-category-tile"/g) || []).length, 2);
-  assert.doesNotMatch(host.innerHTML, /campus-explore-map|class="filter-pill/);
+  assert.match(host.innerHTML, /campus-explore-map/);
+  assert.doesNotMatch(host.innerHTML, /class="filter-pill/);
 
   app.setPage("explore");
   assert.match(host.innerHTML, /live-marketplace-explore/);
