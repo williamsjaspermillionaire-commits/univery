@@ -162,7 +162,10 @@
   const fmtTime = (iso) => new Date(iso).toLocaleString("en-NG", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
   const now = () => new Date().toISOString();
   function persist() {
-    try { localStorage.setItem(accountStorageKey, JSON.stringify(data)); } catch (_) {}
+    try {
+      const saved = { ...data, toast: "" };
+      localStorage.setItem(accountStorageKey, JSON.stringify(saved));
+    } catch (_) {}
   }
   function icon(name, size) {
     const p = {
@@ -1447,9 +1450,15 @@
       void mount.then((cleanup) => {
         if (liveMapNode === mapNode) liveMapCleanup = cleanup;
         else if (typeof cleanup === "function") cleanup();
-      }).catch(() => {
+      }).catch((error) => {
+        console.error("[campus-map] Map initialization failed", {
+          name: error?.name || "Error",
+          message: error?.message || String(error),
+          code: error?.code || null,
+          status: error?.status || null
+        });
         const summary = document.getElementById(mapNode.id + "-summary");
-        if (summary) summary.textContent = "The map is temporarily unavailable.";
+        if (summary) summary.textContent = "The map couldn't finish loading. Please refresh and try again.";
       });
     } else if (!mapNode && liveMapNode) {
       if (liveMapCleanup) liveMapCleanup();
@@ -2143,7 +2152,7 @@
       if (result.outcome === "unavailable") return showToast("Open UNIVERY in your browser menu and choose Install app or Add to Home Screen.");
       return showToast("The install prompt could not be opened. Please try again.");
     },
-    setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); data.toast = "Appearance updated."; persist(); renderWithTransition(); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
+    setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
