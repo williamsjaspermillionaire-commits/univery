@@ -1,3 +1,4 @@
+const mountedLeafletMaps = new WeakMap();
 const GEOCODE_URL = "https://api.geoapify.com/v1/geocode/search";
 const ROUTING_URL = "https://api.geoapify.com/v1/routing";
 const PLACES_URL = "https://api.geoapify.com/v2/places";
@@ -228,6 +229,9 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       return () => {};
     }
     const L = window.L;
+    const previousCleanup = mountedLeafletMaps.get(node);
+    if (typeof previousCleanup === "function") previousCleanup();
+    if (!node.isConnected) return () => {};
     const map = L.map(node, { scrollWheelZoom: false, tap: true, maxBoundsViscosity: 1 });
     let active = true;
     let cleaned = false;
@@ -244,7 +248,12 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       active = false;
       map.off("zoomend", refreshMarkers);
       map.remove();
+      if (mountedLeafletMaps.get(node) === cleanup) mountedLeafletMaps.delete(node);
     };
+    mountedLeafletMaps.set(node, cleanup);
+    window.requestAnimationFrame(() => {
+      if (active && node.isConnected) map.invalidateSize({ pan: false });
+    });
     const tileAttribution = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
     let activeTileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
       maxZoom: 20,
@@ -695,6 +704,9 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     }
 
     const L = window.L;
+    const previousCleanup = mountedLeafletMaps.get(node);
+    if (typeof previousCleanup === "function") previousCleanup();
+    if (!node.isConnected) return () => {};
     const map = L.map(node, { scrollWheelZoom: false, tap: true });
     map.setView([4.9, 6.9], 11);
     let channel = null;
@@ -709,7 +721,12 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       active = false;
       if (channel) client?.removeChannel(channel);
       map.remove();
+      if (mountedLeafletMaps.get(node) === cleanup) mountedLeafletMaps.delete(node);
     };
+    mountedLeafletMaps.set(node, cleanup);
+    window.requestAnimationFrame(() => {
+      if (active && node.isConnected) map.invalidateSize({ pan: false });
+    });
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
