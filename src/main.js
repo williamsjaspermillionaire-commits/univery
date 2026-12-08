@@ -61,9 +61,12 @@ if (window.location.pathname.startsWith("/admin")) {
   window.UNIVERY_PUSH = createPushNotificationService(supabase);
   window.UNIVERY_MAP = createMapService({ client: supabase, apiKey: import.meta.env.VITE_GEOAPIFY_API_KEY });
   window.UNIVERY_NOTIFICATIONS = createNotificationService(supabase);
+  // Authentication and the marketplace must not wait for an optional map CDN.
+  // Start the app immediately, then upgrade the compatibility map if Leaflet arrives.
+  void startAuthentication(supabase);
   void ensureLeaflet()
-    .catch((error) => console.error("[campus-map] Leaflet backup loader failed", error))
-    .finally(() => { void startAuthentication(supabase); });
+    .then(() => window.dispatchEvent(new Event("univery:leaflet-ready")))
+    .catch((error) => console.error("[campus-map] Leaflet backup loader failed", error));
 } else {
   renderMissingConfiguration();
 }
