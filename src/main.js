@@ -11,18 +11,41 @@ import { createNotificationService } from "./services/notifications.mjs";
 import { startAdminPortal } from "./admin-access.js";
 import "./partner-workspaces.js";
 
+let leafletLoadPromise = null;
 async function ensureLeaflet() {
   if (window.L) return true;
-  await new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
-    script.async = true;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error("The map library could not be loaded from the backup CDN."));
-    document.head.appendChild(script);
-  });
-  if (!window.L) throw new Error("Leaflet loaded without exposing its map API.");
-  return true;
+  if (!leafletLoadPromise) {
+    leafletLoadPromise = (async () => {
+      const sources = [
+        "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
+        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js",
+        "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      ];
+      let lastError = null;
+      for (const source of sources) {
+        if (window.L) return true;
+        try {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = source;
+            script.async = true;
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("Leaflet CDN failed: " + source));
+            document.head.appendChild(script);
+          });
+          if (window.L) return true;
+          lastError = new Error("Leaflet loaded without exposing its map API.");
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw lastError || new Error("No Leaflet source could be loaded.");
+    })().catch((error) => {
+      leafletLoadPromise = null;
+      throw error;
+    });
+  }
+  return leafletLoadPromise;
 }
 
 window.UNIVERY_FIREBASE = firebaseApp;
