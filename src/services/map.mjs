@@ -14,7 +14,7 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   container.appendChild(frame);
   const overlay = document.createElement("div");
   overlay.className = "univery-map-fallback-overlay";
-  Object.assign(overlay.style, { position: "absolute", inset: "0", zIndex: "20", pointerEvents: "none" });
+  Object.assign(overlay.style, { position: "absolute", inset: "0", zIndex: "1100", pointerEvents: "none" });
   container.appendChild(overlay);
   const items = [
     ...(places || []).map((place) => ({ ...place, kind: "place" })),
