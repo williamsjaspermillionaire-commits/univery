@@ -37,8 +37,9 @@ async function ensureLeaflet() {
         throw lastError || new Error("No " + label + " source could be loaded.");
       };
       await loadScript([
-        "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
         "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js",
+        "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
+        "https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.js",
         "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
       ], () => Boolean(window.L), "Leaflet");
     })().catch((error) => {
