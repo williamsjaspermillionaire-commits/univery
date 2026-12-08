@@ -1462,7 +1462,7 @@
       }).catch((error) => {
         console.error("[campus-map] Map initialization failed", {
           name: error?.name || "Error",
-          message: error?.message || String(error),
+          message: error && typeof error.message === "string" ? error.message : String(error),
           code: error?.code || null,
           status: error?.status || null
         });
