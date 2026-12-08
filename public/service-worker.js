@@ -29,7 +29,7 @@ try {
   console.warn("UNIVERY background push is unavailable in this browser session.", error);
 }
 
-const CACHE_NAME = "univery-shell-v3";
+const CACHE_NAME = "univery-shell-v4";
 const APP_SHELL = [
   "/",
   "/index.html",
