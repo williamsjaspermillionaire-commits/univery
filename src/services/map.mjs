@@ -224,8 +224,8 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     if (!node) return () => {};
     const summary = document.getElementById(containerId + "-summary");
     const resultList = document.getElementById("campus-place-results");
-    if (!window.L) {
-      if (summary) summary.textContent = "The map couldn't be loaded right now. Please try again later.";
+    if (!window.L || typeof window.L.maplibreGL !== "function") {
+      if (summary) summary.textContent = "The map engine couldn't be loaded right now. Please refresh and try again.";
       return () => {};
     }
     const L = window.L;
@@ -254,28 +254,19 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     window.requestAnimationFrame(() => {
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
-    const tileAttribution = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
-    let activeTileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      maxZoom: 20,
-      subdomains: "abcd",
-      attribution: tileAttribution,
-      crossOrigin: true
+    const openFreeMapLayer = L.maplibreGL({
+      style: "https://tiles.openfreemap.org/styles/liberty"
     }).addTo(map);
-    let tileFallbackStarted = false;
-    let tileErrors = 0;
-    activeTileLayer.on("tileerror", () => {
-      tileErrors += 1;
-      if (tileErrors >= 3 && !tileFallbackStarted && active) {
-        tileFallbackStarted = true;
-        const previousLayer = activeTileLayer;
-        activeTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-          attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
-        }).addTo(map);
-        map.removeLayer(previousLayer);
-        tileErrors = 0;
-      }
-    });
+    const vectorMap = openFreeMapLayer.getMaplibreMap?.();
+    if (vectorMap) {
+      vectorMap.on("error", (event) => {
+        if (!active) return;
+        const message = event?.error?.message || "";
+        if (/style|source|tile|webgl/i.test(message)) {
+          setSummary("OpenFreeMap is having trouble loading map tiles. Please refresh and try again.");
+        }
+      });
+    }
     const areaBounds = L.latLngBounds(
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
@@ -694,8 +685,8 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
   async function mountOrderMap(containerId, order) {
     const node = document.getElementById(containerId);
     if (!node) return () => {};
-    if (!window.L) {
-      node.textContent = "The map couldn't be loaded right now. Please try again later.";
+    if (!window.L || typeof window.L.maplibreGL !== "function") {
+      node.textContent = "The map engine couldn't be loaded right now. Please refresh and try again.";
       return () => {};
     }
     if (!key) {
