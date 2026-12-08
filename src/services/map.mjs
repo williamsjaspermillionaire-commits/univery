@@ -1,4 +1,23 @@
 const mountedLeafletMaps = new WeakMap();
+function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba" } = {}) {
+  if (!container) return () => {};
+  const params = new URLSearchParams({
+    bbox: "6.86,4.85,6.99,4.96",
+    layer: "mapnik",
+    marker: "4.895,6.911"
+  });
+  const frame = document.createElement("iframe");
+  frame.className = "univery-map-iframe-fallback";
+  frame.title = title;
+  frame.src = "https://www.openstreetmap.org/export/embed.html?" + params.toString();
+  frame.loading = "eager";
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  frame.setAttribute("allowfullscreen", "");
+  container.style.position = "relative";
+  container.appendChild(frame);
+  return () => frame.remove();
+}
+
 function addUniveryBasemap(map, L, onStatus = () => {}) {
   let activeLayer = null;
   let fallbackStarted = false;
@@ -9,10 +28,17 @@ function addUniveryBasemap(map, L, onStatus = () => {}) {
     fallbackStarted = true;
     try {
       const previousLayer = activeLayer;
+      let osmErrors = 0;
       activeLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
       }).addTo(map);
+      activeLayer.on("tileerror", () => {
+        osmErrors += 1;
+        if (osmErrors < 3 || map.getContainer().querySelector(".univery-map-iframe-fallback")) return;
+        mountEmbeddedMapFallback(map.getContainer());
+        onStatus("Showing the embedded OpenStreetMap view. Interactive UNIVERY pins are temporarily unavailable.");
+      });
       if (previousLayer && map.hasLayer(previousLayer)) map.removeLayer(previousLayer);
       onStatus("Using the OpenStreetMap backup.");
     } catch (error) {
@@ -267,8 +293,8 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     const summary = document.getElementById(containerId + "-summary");
     const resultList = document.getElementById("campus-place-results");
     if (!window.L) {
-      if (summary) summary.textContent = "The map engine couldn't be loaded right now. Please refresh and try again.";
-      return () => {};
+      if (summary) summary.textContent = "Showing the campus map in compatibility mode.";
+      return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba" });
     }
     const L = window.L;
     const previousCleanup = mountedLeafletMaps.get(node);
@@ -716,8 +742,9 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     const node = document.getElementById(containerId);
     if (!node) return () => {};
     if (!window.L) {
-      node.textContent = "The map engine couldn't be loaded right now. Please refresh and try again.";
-      return () => {};
+      const summary = document.getElementById(containerId + "-summary");
+      if (summary) summary.textContent = "Showing the delivery area in compatibility mode.";
+      return mountEmbeddedMapFallback(node, { title: "Delivery area map" });
     }
     const L = window.L;
     const previousCleanup = mountedLeafletMaps.get(node);
