@@ -1,11 +1,7 @@
 const mountedLeafletMaps = new WeakMap();
-function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba" } = {}) {
+function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [] } = {}) {
   if (!container) return () => {};
-  const params = new URLSearchParams({
-    bbox: "6.86,4.85,6.99,4.96",
-    layer: "mapnik",
-    marker: "4.895,6.911"
-  });
+  const params = new URLSearchParams({ bbox: "6.86,4.85,6.99,4.96", layer: "mapnik", marker: "4.895,6.911" });
   const frame = document.createElement("iframe");
   frame.className = "univery-map-iframe-fallback";
   frame.title = title;
@@ -15,10 +11,30 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   frame.setAttribute("allowfullscreen", "");
   container.style.position = "relative";
   container.appendChild(frame);
-  return () => frame.remove();
+  const overlays = [];
+  (businesses || []).forEach((business) => {
+    const lat = Number(business.latitude), lon = Number(business.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < CAMPUS_PLACE_BOUNDS.south || lat > CAMPUS_PLACE_BOUNDS.north || lon < CAMPUS_PLACE_BOUNDS.west || lon > CAMPUS_PLACE_BOUNDS.east) return;
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "campus-map-marker business univery-map-fallback-pin";
+    pin.textContent = "▣";
+    pin.title = String(business.name || "Approved UNIVERY business");
+    pin.setAttribute("aria-label", "Open " + pin.title);
+    pin.style.position = "absolute";
+    pin.style.left = ((lon - CAMPUS_PLACE_BOUNDS.west) / (CAMPUS_PLACE_BOUNDS.east - CAMPUS_PLACE_BOUNDS.west) * 100) + "%";
+    pin.style.top = ((CAMPUS_PLACE_BOUNDS.north - lat) / (CAMPUS_PLACE_BOUNDS.north - CAMPUS_PLACE_BOUNDS.south) * 100) + "%";
+    pin.style.transform = "translate(-50%, -100%)";
+    pin.style.zIndex = "1000";
+    pin.style.cursor = "pointer";
+    pin.addEventListener("click", () => window.App?.openMerchant?.(business.id));
+    container.appendChild(pin);
+    overlays.push(pin);
+  });
+  return () => { frame.remove(); overlays.forEach((pin) => pin.remove()); };
 }
 
-function addUniveryBasemap(map, L, onStatus = () => {}) {
+function addUniveryBasemap(map, L, onStatus = () => {}, businesses = []) {
   let activeLayer = null;
   let fallbackStarted = false;
   let tileErrors = 0;
@@ -36,7 +52,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}) {
       activeLayer.on("tileerror", () => {
         osmErrors += 1;
         if (osmErrors < 3 || map.getContainer().querySelector(".univery-map-iframe-fallback")) return;
-        mountEmbeddedMapFallback(map.getContainer());
+        mountEmbeddedMapFallback(map.getContainer(), { businesses });
         onStatus("Showing the embedded OpenStreetMap view. Interactive UNIVERY pins are temporarily unavailable.");
       });
       if (previousLayer && map.hasLayer(previousLayer)) map.removeLayer(previousLayer);
@@ -294,7 +310,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     const resultList = document.getElementById("campus-place-results");
     if (!window.L) {
       if (summary) summary.textContent = "Showing the campus map in compatibility mode.";
-      return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba" });
+      return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses });
     }
     const L = window.L;
     const previousCleanup = mountedLeafletMaps.get(node);
@@ -322,7 +338,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     window.requestAnimationFrame(() => {
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
-    addUniveryBasemap(map, L, setSummary);
+    addUniveryBasemap(map, L, setSummary, businesses);
     const areaBounds = L.latLngBounds(
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
@@ -881,5 +897,5 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     return cleanup;
   }
 
-  return Object.freeze({ mountOrderMap, mountCampusMap, loadCampusPlaces, loadOpenStreetMapCandidates, loadActiveDeliveryZones, routeBetween });
+  return Object.freeze({ mountOrderMap, mountCampusMap, mountCampusMapFallback: (containerId, businesses = []) => mountEmbeddedMapFallback(document.getElementById(containerId), { title: "Campus map for UNIPORT Choba", businesses }), loadCampusPlaces, loadOpenStreetMapCandidates, loadActiveDeliveryZones, routeBetween });
 }
