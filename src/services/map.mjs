@@ -281,7 +281,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     if (!node) return () => {};
     const summary = document.getElementById(containerId + "-summary");
     const resultList = document.getElementById("campus-place-results");
-    if (!window.L || typeof window.L.maplibreGL !== "function") {
+    if (!window.L) {
       if (summary) summary.textContent = "The map engine couldn't be loaded right now. Please refresh and try again.";
       return () => {};
     }
@@ -730,7 +730,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
   async function mountOrderMap(containerId, order) {
     const node = document.getElementById(containerId);
     if (!node) return () => {};
-    if (!window.L || typeof window.L.maplibreGL !== "function") {
+    if (!window.L) {
       node.textContent = "The map engine couldn't be loaded right now. Please refresh and try again.";
       return () => {};
     }
