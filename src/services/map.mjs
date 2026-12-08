@@ -245,10 +245,28 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       map.off("zoomend", refreshMarkers);
       map.remove();
     };
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noreferrer\">OpenStreetMap contributors</a>"
+    const tileAttribution = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
+    let activeTileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      maxZoom: 20,
+      subdomains: "abcd",
+      attribution: tileAttribution,
+      crossOrigin: true
     }).addTo(map);
+    let tileFallbackStarted = false;
+    let tileErrors = 0;
+    activeTileLayer.on("tileerror", () => {
+      tileErrors += 1;
+      if (tileErrors >= 3 && !tileFallbackStarted && active) {
+        tileFallbackStarted = true;
+        const previousLayer = activeTileLayer;
+        activeTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
+        }).addTo(map);
+        map.removeLayer(previousLayer);
+        tileErrors = 0;
+      }
+    });
     const areaBounds = L.latLngBounds(
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
@@ -549,7 +567,13 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     try {
       const [places, deliveryZones, mappedBusinesses] = await Promise.all([
         loadCampusPlaces(),
-        loadActiveDeliveryZones(),
+        loadActiveDeliveryZones().catch((error) => {
+          console.warn("[campus-map] Delivery-zone overlay unavailable; continuing with place pins", {
+            code: error?.code || "unknown",
+            status: error?.status || null
+          });
+          return [];
+        }),
         Promise.all((businesses || []).map(async (business) => {
         const lat=Number(business.latitude),lon=Number(business.longitude);
         if(Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180)return {business,point:{lat,lon,confidence:1,formatted:business.publicAddress||business.name}};
@@ -597,7 +621,11 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       setSummary(places.length
         ? places.length + " verified public places and " + visibleBusinesses.length + " approved UNIVERY businesses · " + deliveryZones.length + " active delivery zones outlined · choose a result to zoom to it"
         : "No verified public places have been added in this area yet. " + deliveryZones.length + " active delivery zones are outlined; approved UNIVERY businesses are shown separately.");
-      window.requestAnimationFrame(() => { if (active) map.invalidateSize(); });
+      window.requestAnimationFrame(() => {
+        if (!active) return;
+        map.invalidateSize({ pan: false });
+        window.requestAnimationFrame(() => { if (active) map.invalidateSize({ pan: false }); });
+      });
     } catch (error) {
       const messageText = campusDirectoryErrorMessage(error);
       setSummary(messageText);
