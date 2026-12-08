@@ -254,3 +254,11 @@ test("customer campus map applies hard pan bounds to the Choba area", async () =
   assert.match(source, /map\.setMaxBounds\(areaBounds\)/);
   assert.match(source, /map\.setMaxBoundsViscosity\(1\)/);
 });
+
+test("campus map has a no-Leaflet embedded fallback and a tile-failure fallback", async () => {
+  const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
+  assert.match(source, /function mountEmbeddedMapFallback/);
+  assert.match(source, /openstreetmap\.org\/export\/embed\.html/);
+  assert.match(source, /Interactive UNIVERY pins are temporarily unavailable/);
+  assert.match(source, /if \(!window\.L\)/);
+});
