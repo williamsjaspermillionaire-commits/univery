@@ -259,6 +259,6 @@ test("campus map has a no-Leaflet embedded fallback and a tile-failure fallback"
   const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
   assert.match(source, /function mountEmbeddedMapFallback/);
   assert.match(source, /openstreetmap\.org\/export\/embed\.html/);
-  assert.match(source, /Interactive UNIVERY pins are temporarily unavailable/);
+  assert.match(source, /Showing the OpenStreetMap backup with mapped public-place pins/);
   assert.match(source, /if \(!window\.L\)/);
 });
