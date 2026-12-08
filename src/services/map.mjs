@@ -580,7 +580,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         const address = String(business.publicAddress || "").trim();
         if (!address) return null;
         try {
-          const point = await geocode(address + ", " + campusLabel + ", Port Harcourt, Nigeria", campus);
+          const point = await geocode(address + ", " + campusLabel + ", Port Harcourt, Nigeria", { lat: 4.895, lon: 6.911 });
           if (!point || point.confidence < 0.25) return null;
           return { business, point };
         } catch (_) { return null; }
@@ -719,10 +719,13 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noreferrer\">OpenStreetMap contributors</a>"
+    const openFreeMapLayer = L.maplibreGL({
+      style: "https://tiles.openfreemap.org/styles/liberty"
     }).addTo(map);
+    const vectorMap = openFreeMapLayer.getMaplibreMap?.();
+    if (vectorMap) vectorMap.on("error", (event) => {
+      if (active && event?.error) console.warn("[order-map] OpenFreeMap tile/style error", event.error.message || event.error);
+    });
     map.setView([4.895, 6.911], 15);
 
     try {
