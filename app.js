@@ -129,6 +129,8 @@
     data.notifications = [];
     data.drawer = "";
   }
+  let exploreStoreLimit = 12;
+  let exploreProductLimit = 24;
   let liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" };
   let customerLocation = null;
   let customerLocationRequested = false;
@@ -391,8 +393,8 @@
       const queryMatch = !query || (business.name + " " + business.description + " " + business.type).toLocaleLowerCase().includes(query) || matchingBusinessIds.has(business.id);
       return queryMatch && (data.category === "All" || matchingBusinessIds.has(business.id));
     });
-    const visibleBusinesses = isHome ? businesses.slice(0, 3) : businesses;
-    const visibleProducts = isHome ? products.slice(0, 4) : products;
+    const visibleBusinesses = isHome ? businesses.slice(0, 3) : businesses.slice(0, exploreStoreLimit);
+    const visibleProducts = isHome ? products.slice(0, 4) : products.slice(0, exploreProductLimit);
     const categoryNames = [...new Set(liveCatalog.categories.map((item) => item.name).filter((name) => typeof name === "string" && name.trim()))];
     const featuredProduct = liveCatalog.products.find((product) => isSafeCloudinaryImageUrl(product.imagePath));
     const heroPhoto = featuredProduct
@@ -409,7 +411,9 @@
       '<section class="content-section live-map-section"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MAP</span><h2>Places around Choba</h2><p class="live-map-intro">Explore reviewed public landmarks and UNIVERY stores around UNIPORT, Choba, Alakahia and Umoku.</p></div></div><div class="live-campus-directory"><aside class="live-place-sidebar" aria-label="Campus places"><label class="live-place-search"><span aria-hidden="true">⌕</span><input id="campus-place-search" type="search" placeholder="Search places" autocomplete="off" aria-label="Search mapped places"></label><div class="live-place-legend" aria-label="Map pin legend"><span><i aria-hidden="true"></i>Public places</span><span><i class="business" aria-hidden="true"></i>UNIVERY stores</span></div><div class="live-place-categories" aria-label="Filter places">' + ["All","Academic","Library","Accommodation","Food","Groceries","Shops","Laundry","Transport","Services","Health","Sports","Worship","Landmarks","Businesses"].map((name,index)=>'<button type="button" class="live-place-filter'+(index===0?" active":"")+'" data-place-category="'+name.toLowerCase()+'" aria-pressed="'+(index===0?'true':'false')+'">'+name+'</button>').join("") + '</div><div id="campus-place-results" class="live-place-results" aria-live="polite"><p class="live-place-loading">Loading verified places and approved stores…</p></div></aside><div class="live-map-canvas"><button id="campus-locate-me" class="live-map-locate" type="button">Use my location</button><div id="campus-explore-map" class="live-order-map" role="application" aria-label="Interactive map of mapped places near Choba, UNIPORT, Alakahia and Umoku"></div><p id="campus-explore-map-summary" class="live-order-map-summary" role="status">Loading verified public places and approved UNIVERY stores…</p></div></div><p class="live-map-attribution-note">Public pins are source-reviewed directory entries; UNIVERY businesses are shown separately. Directions use real Geoapify walking routes when available, with Google Maps as a fallback. Place coverage is not exhaustive, and map visibility does not guarantee delivery availability.</p></section>';
     const businessMore = isHome && businesses.length > visibleBusinesses.length
       ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">See all stores <span aria-hidden="true">→</span></button>'
-      : "";
+      : (!isHome && businesses.length > visibleBusinesses.length
+        ? '<button class="text-link" type="button" onclick="App.showMoreStores()">Show more stores <span aria-hidden="true">↓</span></button>'
+        : "");
     const businessSection = visibleBusinesses.length
       ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">REAL CAMPUS STORES</span><h2>'+ (query ? "Stores matching your search" : "Around your campus") +'</h2></div><div class="live-section-meta">'+businessMore+'<span class="live-section-count">'+businesses.length+' '+(businesses.length===1?"store":"stores")+'</span></div></div><div class="merchant-grid">'+visibleBusinesses.map(liveBusinessCard).join("")+'</div></section>'
       : liveCatalog.businesses.length
@@ -419,7 +423,9 @@
         : "";
     const productMore = isHome && products.length > visibleProducts.length
       ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">Browse all items <span aria-hidden="true">→</span></button>'
-      : "";
+      : (!isHome && products.length > visibleProducts.length
+        ? '<button class="text-link" type="button" onclick="App.showMoreProducts()">Show more items <span aria-hidden="true">↓</span></button>'
+        : "");
     const productSection = visibleProducts.length
       ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">AVAILABLE NOW</span><h2>'+(query?"Products matching your search":"Available campus items")+'</h2></div><div class="live-section-meta">'+productMore+'<span class="live-section-count">'+products.length+' '+(products.length===1?"item":"items")+'</span></div></div><div class="product-grid">'+visibleProducts.map(liveProductCard).join("")+'</div></section>'
       : (liveCatalog.products.length ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">MARKETPLACE</span><h2>No matching products</h2></div></div><div class="live-empty-inline"><p>Try a different category or search.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear search</button></div></section>' : "");
@@ -1511,6 +1517,8 @@
     render();
   }
   function clearSearch() { data.search = ""; data.category = "All"; render(); }
+  function showMoreStores() { exploreStoreLimit += 12; render(); }
+  function showMoreProducts() { exploreProductLimit += 24; render(); }
   function openMerchant(id) { data.activeMerchant = id; data.storeSearch = ""; data.storeCategory = "All"; data.activeProduct = null; data.mode = "customer"; data.page = "merchant"; render(); }
   function openProduct(id) { data.activeProduct = id; data.mode = "customer"; data.page = "product"; render(); }
   function searchStore(value) { data.storeSearch = value; render(); }
@@ -2182,7 +2190,7 @@
       return showToast("The install prompt could not be opened. Please try again.");
     },
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
-    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
+    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showMoreStores, showMoreProducts, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
