@@ -16,30 +16,39 @@ async function ensureLeaflet() {
   if (window.L) return true;
   if (!leafletLoadPromise) {
     leafletLoadPromise = (async () => {
-      const sources = [
+      const loadScript = async (sources, ready, label) => {
+        if (ready()) return;
+        let lastError = null;
+        for (const source of sources) {
+          if (ready()) return;
+          try {
+            await new Promise((resolve, reject) => {
+              const script = document.createElement("script");
+              script.src = source;
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = () => reject(new Error(label + " CDN failed: " + source));
+              document.head.appendChild(script);
+            });
+            if (ready()) return;
+            lastError = new Error(label + " loaded without exposing its API.");
+          } catch (error) { lastError = error; }
+        }
+        throw lastError || new Error("No " + label + " source could be loaded.");
+      };
+      await loadScript([
         "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
         "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js",
         "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      ];
-      let lastError = null;
-      for (const source of sources) {
-        if (window.L) return true;
-        try {
-          await new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src = source;
-            script.async = true;
-            script.onload = resolve;
-            script.onerror = () => reject(new Error("Leaflet CDN failed: " + source));
-            document.head.appendChild(script);
-          });
-          if (window.L) return true;
-          lastError = new Error("Leaflet loaded without exposing its map API.");
-        } catch (error) {
-          lastError = error;
-        }
-      }
-      throw lastError || new Error("No Leaflet source could be loaded.");
+      ], () => Boolean(window.L), "Leaflet");
+      await loadScript([
+        "https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js",
+        "https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
+      ], () => Boolean(window.maplibregl), "MapLibre GL");
+      await loadScript([
+        "https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js",
+        "https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"
+      ], () => Boolean(window.L && window.L.maplibreGL), "MapLibre-Leaflet");
     })().catch((error) => {
       leafletLoadPromise = null;
       throw error;
