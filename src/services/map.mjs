@@ -2,56 +2,41 @@ const mountedLeafletMaps = new WeakMap();
 function addUniveryBasemap(map, L, onStatus = () => {}) {
   let activeLayer = null;
   let fallbackStarted = false;
-  const addRasterFallback = () => {
+  let tileErrors = 0;
+
+  const addOpenStreetMapFallback = () => {
     if (fallbackStarted) return;
     fallbackStarted = true;
     try {
-      const previous = activeLayer;
-      let errors = 0;
-      let osmFallbackStarted = false;
-      activeLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-        maxZoom: 20, subdomains: "abcd",
-        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
-        crossOrigin: true
+      const previousLayer = activeLayer;
+      activeLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
       }).addTo(map);
-      activeLayer.on("tileerror", () => {
-        errors += 1;
-        if (errors < 3 || osmFallbackStarted) return;
-        osmFallbackStarted = true;
-        const failed = activeLayer;
-        activeLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-          attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
-        }).addTo(map);
-        if (failed && map.hasLayer(failed)) map.removeLayer(failed);
-      });
-      if (previous && map.hasLayer(previous)) map.removeLayer(previous);
-      onStatus("Using the backup map layer.");
+      if (previousLayer && map.hasLayer(previousLayer)) map.removeLayer(previousLayer);
+      onStatus("Using the OpenStreetMap backup.");
     } catch (error) {
-      console.error("[campus-map] Raster fallback could not initialize", error);
-      onStatus("The map tiles could not be loaded. Check your connection and refresh.");
+      console.error("[map] OpenStreetMap fallback failed", error);
+      onStatus("Map tiles could not be loaded. Check your internet connection and refresh.");
     }
   };
-  if (typeof L.maplibreGL !== "function") {
-    addRasterFallback();
-    return null;
-  }
+
   try {
-    activeLayer = L.maplibreGL({
-      style: "https://tiles.openfreemap.org/styles/liberty",
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a>'
+    activeLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      maxZoom: 20,
+      subdomains: "abcd",
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
+      crossOrigin: true
     }).addTo(map);
-    const vectorMap = activeLayer.getMaplibreMap?.();
-    if (vectorMap) vectorMap.on("error", (event) => {
-      if (!fallbackStarted && event?.error && /webgl|context|style|source|tile|network|fetch/i.test(String(event.error.message || ""))) {
-        console.warn("[campus-map] OpenFreeMap failed; switching to raster fallback", event.error.message);
-        addRasterFallback();
-      }
+
+    activeLayer.on("tileerror", () => {
+      tileErrors += 1;
+      if (tileErrors >= 3) addOpenStreetMapFallback();
     });
     return activeLayer;
   } catch (error) {
-    console.warn("[campus-map] OpenFreeMap could not initialize; switching to raster fallback", error);
-    addRasterFallback();
+    console.warn("[map] Primary raster map failed; using OpenStreetMap", error);
+    addOpenStreetMapFallback();
     return null;
   }
 }
