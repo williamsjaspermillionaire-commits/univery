@@ -644,7 +644,7 @@
     liveProductReviews.set(productId, { status: "loading", reviews: [], error: "" });
     try {
       const { data: reviews, error } = await window.UNIVERY_SUPABASE.from("product_reviews")
-        .select("id,user_id,rating,title,body,status,created_at")
+        .select("id,user_id,rating,title,body,status,merchant_reply,created_at")
         .eq("product_id", productId).order("created_at", { ascending: false }).limit(30);
       if (error) throw error;
       liveProductReviews.set(productId, { status: "ready", reviews: reviews || [], error: "" });
@@ -692,7 +692,7 @@
     if (state.status === "idle") void refreshProductReviews(product.id);
     const rows = state.reviews || [];
     const average = rows.filter(row => row.status === "published").reduce((sum, row, _, all) => sum + Number(row.rating || 0) / all.length, 0);
-    const reviewRows = rows.map(row => '<article class="product-review-row"><div class="product-review-rating" aria-label="' + Number(row.rating) + ' out of 5 stars">' + "★".repeat(Number(row.rating)) + "☆".repeat(5 - Number(row.rating)) + '</div><strong>' + esc(row.title || "Customer review") + '</strong><p>' + esc(row.body || "") + '</p><small>' + (row.status === "published" ? "Verified customer review" : "Your review · awaiting moderation") + ' · ' + esc(fmtTime(row.created_at)) + '</small></article>').join("");
+    const reviewRows = rows.map(row => '<article class="product-review-row"><div class="product-review-rating" aria-label="' + Number(row.rating) + ' out of 5 stars">' + "★".repeat(Number(row.rating)) + "☆".repeat(5 - Number(row.rating)) + '</div><strong>' + esc(row.title || "Customer review") + '</strong><p>' + esc(row.body || "") + '</p><small>' + (row.status === "published" ? "Verified customer review" : "Your review · awaiting moderation") + ' · ' + esc(fmtTime(row.created_at)) + '</small>' + (row.status === "published" && row.merchant_reply ? '<div class="product-review-merchant-reply"><strong>Store reply</strong><p>' + esc(row.merchant_reply) + '</p></div>' : '') + '</article>').join("");
     const reviewForm = runtime.user?.id && (runtime.roles || []).includes("customer")
       ? '<form class="product-review-form" onsubmit="App.submitProductReview(event,&quot;' + esc(product.id) + '&quot;,&quot;' + esc(business.id) + '&quot;)"><h3>Review this product</h3><p>Reviews are accepted only after a completed delivery and are moderated before publication.</p><label>Rating<select name="rating" required><option value="">Choose a rating</option><option value="5">★★★★★ · Excellent</option><option value="4">★★★★ · Good</option><option value="3">★★★ · Okay</option><option value="2">★★ · Poor</option><option value="1">★ · Very poor</option></select></label><label>Review title<input name="title" maxlength="100" placeholder="Summarize your experience"></label><label>Your review<textarea name="body" maxlength="1200" required placeholder="What should other students know?"></textarea></label><button class="btn btn-lime" type="submit">Submit review</button></form>'
       : '<p class="muted">Sign in with a customer account to review a product after delivery.</p>';
