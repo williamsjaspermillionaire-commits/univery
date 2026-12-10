@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusFallbackItems, normalizeCampusPlaceFeature, projectCampusPoint } from "../src/services/map.mjs";
+import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusFallbackItems, normalizeCampusPlaceFeature, projectCampusPoint, clampCampusMapCenter } from "../src/services/map.mjs";
 
 test("map remains bounded to the Choba launch corridor", () => {
   assert.deepEqual(CAMPUS_PLACE_BOUNDS, { west: 6.86, south: 4.85, east: 6.99, north: 4.96 });
@@ -43,6 +43,15 @@ test("Geoapify candidates normalize source identities and reject unusable places
   });
   assert.equal(normalizeCampusPlaceFeature({ properties: {}, geometry: { coordinates: [6.91, 4.89] } }), null);
   assert.equal(normalizeCampusPlaceFeature({ properties: { address_line1: "Unlabeled street" }, geometry: { coordinates: [6.91, 4.89] } }), null);
+});
+
+test("map center is clamped so panning cannot leave the campus bounds", () => {
+  const center = clampCampusMapCenter({ lat: 8, lon: 9 }, 14, 360, 640);
+  assert.ok(center.lat <= CAMPUS_PLACE_BOUNDS.north && center.lat >= CAMPUS_PLACE_BOUNDS.south);
+  assert.ok(center.lon <= CAMPUS_PLACE_BOUNDS.east && center.lon >= CAMPUS_PLACE_BOUNDS.west);
+  const centered = clampCampusMapCenter({ lat: 4.9, lon: 6.91 }, 14, 360, 640);
+  assert.ok(centered.lat <= CAMPUS_PLACE_BOUNDS.north && centered.lat >= CAMPUS_PLACE_BOUNDS.south);
+  assert.ok(centered.lon <= CAMPUS_PLACE_BOUNDS.east && centered.lon >= CAMPUS_PLACE_BOUNDS.west);
 });
 
 test("fallback map projects geographic coordinates using Web Mercator world pixels", () => {
