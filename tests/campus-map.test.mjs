@@ -253,6 +253,37 @@ test("walking directions use Geoapify routing with the requested coordinates", a
   assert.equal(requestUrl.searchParams.get("format"), "geojson");
 });
 
+test("campus directions pass through all requested travel profiles", async () => {
+  const requestedModes = [];
+  const service = createMapService({
+    apiKey: "test-key",
+    fetchImpl: async (url) => {
+      requestedModes.push(new URL(url).searchParams.get("mode"));
+      return { ok: true, json: async () => ({ features: [{ properties: { distance: 500, time: 300 } }] }) };
+    }
+  });
+  const modes = ["walk", "bicycle", "motorcycle", "bus", "transit"];
+  for (const [index, mode] of modes.entries()) {
+    await service.routeBetween(
+      { lat: 4.9 + index / 1000, lon: 6.9 },
+      { lat: 4.91, lon: 6.92 },
+      mode
+    );
+  }
+  assert.deepEqual(requestedModes, modes);
+});
+
+test("campus map exposes in-app and Google directions for multiple travel modes", async () => {
+  const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
+  for (const mode of ["walk", "bicycle", "motorcycle", "bus", "transit"]) {
+    assert.ok(source.includes('value: "' + mode + '"'));
+  }
+  assert.match(source, /Route in UNIVERY/);
+  assert.match(source, /googleMapsDirectionsLink\(item, mode\)/);
+  assert.match(source, /activeRoute\?\.features\?\.length/);
+  assert.match(source, /navigator\.geolocation\.getCurrentPosition/);
+});
+
 test("walking directions request turn-by-turn instructions in English", async () => {
   let requestUrl;
   const service = createMapService({
