@@ -28,3 +28,12 @@ test("merchant review reads and replies are limited to approved store ownership"
  assert.match(partner,/merchant_reply_product_review/);
  assert.match(partner,/merchantReviewsPage/);
 });
+
+const verificationSql=fs.readFileSync(path.join(root,"supabase/migrations/20261210191500_enforce_verified_product_reviews.sql"),"utf8");
+test("database independently enforces a completed purchase and prevents duplicate product reviews",()=>{
+ assert.match(verificationSql,/before insert on public\.product_reviews/i);
+ assert.match(verificationSql,/o\.customer_id=auth\.uid\(\)/i);
+ assert.match(verificationSql,/o\.status in \('delivered','completed'\)/i);
+ assert.match(verificationSql,/i\.product_id=new\.product_id and i\.business_id=new\.business_id/i);
+ assert.match(verificationSql,/product_reviews_one_per_order_product/i);
+});
