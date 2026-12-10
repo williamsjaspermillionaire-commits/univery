@@ -1288,10 +1288,10 @@
     if (!force && ambassadorCampaignState.userId === userId && ambassadorCampaignState.status !== "idle") return;
     ambassadorCampaignState = { status: "loading", campaigns: ambassadorCampaignState.campaigns, error: "", userId };
     try {
-      const { data, error } = await window.UNIVERY_SUPABASE.rpc("ambassador_list_my_campaigns");
+      const { data: campaignRows, error } = await window.UNIVERY_SUPABASE.rpc("ambassador_list_my_campaigns");
       if (error) throw error;
       if (runtime.user?.id !== userId) return;
-      ambassadorCampaignState = { status: "ready", campaigns: data || [], error: "", userId };
+      ambassadorCampaignState = { status: "ready", campaigns: campaignRows || [], error: "", userId };
     } catch (error) {
       ambassadorCampaignState = { status: "error", campaigns: [], error: safeCustomerError(error, "Could not load campaigns."), userId };
     }
