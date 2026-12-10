@@ -279,7 +279,7 @@ test("campus map exposes in-app and Google directions for multiple travel modes"
     assert.ok(source.includes('value: "' + mode + '"'));
   }
   assert.match(source, /Route in UNIVERY/);
-  assert.match(source, /googleMapsDirectionsLink\(item, mode\)/);
+  assert.match(source, /googleMapsDirectionsLink\(item, select\.value\)/);
   assert.match(source, /activeRoute\?\.features\?\.length/);
   assert.match(source, /navigator\.geolocation\.getCurrentPosition/);
 });
