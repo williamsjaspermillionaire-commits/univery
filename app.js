@@ -671,12 +671,14 @@
       if (!purchases?.length) return showToast("Only customers with a completed delivery can review this product.");
       const orderIds = purchases.map(row => row.order_id);
       const { data: prior, error: priorError } = await client.from("product_reviews")
-        .select("id,order_id").eq("product_id", productId).eq("user_id", runtime.user.id).in("order_id", orderIds).limit(1);
+        .select("id,order_id").eq("product_id", productId).eq("user_id", runtime.user.id).in("order_id", orderIds);
       if (priorError) throw priorError;
-      if (prior?.length) return showToast("You have already submitted a review for this purchase.");
+      const usedOrderIds = new Set((prior || []).map(row => row.order_id));
+      const eligiblePurchase = purchases.find(row => !usedOrderIds.has(row.order_id));
+      if (!eligiblePurchase) return showToast("You have already reviewed this product for every completed purchase.");
       const { error } = await client.from("product_reviews").insert({
         product_id: productId, business_id: businessId, user_id: runtime.user.id,
-        order_id: purchases[0].order_id, rating, title: title || null, body, status: "pending"
+        order_id: eligiblePurchase.order_id, rating, title: title || null, body, status: "pending"
       });
       if (error) throw error;
       form.reset();
