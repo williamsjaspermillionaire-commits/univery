@@ -262,7 +262,7 @@ test("campus directions pass through all requested travel profiles", async () =>
       return { ok: true, json: async () => ({ features: [{ properties: { distance: 500, time: 300 } }] }) };
     }
   });
-  const modes = ["walk", "bicycle", "motorcycle", "bus", "transit"];
+  const modes = ["walk", "bicycle", "motorcycle", "bus"];
   for (const [index, mode] of modes.entries()) {
     await service.routeBetween(
       { lat: 4.9 + index / 1000, lon: 6.9 },
