@@ -283,8 +283,8 @@ test("Leaflet marker and pane CSS is served locally, not from a tracking-blocked
   const fs = await import("node:fs/promises");
   const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
   const leafletCss = await fs.readFile(new URL("../public/vendor/leaflet-1.9.4.css", import.meta.url), "utf8");
-  assert.match(html, /href="\\/vendor\\/leaflet-1\\.9\\.4\\.css"/);
-  assert.doesNotMatch(html, /cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/leaflet/);
-  assert.match(leafletCss, /\\.leaflet-marker-pane/);
-  assert.match(leafletCss, /\\.leaflet-container/);
+  assert.ok(html.includes('href="/vendor/leaflet-1.9.4.css"'));
+  assert.doesNotMatch(html, /cdnjs\\.cloudflare\\.com/);
+  assert.ok(leafletCss.includes(".leaflet-marker-pane"));
+  assert.ok(leafletCss.includes(".leaflet-container"));
 });
