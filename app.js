@@ -854,6 +854,35 @@
       showToast(safeCustomerError(error, "Could not submit your refund request."));
     }
   }
+  async function reorderOrder(orderId) {
+    if (!runtime.user?.id || !(runtime.roles || []).includes("customer") || !window.UNIVERY_CUSTOMER_COMMERCE) return showToast("Sign in with a customer account to reorder.");
+    const order = (liveOrderState.orders || []).find(row => row.id === orderId);
+    if (!order || !["delivered", "completed"].includes(order.status)) return showToast("Only completed orders can be reordered.");
+    const items = order.order_items || [];
+    const store = liveCatalog.businesses.find(row => row.id === order.business_id);
+    if (!items.length || !store || !store.isOpen) return showToast("This store is closed or the original items are unavailable.");
+    const productsById = new Map(liveCatalog.products.map(row => [row.id, row]));
+    const unavailable = items.filter(item => {
+      const product = productsById.get(item.product_id);
+      return !product || product.isAvailable !== true || product.businessId !== order.business_id;
+    });
+    if (unavailable.length) return showToast("Some original items are no longer available. Add available items from the store instead.");
+    try {
+      for (const item of items) {
+        await window.UNIVERY_CUSTOMER_COMMERCE.addCartItem({
+          userId: runtime.user.id, businessId: order.business_id,
+          productId: item.product_id, quantity: Number(item.quantity || 1)
+        });
+      }
+      await refreshCustomerData(true);
+      data.drawer = "cart";
+      render();
+      showToast("Your previous items were added to your bag. Check prices and delivery before checkout.");
+    } catch (error) {
+      await refreshCustomerData(true);
+      showToast(safeCustomerError(error, "Could not reorder this purchase. Check your bag before trying again."));
+    }
+  }
   function liveOrderCard(order) {
     const merchant = order.merchant_businesses || {};
     const items = order.order_items || [];
@@ -861,12 +890,13 @@
     const status = ({ awaiting_payment: "Awaiting payment", placed: "New order", merchant_accepted: "Accepted", preparing: "Preparing", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned", picked_up: "Picked up", in_transit: "On the way", delivery_pending_confirmation: "Awaiting your confirmation", delivered: "Delivered", delivery_pending_confirmation: "Awaiting your confirmation", completed: "Completed", cancelled: "Cancelled" })[order.status] || order.status;
     const existingRefund = (liveRefundState.refunds || []).find(r => r.order_id === order.id && r.status !== "rejected");
     const refundAction = order.status === "cancelled" && order.payment_status === "paid" && !existingRefund ? '<button class="btn btn-secondary" onclick="App.requestRefund(&quot;' + esc(order.id) + '&quot;)">Request refund review</button>' : "";
+    const reorderAction = ["delivered", "completed"].includes(order.status) ? '<button class="btn btn-secondary order-view" onclick="App.reorderOrder(&quot;' + esc(order.id) + '&quot;)">Order again</button>' : "";
     const actions = unpaid && order.status === "awaiting_payment"
       ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.payExistingOrder(&quot;' + esc(order.id) + '&quot;)">Continue payment · ' + money(Number(order.total_kobo || 0) / 100) + '</button><button class="text-link" onclick="App.cancelPendingOrder(&quot;' + esc(order.id) + '&quot;)">Cancel order</button></div>'
       : order.status === "delivery_pending_confirmation"
         ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.confirmDelivery(&quot;' + esc(order.id) + '&quot;)">Confirm I received it</button><small>Only confirm if the rider handed you the order.</small></div>'
         : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(&quot;' + esc(order.id) + '&quot;)">Track order ' + icon("arrow", 15) + '</button>' + refundAction;
-    return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + '</article>';
+    return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + reorderAction + '</article>';
   }
   function refundStatusSection() {
     if (liveRefundState.status === "loading" || liveRefundState.status === "idle") return '<section class="content-section"><div class="empty-state"><h3>Loading refund updates…</h3></div></section>';
@@ -2322,7 +2352,7 @@
     },
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showMoreStores, showMoreProducts, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
-    openOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
+    openOrder, reorderOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("univery:leaflet-ready", () => {
