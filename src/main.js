@@ -36,12 +36,35 @@ async function ensureLeaflet() {
         }
         throw lastError || new Error("No " + label + " source could be loaded.");
       };
+      const mapLibreCss = document.createElement("link");
+      mapLibreCss.rel = "stylesheet";
+      mapLibreCss.href = "https://cdn.jsdelivr.net/npm/maplibre-gl@2.2.1/dist/maplibre-gl.css";
+      mapLibreCss.dataset.univeryMapLibre = "true";
+      if (!document.querySelector('link[data-univery-maplibre="true"]')) document.head.appendChild(mapLibreCss);
+      try {
+        await loadScript([
+          "https://cdn.jsdelivr.net/npm/maplibre-gl@2.2.1/dist/maplibre-gl.js",
+          "https://unpkg.com/maplibre-gl@2.2.1/dist/maplibre-gl.js"
+        ], () => Boolean(window.maplibregl?.Map), "MapLibre GL");
+      } catch (error) {
+        console.warn("[campus-map] MapLibre could not load; a backup basemap will be used", error);
+      }
       await loadScript([
         "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js",
         "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
         "https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.js",
         "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
       ], () => Boolean(window.L), "Leaflet");
+      if (window.maplibregl?.Map && window.L && !window.L.maplibreGL) {
+        try {
+          await loadScript([
+            "https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.20/leaflet-maplibre-gl.js",
+            "https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.20/leaflet-maplibre-gl.js"
+          ], () => typeof window.L.maplibreGL === "function", "MapLibre Leaflet bridge");
+        } catch (error) {
+          console.warn("[campus-map] MapLibre Leaflet bridge unavailable; a backup basemap will be used", error);
+        }
+      }
     })().catch((error) => {
       leafletLoadPromise = null;
       throw error;
