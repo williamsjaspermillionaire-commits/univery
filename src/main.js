@@ -46,7 +46,6 @@ async function ensureLeaflet() {
           "https://cdn.jsdelivr.net/npm/maplibre-gl@2.2.1/dist/maplibre-gl.js",
           "https://unpkg.com/maplibre-gl@2.2.1/dist/maplibre-gl.js"
         ], () => Boolean(window.maplibregl?.Map), "MapLibre GL");
-        window.dispatchEvent(new Event("univery:leaflet-ready"));
       } catch (error) {
         console.warn("[campus-map] MapLibre could not load; a backup basemap will be used", error);
       }
