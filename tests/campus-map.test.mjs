@@ -278,3 +278,13 @@ test("campus map has a no-Leaflet embedded fallback and a tile-failure fallback"
   assert.match(source, /async function mountCampusMapFallback[\s\S]*?places = await loadCampusPlaces\(\)/);
   assert.match(source, /if \(!window\.L\)/);
 });
+
+test("Leaflet marker and pane CSS is served locally, not from a tracking-blocked CDN", async () => {
+  const fs = await import("node:fs/promises");
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+  const leafletCss = await fs.readFile(new URL("../public/vendor/leaflet-1.9.4.css", import.meta.url), "utf8");
+  assert.match(html, /href="\\/vendor\\/leaflet-1\\.9\\.4\\.css"/);
+  assert.doesNotMatch(html, /cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/leaflet/);
+  assert.match(leafletCss, /\\.leaflet-marker-pane/);
+  assert.match(leafletCss, /\\.leaflet-container/);
+});
