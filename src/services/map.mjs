@@ -744,6 +744,25 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     if (!node) return () => {};
     const summary = document.getElementById(containerId + "-summary");
     const resultList = document.getElementById("campus-place-results");
+    const directionsOverlay = document.createElement("aside");
+    directionsOverlay.className = "univery-map-directions-overlay";
+    directionsOverlay.setAttribute("aria-live", "polite");
+    directionsOverlay.setAttribute("aria-label", "Map directions");
+    directionsOverlay.hidden = true;
+    const directionsOverlayClose = document.createElement("button");
+    directionsOverlayClose.type = "button";
+    directionsOverlayClose.className = "univery-map-directions-close";
+    directionsOverlayClose.setAttribute("aria-label", "Close directions");
+    directionsOverlayClose.textContent = "×";
+    directionsOverlayClose.addEventListener("click", () => { directionsOverlay.hidden = true; directionsOverlay.replaceChildren(directionsOverlayClose); });
+    directionsOverlay.append(directionsOverlayClose);
+    if (window.getComputedStyle(node).position === "static") node.style.position = "relative";
+    node.append(directionsOverlay);
+    const showDirectionsOverlay = (content) => {
+      directionsOverlay.replaceChildren(directionsOverlayClose, content);
+      directionsOverlay.hidden = false;
+    };
+
     if (!window.L) {
       if (summary) summary.textContent = "Loading verified public-place pins…";
       try {
@@ -774,6 +793,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       cleaned = true;
       active = false;
       map.off("zoomend", refreshMarkers);
+      directionsOverlay.remove();
       map.remove();
       if (mountedLeafletMaps.get(node) === cleanup) mountedLeafletMaps.delete(node);
     };
@@ -857,8 +877,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       const description = document.createElement("p");
       description.textContent = "Choose your travel mode, then select UNIVERY or Google Maps.";
       panel.append(heading, description, directionsControls(item));
-      L.popup({ maxWidth: 340, minWidth: 260, className: "univery-directions-popup", autoPan: true })
-        .setLatLng([item.lat, item.lon]).setContent(panel).openOn(map);
+      showDirectionsOverlay(panel);
     }
     function locateUser() {
       if (!window.navigator.geolocation) {
@@ -984,10 +1003,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         googleLink.className = "univery-directions-external";
         googleLink.textContent = "Open in Google Maps";
         panel.append(heading, destination, summaryLine, originLine, modeSelect, stepsTitle, stepsList, googleLink);
-        L.popup({ maxWidth: 320, minWidth: 250, className: "univery-directions-popup", autoPan: true })
-          .setLatLng([item.lat, item.lon])
-          .setContent(panel)
-          .openOn(map);
+        showDirectionsOverlay(panel);
         setSummary(modeLabel + " route to " + item.name + " · " + km.toFixed(1) + " km · about " + minutes + " min");
       } catch (error) {
         if (!active) return;
@@ -1114,10 +1130,11 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
             storeButton.addEventListener("click", () => window.App?.openMerchant?.(item.businessId));
             popup.append(storeButton);
           }
-          marker.bindPopup(popup, { className: "univery-directions-popup", maxWidth: 340, minWidth: 260 });
-          // Opening any mapped pin immediately requests the device's current location
-          // and draws the default walking route. The mode selector recalculates it.
-          marker.on("popupopen", () => { void showDirections(item, "walk"); });
+          // Use a floating panel above the map instead of a tiny anchored popup.
+          marker.on("click", () => {
+            showDirectionsChooser(item);
+            void showDirections(item, "walk");
+          });
         } else {
           marker.bindTooltip(String(items.length) + " mapped places");
           marker.on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18)));
