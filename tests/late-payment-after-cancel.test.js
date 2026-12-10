@@ -8,7 +8,7 @@ const migration = fs.readFileSync(
   "utf8"
 );
 const paymentMigration = fs.readFileSync(
-  path.join(__dirname, "../supabase/migrations/20261204120000_paystack_payment_finalization.sql"),
+  path.join(__dirname, "../supabase/migrations/20261130062000_reconcile_late_paystack_success_after_cancel.sql"),
   "utf8"
 );
 
