@@ -278,6 +278,9 @@ test("campus map exposes in-app and Google directions for multiple travel modes"
   for (const mode of ["walk", "bicycle", "motorcycle", "bus"]) {
     assert.ok(source.includes('value: "' + mode + '"'));
   }
+  assert.match(source, /marker\.bindPopup\(popup\)/);
+  assert.doesNotMatch(source, /marker\.on\("click", \(\) => window\.App\?\.openMerchant/);
+  assert.match(source, /storeButton\.textContent = "View store"/);
   assert.match(source, /Route in UNIVERY/);
   assert.match(source, /googleMapsDirectionsLink\(item, select\.value\)/);
   assert.match(source, /activeRoute\?\.features\?\.length/);
