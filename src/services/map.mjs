@@ -365,9 +365,9 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
         img.alt = "";
         img.draggable = false;
         img.loading = "eager";
-        img.src = "https://" + "abc"[Math.abs(x + y) % 3] + ".tile.openstreetmap.org/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png";
+        img.src = "https://" + "abcd"[Math.abs(x + y) % 4] + ".basemaps.cartocdn.com/light_all/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png";
         Object.assign(img.style, { position: "absolute", width: (256 * pixelsPerWorldUnit) + "px", height: (256 * pixelsPerWorldUnit) + "px", left: ((x * 256 - viewLeft) * pixelsPerWorldUnit) + "px", top: ((y * 256 - viewTop) * pixelsPerWorldUnit) + "px", maxWidth: "none" });
-        img.onerror = () => { img.src = "https://" + "abcd"[Math.abs(x + y) % 4] + ".basemaps.cartocdn.com/light_all/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png"; };
+        img.onerror = () => { img.style.display = "none"; };
         tileLayer.appendChild(img);
       }
     }
