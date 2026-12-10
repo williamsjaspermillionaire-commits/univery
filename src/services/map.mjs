@@ -894,7 +894,8 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     function focusItem(item) {
       map.setView([item.lat, item.lon], Math.max(map.getZoom(), 16), { animate: false });
       const marker = markers.find((entry) => entry.item === item);
-      if (marker) marker.marker.openPopup();
+      if (marker?.marker.getPopup()) marker.marker.openPopup();
+      else void showDirections(item, "walk");
     }
     async function showDirections(item, mode = "walk") {
       if (!window.navigator.geolocation) {
