@@ -1295,7 +1295,7 @@
     } catch (error) {
       ambassadorCampaignState = { status: "error", campaigns: [], error: safeCustomerError(error, "Could not load campaigns."), userId };
     }
-    if (data.page === "ambassador-campaigns") render();
+    if (data.page === "campaigns") render();
   }
   function pageAmbassadorCampaigns() {
     if (runtime.preview) return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">AMBASSADOR MODE</span><h1>Campaigns</h1><p>Campus campaigns approved for your account.</p></div></div><div class="empty-state"><span class="empty-illustration">✦</span><h3>No campaigns are running</h3><p>Approved campaigns and their terms will appear here.</p></div></main>';
