@@ -139,6 +139,7 @@
   let liveOrderState = { status: "idle", orders: [], error: "" };
   let liveRefundState = { status: "idle", refunds: [], error: "" };
   let liveFavoritesState = { status: "idle", favorites: [], error: "", userId: null };
+  let notificationPreferencesState = { status: "idle", userId: null, preferences: null, error: "" };
   const liveProductReviews = new Map();
   let pushStatus = { loading: false, enabled: false, count: 0 };
   let liveNotificationsState = { status: "idle", notifications: [], error: "" };
@@ -503,6 +504,56 @@
       : '<div class="empty-state store-empty-state"><h3>' + (allProducts.length ? "No matching items" : "No available products") + '</h3><p>' + (allProducts.length ? "Try another search or category." : "This store has no available products right now.") + '</p>' + (allProducts.length ? '<button class="btn btn-secondary" type="button" onclick="App.clearStoreFilters()">Clear store filters</button>' : "") + '</div>';
     const menu = '<section class="content-section live-store-menu"><div class="store-menu-heading"><div><h2>Menu &amp; products</h2><p>Only available items are shown.</p></div><span>' + allProducts.length + ' items</span></div><div class="store-toolbar"><label class="store-search">' + icon("search", 17) + '<input id="store-search" type="search" aria-label="Search this store" placeholder="Search this menu" value="' + esc(data.storeSearch) + '" oninput="App.searchStore(this.value)"></label><div class="store-category-row" aria-label="Store categories">' + categoryFilters + '</div></div>' + menuBody + '</section>';
     return '<main class="page-content live-store-page">' + breadcrumb + hero + favoriteStore + chat + menu + '<p class="catalog-readonly-note">Add products to your bag and check out securely with Paystack.</p></main>';
+  }
+
+
+  async function refreshNotificationPreferences(force = false) {
+    if (runtime.preview || !runtime.user?.id || !window.UNIVERY_SUPABASE) return;
+    const userId = runtime.user.id;
+    if (!force && notificationPreferencesState.userId === userId && notificationPreferencesState.status !== "idle") return;
+    notificationPreferencesState = { status: "loading", userId, preferences: notificationPreferencesState.preferences, error: "" };
+    try {
+      const { data: row, error } = await window.UNIVERY_SUPABASE.from("notification_preferences")
+        .select("order_updates,delivery_updates,promotions,referrals,chat_messages,email_enabled,quiet_hours_start,quiet_hours_end,timezone")
+        .eq("user_id", userId).maybeSingle();
+      if (error) throw error;
+      if (runtime.user?.id !== userId) return;
+      notificationPreferencesState = {
+        status: "ready", userId, error: "",
+        preferences: row || { order_updates: true, delivery_updates: true, promotions: false, referrals: true, chat_messages: true, email_enabled: true, quiet_hours_start: null, quiet_hours_end: null, timezone: "Africa/Lagos" }
+      };
+    } catch (error) {
+      notificationPreferencesState = { status: "error", userId, preferences: null, error: safeCustomerError(error, "Could not load notification preferences.") };
+    }
+    if (data.page === "profile") render();
+  }
+  async function updateNotificationPreference(key, value) {
+    const allowed = ["order_updates", "delivery_updates", "promotions", "referrals", "chat_messages", "email_enabled"];
+    if (!allowed.includes(key) || !runtime.user?.id || !window.UNIVERY_SUPABASE) return;
+    const current = notificationPreferencesState.preferences || {};
+    const preferences = { ...current, [key]: Boolean(value) };
+    notificationPreferencesState = { ...notificationPreferencesState, status: "saving", preferences };
+    render();
+    try {
+      const { error } = await window.UNIVERY_SUPABASE.from("notification_preferences")
+        .upsert({ user_id: runtime.user.id, ...preferences, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      if (error) throw error;
+      notificationPreferencesState = { ...notificationPreferencesState, status: "ready", preferences, error: "" };
+      showToast("Notification preference saved.");
+    } catch (error) {
+      notificationPreferencesState = { ...notificationPreferencesState, status: "error", preferences: current, error: safeCustomerError(error, "Could not save this preference.") };
+      showToast(notificationPreferencesState.error);
+    }
+    render();
+  }
+  function notificationPreferencesMarkup() {
+    if (runtime.preview || !runtime.user?.id) return "";
+    if (notificationPreferencesState.status === "idle" || notificationPreferencesState.userId !== runtime.user.id) void refreshNotificationPreferences();
+    if (notificationPreferencesState.status === "loading" || notificationPreferencesState.status === "idle") return '<div class="settings-section"><h3>Notification preferences</h3><p class="muted">Loading your preferences…</p></div>';
+    if (notificationPreferencesState.status === "error" && !notificationPreferencesState.preferences) return '<div class="settings-section"><h3>Notification preferences</h3><p class="muted">' + esc(notificationPreferencesState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshNotificationPreferences()">Try again</button></div>';
+    const p = notificationPreferencesState.preferences || {};
+    const rows = [["email_enabled","Email updates","Account and service emails"],["order_updates","Order updates","Changes to your order status"],["delivery_updates","Delivery updates","Rider and handoff progress"],["chat_messages","Chat messages","New customer, merchant or rider messages"],["referrals","Referral updates","Referral qualification and reward changes"],["promotions","Promotions","Optional offers and campus campaigns"]];
+    return '<div class="settings-section notification-preferences"><h3>Notification preferences</h3><p class="muted">Choose which updates you want to receive. Essential account and security notices may still be sent.</p>' + rows.map(([key,label,description]) => '<label class="notification-preference-row"><span><strong>' + label + '</strong><small>' + description + '</small></span><input type="checkbox" ' + (p[key] ? "checked" : "") + ' onchange="App.updateNotificationPreference(\\'' + key + '\\',this.checked)" aria-label="' + label + '"></label>').join("") + (notificationPreferencesState.status === "saving" ? '<small class="muted">Saving…</small>' : "") + '</div>';
   }
 
   async function refreshFavorites(force = false) {
@@ -1090,7 +1141,7 @@
     const addressLabel = address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a delivery point";
     const installSetting = runtime.preview ? "" : '<div class="settings-section install-app-section"><h3>Get the app</h3><button type="button" onclick="App.installApp()">' + icon("arrow", 18) + '<span><strong>Install UNIVERY</strong><small>Add UNIVERY to your home screen for quicker access</small></span>' + icon("chevron", 16) + '</button></div>';
     const settings = '<section class="settings-list"><div class="settings-section"><h3>Campus & delivery</h3><button onclick="App.toggleCampus()">' + icon("pin", 18) + '<span><strong>University and campus</strong><small>' + esc(data.campus) + '</small></span>' + icon("chevron", 16) + '</button><button onclick="App.addAddress()">' + icon("store", 18) + '<span><strong>Saved addresses</strong><small>' + esc(addressLabel) + '</small></span>' + icon("plus", 17) + '</button></div>' +
-      '<div class="settings-section"><h3>Preferences</h3><button onclick="App.setPage(\'favorites\')">' + icon("heart", 18) + '<span><strong>Saved items</strong><small>Stores and products you bookmarked</small></span>' + icon("chevron", 16) + '</button>' + appearanceSetting() + '<button onclick="App.togglePushNotifications()">' + icon("bell", 18) + '<span><strong>Push alerts</strong><small>' + (pushStatus.loading ? "Checking…" : pushStatus.enabled ? "Device registered · push delivery not active" : "Off · register this device") + '</small></span>' + (pushStatus.enabled ? '<span class="toggle-on"></span>' : icon("chevron", 16)) + '</button><button onclick="App.openSecuritySettings()">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
+      notificationPreferencesMarkup() + '<div class="settings-section"><h3>Preferences</h3><button onclick="App.setPage(\'favorites\')">' + icon("heart", 18) + '<span><strong>Saved items</strong><small>Stores and products you bookmarked</small></span>' + icon("chevron", 16) + '</button>' + appearanceSetting() + '<button onclick="App.togglePushNotifications()">' + icon("bell", 18) + '<span><strong>Push alerts</strong><small>' + (pushStatus.loading ? "Checking…" : pushStatus.enabled ? "Device registered · push delivery not active" : "Off · register this device") + '</small></span>' + (pushStatus.enabled ? '<span class="toggle-on"></span>' : icon("chevron", 16)) + '</button><button onclick="App.openSecuritySettings()">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
       installSetting + '<div class="settings-section"><h3>More</h3><button onclick="App.openSupport()">' + icon("help", 18) + '<span><strong>Help & support</strong><small>We’re here when you need us</small></span>' + icon("chevron", 16) + '</button></div></section>';
     const techLearningPanel = '<section class="detail-panel tech-learning-panel"><span class="eyebrow">GROW YOUR SKILLS</span><h2>Learn a tech skill</h2><p>Interested in cybersecurity, programming or another technology skill? Tell us what you want to learn and our team will follow up.</p><button type="button" class="btn btn-lime" onclick="App.openTechSkillForm()">Explore learning options ' + icon("arrow", 16) + '</button></section>';
     const techLearningDialog = '<dialog class="tech-learning-dialog" id="tech-skill-dialog" aria-labelledby="tech-skill-title"><form class="tech-learning-form" onsubmit="App.sendTechSkillRequest(event)"><div class="tech-learning-heading"><div><span class="eyebrow">UNIVERY LEARNING</span><h2 id="tech-skill-title">What would you like to learn?</h2><p>Complete this short form. WhatsApp will open with your application ready to send.</p></div><button type="button" class="tech-learning-close" onclick="App.closeTechSkillForm()" aria-label="Close">×</button></div><label for="tech-skill-name">Your name</label><input id="tech-skill-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Enter your name"><label for="tech-skill-contact">Your phone or email</label><input id="tech-skill-contact" name="contact" type="text" maxlength="120" required placeholder="How can we reach you?"><label for="tech-skill-choice">Choose a skill</label><select id="tech-skill-choice" name="skill" required><option value="">Select a learning path</option><option>Cybersecurity & ethical hacking</option><option>Web development</option><option>Software development & programming</option><option>Data analysis</option><option>Networking & ICT</option><option>Roblox development</option><option>Data annotation</option><option>UI/UX design</option><option>Cloud computing & DevOps</option><option>Other tech skill</option></select><label for="tech-skill-level">Current experience</label><select id="tech-skill-level" name="level" required><option value="">Choose your level</option><option>Complete beginner</option><option>Basic knowledge</option><option>Intermediate</option><option>Advanced</option></select><label for="tech-skill-goal">What do you want to achieve? (optional)</label><textarea id="tech-skill-goal" name="goal" rows="3" maxlength="600" placeholder="Tell us what you hope to learn or build"></textarea><div class="tech-learning-actions"><button type="button" class="btn btn-secondary" onclick="App.closeTechSkillForm()">Cancel</button><button type="submit" class="btn btn-lime">Continue to WhatsApp ' + icon("arrow", 16) + '</button></div><small>Your details are shared with UNIVERY only when you choose to send the WhatsApp message.</small></form></dialog>';
@@ -2353,7 +2404,7 @@
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showMoreStores, showMoreProducts, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, reorderOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
-    copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
+    copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), refreshNotificationPreferences: () => refreshNotificationPreferences(true), updateNotificationPreference, toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("univery:leaflet-ready", () => {
     if (!liveMapNode || !liveMapNode.isConnected) return;
