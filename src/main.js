@@ -39,7 +39,7 @@ async function ensureLeaflet() {
       const mapLibreCss = document.createElement("link");
       mapLibreCss.rel = "stylesheet";
       mapLibreCss.href = "https://cdn.jsdelivr.net/npm/maplibre-gl@2.2.1/dist/maplibre-gl.css";
-      mapLibreCss.dataset.univeryMapLibre = "true";
+      mapLibreCss.setAttribute("data-univery-maplibre", "true");
       if (!document.querySelector('link[data-univery-maplibre="true"]')) document.head.appendChild(mapLibreCss);
       try {
         await loadScript([
