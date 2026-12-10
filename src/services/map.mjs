@@ -1078,8 +1078,15 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
             });
             popup.append(sourceList);
           }
+          if (item.kind === "business" && item.businessId) {
+            const storeButton = document.createElement("button");
+            storeButton.type = "button";
+            storeButton.className = "live-place-store-link";
+            storeButton.textContent = "View store";
+            storeButton.addEventListener("click", () => window.App?.openMerchant?.(item.businessId));
+            popup.append(storeButton);
+          }
           marker.bindPopup(popup);
-          if (item.kind === "business") marker.on("click", () => window.App?.openMerchant?.(item.businessId));
         } else {
           marker.bindTooltip(String(items.length) + " mapped places");
           marker.on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18)));
