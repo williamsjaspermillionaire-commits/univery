@@ -2172,3 +2172,9 @@ html[data-theme="dark"] .partner-review-reply-form textarea{background:#171816;c
 html[data-theme="dark"] .partner-zone-form{background:rgba(25,27,22,.82);border-color:rgba(200,255,69,.16)}
 html[data-theme="dark"] .partner-zone-form input:not([type="checkbox"]):not([type="range"]){background:#171816;color:#f7f7f2;border-color:rgba(255,255,255,.18)}
 @media(max-width:560px){.partner-zone-coordinates{grid-template-columns:1fr}}
+
+
+.product-review-merchant-reply{margin:10px 0 0 12px;padding:12px 14px;border-left:3px solid #a8d900;border-radius:0 12px 12px 0;background:rgba(200,255,69,.08)}
+.product-review-merchant-reply strong{font-size:12px}
+.product-review-merchant-reply p{margin:5px 0 0;line-height:1.55}
+html[data-theme="dark"] .product-review-merchant-reply{background:rgba(200,255,69,.05)}
