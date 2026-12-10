@@ -59,8 +59,149 @@ export function clampCampusMapCenter(center, zoom, width, height) {
   return { lat: latitude, lon: longitude };
 }
 
+function mountMapLibreFallback(container, { title, businesses = [], places = [], routeBetween = null } = {}) {
+  const maplibre = window.maplibregl;
+  if (!container || !maplibre?.Map) return null;
+  container.replaceChildren();
+  const mapRoot = document.createElement("div");
+  mapRoot.className = "univery-maplibre-fallback";
+  Object.assign(mapRoot.style, { position: "absolute", inset: "0", width: "100%", height: "100%" });
+  container.style.position = "relative";
+  container.style.overflow = "hidden";
+  container.appendChild(mapRoot);
+  const items = normalizeCampusFallbackItems(places, businesses);
+  const map = new maplibre.Map({
+    container: mapRoot,
+    style: "https://tiles.openfreemap.org/styles/positron",
+    center: [6.911, 4.895],
+    zoom: 13,
+    minZoom: 11,
+    maxZoom: 19,
+    maxBounds: [[CAMPUS_PLACE_BOUNDS.west, CAMPUS_PLACE_BOUNDS.south], [CAMPUS_PLACE_BOUNDS.east, CAMPUS_PLACE_BOUNDS.north]],
+    attributionControl: true
+  });
+  let routeOriginMarker = null;
+  let activePopup = null;
+  const modes = [
+    ["walk", "Walking"], ["bicycle", "Bicycle"], ["motorcycle", "Motorbike"],
+    ["bus", "Bus"], ["transit", "Public transport"]
+  ];
+  const googleMode = (mode) => mode === "walk" ? "walking" : mode === "bicycle" ? "bicycling" : mode === "bus" || mode === "transit" ? "transit" : "driving";
+  const showDetails = (item) => {
+    activePopup?.remove();
+    const detail = document.createElement("section");
+    detail.className = "univery-directions-card";
+    const heading = document.createElement("strong");
+    heading.textContent = item.name;
+    const address = document.createElement("p");
+    address.textContent = item.address || (item.kind === "business" ? "UNIVERY business" : "Verified public place");
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Choose travel mode");
+    modes.forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.append(option);
+    });
+    const routeButton = document.createElement("button");
+    routeButton.type = "button";
+    routeButton.className = "live-place-directions";
+    routeButton.textContent = "Route in UNIVERY";
+    routeButton.addEventListener("click", async () => {
+      if (typeof routeBetween !== "function") {
+        address.textContent = "In-app routing is unavailable. Open Google Maps instead.";
+        return;
+      }
+      routeButton.disabled = true;
+      routeButton.textContent = "Finding your location…";
+      try {
+        const position = await new Promise((resolve, reject) => {
+          if (!navigator.geolocation) return reject(new Error("Location services are unavailable."));
+          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, maximumAge: 60000, timeout: 15000 });
+        });
+        const origin = { lat: position.coords.latitude, lon: position.coords.longitude };
+        const route = await routeBetween(origin, { lat: item.lat, lon: item.lon }, select.value, "instruction_details");
+        const feature = route?.features?.[0];
+        if (!feature?.geometry) throw new Error("No route is available for this travel mode.");
+        const applyRoute = () => {
+          if (map.getSource("univery-active-route")) {
+            map.getSource("univery-active-route").setData(route);
+          } else {
+            map.addSource("univery-active-route", { type: "geojson", data: route });
+            map.addLayer({ id: "univery-active-route-line", type: "line", source: "univery-active-route", paint: { "line-color": "#8DBD19", "line-width": 5, "line-opacity": 0.95, "line-cap": "round", "line-join": "round" } });
+          }
+          routeOriginMarker?.remove();
+          const originElement = document.createElement("div");
+          Object.assign(originElement.style, { width: "16px", height: "16px", borderRadius: "50%", background: "#2675D8", border: "3px solid white", boxShadow: "0 1px 5px #0008" });
+          routeOriginMarker = new maplibre.Marker({ element: originElement }).setLngLat([origin.lon, origin.lat]).addTo(map);
+          const bounds = new maplibre.LngLatBounds();
+          const geometry = feature.geometry;
+          const lines = geometry.type === "LineString" ? [geometry.coordinates] : geometry.type === "MultiLineString" ? geometry.coordinates : [];
+          lines.flat().forEach((coordinate) => bounds.extend(coordinate));
+          if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 48, maxZoom: 17 });
+        };
+        if (map.isStyleLoaded()) applyRoute();
+        else map.once("load", applyRoute);
+        const properties = feature.properties || {};
+        const km = Number(properties.distance || 0) / 1000;
+        const minutes = Math.max(1, Math.ceil(Number(properties.time || 0) / 60));
+        address.textContent = (km ? km.toFixed(1) + " km" : "Route ready") + " · about " + minutes + " min · " + (modes.find(([value]) => value === select.value)?.[1] || "route");
+        const steps = (properties.legs || []).flatMap((leg) => leg.steps || []).map((step) => typeof step.instruction === "string" ? step.instruction : step.instruction?.text).filter(Boolean);
+        detail.querySelector(".univery-fallback-route-steps")?.remove();
+        const list = document.createElement("ol");
+        list.className = "univery-fallback-route-steps";
+        (steps.length ? steps : ["Follow the highlighted route to " + item.name + "."]).forEach((instruction) => {
+          const li = document.createElement("li"); li.textContent = instruction; list.append(li);
+        });
+        detail.append(list);
+        routeButton.textContent = "Update route";
+      } catch (error) {
+        address.textContent = error?.code === 1 ? "Allow location access to calculate directions." : (error.message || "Route unavailable. Try another mode.");
+        routeButton.textContent = "Try again";
+      } finally {
+        routeButton.disabled = false;
+      }
+    });
+    const googleLink = document.createElement("a");
+    const updateGoogleLink = () => {
+      googleLink.href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(item.lat + "," + item.lon) + "&travelmode=" + googleMode(select.value);
+    };
+    googleLink.textContent = "Google Maps";
+    googleLink.target = "_blank";
+    googleLink.rel = "noopener noreferrer";
+    select.addEventListener("change", updateGoogleLink);
+    updateGoogleLink();
+    detail.append(heading, address, select, routeButton, googleLink);
+    if (item.kind === "business" && item.businessId) {
+      const storeButton = document.createElement("button");
+      storeButton.type = "button";
+      storeButton.textContent = "View store";
+      storeButton.addEventListener("click", () => window.App?.openMerchant?.(item.businessId));
+      detail.append(storeButton);
+    }
+    activePopup = new maplibre.Popup({ closeButton: true, maxWidth: "320px" })
+      .setLngLat([item.lon, item.lat]).setDOMContent(detail).addTo(map);
+  };
+  items.forEach((item) => {
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "campus-map-marker" + (item.kind === "business" ? " business" : "");
+    pin.textContent = item.kind === "business" ? "▣" : "•";
+    pin.setAttribute("aria-label", item.name);
+    new maplibre.Marker({ element: pin, anchor: "bottom" })
+      .setLngLat([item.lon, item.lat]).addTo(map);
+    pin.addEventListener("click", (event) => {
+      event.stopPropagation();
+      showDetails(item);
+    });
+  });
+  return () => map.remove();
+}
+
 function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [], routeBetween = null } = {}) {
   if (!container) return () => {};
+  const mapLibreFallback = mountMapLibreFallback(container, { title, businesses, places, routeBetween });
+  if (mapLibreFallback) return mapLibreFallback;
   container.replaceChildren();
   container.style.position = "relative";
   container.style.overflow = "hidden";
