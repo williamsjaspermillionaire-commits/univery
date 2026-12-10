@@ -161,9 +161,9 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
         img.alt = "";
         img.draggable = false;
         img.loading = "eager";
-        img.src = "https://" + "abcd"[Math.abs(x + y) % 4] + ".basemaps.cartocdn.com/light_all/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png";
+        img.src = "https://" + "abc"[Math.abs(x + y) % 3] + ".tile.openstreetmap.org/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png";
         Object.assign(img.style, { position: "absolute", width: (256 * pixelsPerWorldUnit) + "px", height: (256 * pixelsPerWorldUnit) + "px", left: ((x * 256 - viewLeft) * pixelsPerWorldUnit) + "px", top: ((y * 256 - viewTop) * pixelsPerWorldUnit) + "px", maxWidth: "none" });
-        img.onerror = () => { img.src = "https://" + "abc"[Math.abs(x + y) % 3] + ".tile.openstreetmap.org/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png"; };
+        img.onerror = () => { img.src = "https://" + "abcd"[Math.abs(x + y) % 4] + ".basemaps.cartocdn.com/light_all/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png"; };
         tileLayer.appendChild(img);
       }
     }
@@ -564,19 +564,20 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     function setSummary(text) {
       if (summary) summary.textContent = text;
     }
-    function googleMapsDirectionsLink(item) {
+    function googleMapsDirectionsLink(item, mode = "walk") {
       const link = document.createElement("a");
+      const googleMode = mode === "walk" ? "walking" : mode === "bicycle" ? "bicycling" : mode === "transit" || mode === "bus" ? "transit" : "driving";
       const params = new URLSearchParams({
         api: "1",
         destination: item.lat + "," + item.lon,
-        travelmode: "walking"
+        travelmode: googleMode
       });
       link.href = "https://www.google.com/maps/dir/?" + params.toString();
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.className = "live-place-directions live-place-google-directions";
       link.textContent = "Google Maps";
-      link.setAttribute("aria-label", "Open walking directions to " + item.name + " in Google Maps");
+      link.setAttribute("aria-label", "Open " + googleMode + " directions to " + item.name + " in Google Maps");
       return link;
     }
     function locateUser() {
