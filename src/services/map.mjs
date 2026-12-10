@@ -465,7 +465,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
         void Promise.resolve(getPlaces()).then((places) => {
           if (!map.getContainer().isConnected) return;
           mountEmbeddedMapFallback(map.getContainer(), { businesses, places: Array.isArray(places) ? places : [], routeBetween });
-          onStatus("Showing the coordinate-accurate OpenStreetMap backup.");
+          onStatus("Showing the coordinate-accurate backup map.");
         }).catch((error) => {
           console.warn("[map] Public-place data could not be loaded for the tile fallback", {
             code: error?.code || "unknown",
@@ -473,7 +473,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
           });
           if (map.getContainer().isConnected) {
             mountEmbeddedMapFallback(map.getContainer(), { businesses, places: [], routeBetween });
-            onStatus("Showing the coordinate-accurate map; public-place data is temporarily unavailable.");
+            onStatus("Showing the backup map; public-place data is temporarily unavailable.");
           }
         });
       });
