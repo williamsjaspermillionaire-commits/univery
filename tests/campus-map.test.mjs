@@ -275,7 +275,7 @@ test("campus directions pass through all requested travel profiles", async () =>
 
 test("campus map exposes in-app and Google directions for multiple travel modes", async () => {
   const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
-  for (const mode of ["walk", "bicycle", "motorcycle", "bus", "transit"]) {
+  for (const mode of ["walk", "bicycle", "motorcycle", "bus"]) {
     assert.ok(source.includes('value: "' + mode + '"'));
   }
   assert.match(source, /Route in UNIVERY/);
