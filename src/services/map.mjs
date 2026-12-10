@@ -337,7 +337,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
         });
       });
       if (previousLayer && map.hasLayer(previousLayer)) map.removeLayer(previousLayer);
-      onStatus("Using the OpenStreetMap backup.");
+      onStatus("Using the CARTO tile backup.");
     } catch (error) {
       console.error("[map] OpenStreetMap fallback failed", error);
       onStatus("Map tiles could not be loaded. Check your internet connection and refresh.");
@@ -358,7 +358,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
     });
     return activeLayer;
   } catch (error) {
-    console.warn("[map] Primary raster map failed; using OpenStreetMap", error);
+    console.warn("[map] Primary OpenStreetMap tiles failed; using CARTO backup", error);
     addOpenStreetMapFallback();
     return null;
   }
