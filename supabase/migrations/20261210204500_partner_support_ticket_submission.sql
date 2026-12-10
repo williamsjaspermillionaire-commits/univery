@@ -12,8 +12,8 @@ begin
  elsif private.has_approved_role('merchant'::public.univery_role) and exists(select 1 from public.merchant_businesses b where b.owner_id=v_uid and b.status='approved') then v_role:='merchant';
  elsif private.has_approved_role('rider'::public.univery_role) and exists(select 1 from public.rider_profiles r where r.user_id=v_uid and r.status='approved') then v_role:='rider';
  else raise exception 'An approved customer, merchant or rider account is required' using errcode='42501'; end if;
- if p_category not in ('general','delivery','payment','merchant','rider') then raise exception 'Choose a valid support category'; end if;
- if p_priority not in ('low','normal','high','urgent') then raise exception 'Choose a valid priority'; end if;
+ if p_category is null or p_category not in ('general','delivery','payment','merchant','rider') then raise exception 'Choose a valid support category'; end if;
+ if p_priority is null or p_priority not in ('low','normal','high','urgent') then raise exception 'Choose a valid priority'; end if;
  if pg_catalog.length(v_subject) not between 1 and 160 then raise exception 'Subject must be 1–160 characters'; end if;
  if pg_catalog.length(v_message) not between 1 and 4000 then raise exception 'Issue details must be 1–4,000 characters'; end if;
  if p_order_id is not null then
