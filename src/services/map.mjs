@@ -204,13 +204,15 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
     try {
       const previousLayer = activeLayer;
       let osmErrors = 0;
+      let coordinateFallbackStarted = false;
       activeLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
       }).addTo(map);
       activeLayer.on("tileerror", () => {
         osmErrors += 1;
-        if (osmErrors < 3 || map.getContainer().querySelector(".univery-map-iframe-fallback")) return;
+        if (osmErrors < 3 || coordinateFallbackStarted || map.getContainer().querySelector(".univery-coordinate-map")) return;
+        coordinateFallbackStarted = true;
         void Promise.resolve(getPlaces()).then((places) => {
           if (!map.getContainer().isConnected) return;
           mountEmbeddedMapFallback(map.getContainer(), { businesses, places: Array.isArray(places) ? places : [] });
