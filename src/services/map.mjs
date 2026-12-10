@@ -169,7 +169,10 @@ function mountMapLibreFallback(container, { title, businesses = [], places = [],
     googleLink.textContent = "Google Maps";
     googleLink.target = "_blank";
     googleLink.rel = "noopener noreferrer";
-    select.addEventListener("change", updateGoogleLink);
+    select.addEventListener("change", () => {
+      updateGoogleLink();
+      routeButton.click();
+    });
     updateGoogleLink();
     detail.append(heading, address, select, routeButton, googleLink);
     if (item.kind === "business" && item.businessId) {
@@ -179,8 +182,10 @@ function mountMapLibreFallback(container, { title, businesses = [], places = [],
       storeButton.addEventListener("click", () => window.App?.openMerchant?.(item.businessId));
       detail.append(storeButton);
     }
-    activePopup = new maplibre.Popup({ closeButton: true, maxWidth: "320px" })
+    activePopup = new maplibre.Popup({ closeButton: true, maxWidth: "360px", className: "univery-maplibre-directions-popup" })
       .setLngLat([item.lon, item.lat]).setDOMContent(detail).addTo(map);
+    // A pin tap is the directions action: request GPS and draw the default route.
+    routeButton.click();
   };
   items.forEach((item) => {
     const pin = document.createElement("button");
@@ -322,6 +327,10 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
     googleLink.rel = "noopener noreferrer";
     updateGoogleLink();
     modeSelect.addEventListener("change", updateGoogleLink);
+    modeSelect.addEventListener("change", () => {
+      updateGoogleLink();
+      routeButton.click();
+    });
     detail.append(modeSelect, routeButton, googleLink);
     if (item.kind === "business" && item.businessId) {
       const open = document.createElement("button");
@@ -331,6 +340,8 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
       detail.append(open);
     }
     markerLayer.appendChild(detail);
+    // Automatically locate the user and render a walking route on every pin tap.
+    routeButton.click();
   };
 
   const render = () => {
@@ -833,6 +844,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       const googleLink = googleMapsDirectionsLink(item, "walk");
       select.addEventListener("change", () => {
         googleLink.href = googleMapsDirectionsLink(item, select.value).href;
+        void showDirections(item, select.value);
       });
       wrapper.append(select, routeButton, googleLink);
       return wrapper;
@@ -1012,7 +1024,10 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         directions.className = "live-place-directions";
         directions.textContent = "Directions";
         directions.setAttribute("aria-label", "Choose directions to " + item.name);
-        directions.addEventListener("click", () => showDirectionsChooser(item));
+        directions.addEventListener("click", () => {
+          map.setView([item.lat, item.lon], Math.max(map.getZoom(), 16), { animate: true });
+          void showDirections(item, "walk");
+        });
         row.append(button, directions);
         resultList.append(row);
       });
@@ -1086,7 +1101,10 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
             storeButton.addEventListener("click", () => window.App?.openMerchant?.(item.businessId));
             popup.append(storeButton);
           }
-          marker.bindPopup(popup);
+          marker.bindPopup(popup, { className: "univery-directions-popup", maxWidth: 340, minWidth: 260 });
+          // Opening any mapped pin immediately requests the device's current location
+          // and draws the default walking route. The mode selector recalculates it.
+          marker.on("popupopen", () => { void showDirections(item, "walk"); });
         } else {
           marker.bindTooltip(String(items.length) + " mapped places");
           marker.on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18)));
