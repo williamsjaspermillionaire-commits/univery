@@ -2252,18 +2252,19 @@
       const client = window.UNIVERY_SUPABASE;
       if (!client || !runtime.user?.id || !(runtime.roles || []).includes("customer")) return showToast("Sign in with an approved customer account to contact support.");
       try {
-        const topic = String(fd.get("topic") || "general");
-        const { data: ticket, error } = await client.from("admin_support_tickets").insert({
-          user_id: runtime.user.id,
-          order_id: data.supportOrder || null,
-          category: topic.toLowerCase().includes("payment") ? "payment" : topic.toLowerCase().includes("delivery") ? "delivery" : "general",
-          subject: topic,
-          message: String(fd.get("message") || "").trim() + (fd.get("contact") ? "\\nContact: " + String(fd.get("contact")).trim() : ""),
-          priority: "normal"
-        }).select("id").single();
+        const topic = String(fd.get("topic") || "general").trim();
+        const category = topic.toLowerCase().includes("payment") ? "payment" : topic.toLowerCase().includes("delivery") ? "delivery" : "general";
+        const message = String(fd.get("message") || "").trim() + (fd.get("contact") ? "\\nContact: " + String(fd.get("contact")).trim() : "");
+        const { data: ticketId, error } = await client.rpc("submit_support_ticket", {
+          p_order_id: data.supportOrder || null,
+          p_category: category,
+          p_priority: "normal",
+          p_subject: topic,
+          p_message: message
+        });
         if (error) throw error;
         data.drawer = "";
-        data.notifications.unshift({ icon: "help", title: "Support request received", body: "Ticket " + ticket.id + " has been sent to UNIVERY support.", at: now() });
+        data.notifications.unshift({ icon: "help", title: "Support request received", body: "Ticket " + ticketId + " has been sent to UNIVERY support.", at: now() });
         persist();
         render();
         return showToast("Your support request has been sent.");
