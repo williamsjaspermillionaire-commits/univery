@@ -204,21 +204,7 @@
     window.setTimeout(() => submitter.classList.remove("univery-submit-press"), 420);
   }, true);
 
-  // Keep newly-rendered dashboard panels and checkout totals in the same motion system.
-  // A short stagger is assigned per parent row so long tables and dense lists stay calm.
-  const revealOrder = new WeakMap();
-  const originalAddReveal = addReveal;
-  const addRevealWithRowStagger = (node, index) => {
-    const parent = node.parentElement;
-    let rowIndex = 0;
-    if (parent) {
-      rowIndex = revealOrder.get(parent) || 0;
-      revealOrder.set(parent, rowIndex + 1);
-    }
-    originalAddReveal(node, Math.min(index + rowIndex, 6));
-  };
-  // The existing processor remains idempotent; this hook only refreshes the scroll bar
-  // after SPA content swaps and observes fresh sections as they enter the document.
+  // Refresh the scroll progress after SPA content swaps change the document height.
   const contentObserver = new MutationObserver(() => scheduleProgress());
   contentObserver.observe(document.body, { childList: true, subtree: true });
 
