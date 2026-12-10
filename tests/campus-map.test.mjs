@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusPlaceFeature } from "../src/services/map.mjs";
+import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusFallbackItems, normalizeCampusPlaceFeature } from "../src/services/map.mjs";
 
 test("map remains bounded to the Choba launch corridor", () => {
   assert.deepEqual(CAMPUS_PLACE_BOUNDS, { west: 6.86, south: 4.85, east: 6.99, north: 4.96 });
@@ -43,6 +43,20 @@ test("Geoapify candidates normalize source identities and reject unusable places
   });
   assert.equal(normalizeCampusPlaceFeature({ properties: {}, geometry: { coordinates: [6.91, 4.89] } }), null);
   assert.equal(normalizeCampusPlaceFeature({ properties: { address_line1: "Unlabeled street" }, geometry: { coordinates: [6.91, 4.89] } }), null);
+});
+
+test("compatibility fallback normalizes both public and merchant coordinates and rejects out-of-bounds rows", () => {
+  const items = normalizeCampusFallbackItems([
+    { id: "public-1", name: "Library", latitude: 4.895, longitude: 6.911 },
+    { id: "public-outside", name: "Outside", lat: 4.9, lon: 7.2 }
+  ], [
+    { id: "store-1", name: "UNIVERY Store", latitude: 4.88, longitude: 6.95 },
+    { id: "store-no-gps", name: "No GPS", latitude: null, longitude: null }
+  ]);
+  assert.deepEqual(items.map(({ id, kind, lat, lon }) => ({ id, kind, lat, lon })), [
+    { id: "public-1", kind: "place", lat: 4.895, lon: 6.911 },
+    { id: "store-1", kind: "business", lat: 4.88, lon: 6.95 }
+  ]);
 });
 
 test("public map loads only active verified database locations inside the service bounds", async () => {
@@ -260,5 +274,7 @@ test("campus map has a no-Leaflet embedded fallback and a tile-failure fallback"
   assert.match(source, /function mountEmbeddedMapFallback/);
   assert.match(source, /openstreetmap\.org\/export\/embed\.html/);
   assert.match(source, /Showing the OpenStreetMap backup with mapped public-place pins/);
+  assert.match(source, /updateEmbeddedMapFallback\(node, \{\s*businesses,\s*places: currentPlaces\s*\}\)/);
+  assert.match(source, /async function mountCampusMapFallback[\s\S]*?places = await loadCampusPlaces\(\)/);
   assert.match(source, /if \(!window\.L\)/);
 });
