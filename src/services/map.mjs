@@ -297,6 +297,7 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
         if (!feature) throw new Error("No route is available for this travel mode.");
         activeRoute = route;
         render();
+        if (!detail.isConnected) markerLayer.appendChild(detail);
         const properties = feature.properties || {};
         const km = Number(properties.distance || 0) / 1000;
         const minutes = Math.max(1, Math.ceil(Number(properties.time || 0) / 60));
@@ -945,6 +946,18 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         const originLine = document.createElement("small");
         originLine.className = "univery-directions-origin";
         originLine.textContent = "Starting from your current location";
+        const modeSelect = document.createElement("select");
+        modeSelect.className = "univery-directions-mode";
+        modeSelect.setAttribute("aria-label", "Change travel mode");
+        directionsModes.forEach((mode) => {
+          const option = document.createElement("option");
+          option.value = mode.value;
+          option.textContent = mode.label;
+          option.selected = mode.value === mode;
+          modeSelect.append(option);
+        });
+        modeSelect.value = mode;
+        modeSelect.addEventListener("change", () => { void showDirections(item, modeSelect.value); });
         const stepsTitle = document.createElement("strong");
         stepsTitle.className = "univery-directions-steps-title";
         stepsTitle.textContent = "Route steps";
@@ -970,7 +983,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         googleLink.rel = "noopener noreferrer";
         googleLink.className = "univery-directions-external";
         googleLink.textContent = "Open in Google Maps";
-        panel.append(heading, destination, summaryLine, originLine, stepsTitle, stepsList, googleLink);
+        panel.append(heading, destination, summaryLine, originLine, modeSelect, stepsTitle, stepsList, googleLink);
         L.popup({ maxWidth: 320, minWidth: 250, className: "univery-directions-popup", autoPan: true })
           .setLatLng([item.lat, item.lon])
           .setContent(panel)
