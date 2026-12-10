@@ -546,6 +546,22 @@
     }
     render();
   }
+  async function saveQuietHours(event) {
+    event.preventDefault();
+    if (!runtime.user?.id || !window.UNIVERY_SUPABASE) return;
+    const form = event.currentTarget, values = new FormData(form);
+    const start = String(values.get("quiet_start") || ""), end = String(values.get("quiet_end") || "");
+    if (Boolean(start) !== Boolean(end)) return showToast("Choose both quiet-hour times, or leave both blank.");
+    try {
+      const { error } = await window.UNIVERY_SUPABASE.from("notification_preferences").upsert({
+        user_id: runtime.user.id, quiet_hours_start: start || null, quiet_hours_end: end || null,
+        timezone: "Africa/Lagos", updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" });
+      if (error) throw error;
+      await refreshNotificationPreferences(true);
+      showToast(start ? "Quiet hours saved." : "Quiet hours cleared.");
+    } catch (error) { showToast(safeCustomerError(error, "Could not save quiet hours.")); }
+  }
   function notificationPreferencesMarkup() {
     if (runtime.preview || !runtime.user?.id) return "";
     if (notificationPreferencesState.status === "idle" || notificationPreferencesState.userId !== runtime.user.id) void refreshNotificationPreferences();
@@ -553,7 +569,7 @@
     if (notificationPreferencesState.status === "error" && !notificationPreferencesState.preferences) return '<div class="settings-section"><h3>Notification preferences</h3><p class="muted">' + esc(notificationPreferencesState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshNotificationPreferences()">Try again</button></div>';
     const p = notificationPreferencesState.preferences || {};
     const rows = [["email_enabled","Email updates","Account and service emails"],["order_updates","Order updates","Changes to your order status"],["delivery_updates","Delivery updates","Rider and handoff progress"],["chat_messages","Chat messages","New customer, merchant or rider messages"],["referrals","Referral updates","Referral qualification and reward changes"],["promotions","Promotions","Optional offers and campus campaigns"]];
-    return '<div class="settings-section notification-preferences"><h3>Notification preferences</h3><p class="muted">Choose which updates you want to receive. Essential account and security notices may still be sent.</p>' + rows.map(([key,label,description]) => '<label class="notification-preference-row"><span><strong>' + label + '</strong><small>' + description + '</small></span><input type="checkbox" ' + (p[key] ? "checked" : "") + ' onchange="App.updateNotificationPreference(&quot;' + key + '&quot;,this.checked)" aria-label="' + label + '"></label>').join("") + (notificationPreferencesState.status === "saving" ? '<small class="muted">Saving…</small>' : "") + '</div>';
+    return '<div class="settings-section notification-preferences"><h3>Notification preferences</h3><p class="muted">Choose which updates you want to receive. Essential account and security notices may still be sent.</p>' + rows.map(([key,label,description]) => '<label class="notification-preference-row"><span><strong>' + label + '</strong><small>' + description + '</small></span><input type="checkbox" ' + (p[key] ? "checked" : "") + ' onchange="App.updateNotificationPreference(&quot;' + key + '&quot;,this.checked)" aria-label="' + label + '"></label>').join("") + '<form class="quiet-hours-form" onsubmit="App.saveQuietHours(event)"><strong>Quiet hours · Africa/Lagos</strong><div><label>From<input type="time" name="quiet_start" value="' + esc(p.quiet_hours_start || "") + '"></label><label>Until<input type="time" name="quiet_end" value="' + esc(p.quiet_hours_end || "") + '"></label><button class="btn btn-secondary" type="submit">Save hours</button></div><small>Leave both blank to turn quiet hours off. Essential account and security notices may still be delivered.</small></form>' + (notificationPreferencesState.status === "saving" ? '<small class="muted">Saving…</small>' : "") + '</div>';
   }
 
   async function refreshFavorites(force = false) {
@@ -2404,7 +2420,7 @@
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showMoreStores, showMoreProducts, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, reorderOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
-    copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), refreshNotificationPreferences: () => refreshNotificationPreferences(true), updateNotificationPreference, toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
+    copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), refreshNotificationPreferences: () => refreshNotificationPreferences(true), updateNotificationPreference, saveQuietHours, toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("univery:leaflet-ready", () => {
     if (!liveMapNode || !liveMapNode.isConnected) return;
