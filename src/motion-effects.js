@@ -21,17 +21,25 @@
     ".partner-order-card", ".partner-product", ".admin-overview-intro",
     ".admin-overview-analytics > .section", ".admin-overview-lower > .section",
     ".admin-quick-grid > .admin-quick-link", "#content > .grid > .metric",
-    "#content > .section"
+    "#content > .section", "body[data-admin-portal=true] .dash-head",
+    "body[data-admin-portal=true] #content > .toolbar",
+    "body[data-admin-portal=true] #content > .admin-overview-analytics > .section",
+    "body[data-admin-portal=true] #content > .admin-overview-lower > .section",
+    "body[data-admin-portal=true] .admin-main .table-wrap",
+    "body[data-admin-portal=true] .admin-main .form-grid",
+    ".cart-drawer .live-cart-store", ".cart-drawer .cart-checkout"
   ].join(",");
   const cardSelector = [
     ".merchant-card", ".product-card", ".live-category-tile",
     ".rider-stat-card", ".kpi-card", ".partner-metric",
     ".partner-order-card", ".partner-product", ".admin-quick-link",
     ".metric", ".admin-card", ".referral-hero", ".earning-hero",
-    ".detail-panel", ".live-hero-art"
+    ".detail-panel", ".live-hero-art", ".live-empty-card",
+    ".live-cart-store", ".cart-checkout", ".admin-main .section",
+    ".admin-main .table-wrap", ".admin-main .admin-overview-intro"
   ].join(",");
-  const magneticSelector = ".live-hero-cta,.checkout-btn,.auth-submit,.partner-btn.primary,.admin-main .primary";
-  const priceSelector = ".cart-totals strong,.earning-hero strong,.receipt-line strong,.product-price-row strong,.metric strong,.kpi-card strong,.rider-stat-card strong";
+  const magneticSelector = ".live-hero-cta,.checkout-btn,.auth-submit,.partner-btn.primary,.admin-main .primary,.cart-drawer .checkout-btn";
+  const priceSelector = ".cart-totals strong,.earning-hero strong,.receipt-line strong,.product-price-row strong,.metric strong,.kpi-card strong,.rider-stat-card strong,.partner-metric strong,.admin-chart-column strong";
 
   const revealSeen = new WeakSet();
   const cardSeen = new WeakSet();
@@ -195,6 +203,24 @@
     submitter.classList.add("univery-submit-press");
     window.setTimeout(() => submitter.classList.remove("univery-submit-press"), 420);
   }, true);
+
+  // Keep newly-rendered dashboard panels and checkout totals in the same motion system.
+  // A short stagger is assigned per parent row so long tables and dense lists stay calm.
+  const revealOrder = new WeakMap();
+  const originalAddReveal = addReveal;
+  const addRevealWithRowStagger = (node, index) => {
+    const parent = node.parentElement;
+    let rowIndex = 0;
+    if (parent) {
+      rowIndex = revealOrder.get(parent) || 0;
+      revealOrder.set(parent, rowIndex + 1);
+    }
+    originalAddReveal(node, Math.min(index + rowIndex, 6));
+  };
+  // The existing processor remains idempotent; this hook only refreshes the scroll bar
+  // after SPA content swaps and observes fresh sections as they enter the document.
+  const contentObserver = new MutationObserver(() => scheduleProgress());
+  contentObserver.observe(document.body, { childList: true, subtree: true });
 
   const valueObserver = new MutationObserver((records) => {
     for (const record of records) {
