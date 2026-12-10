@@ -198,9 +198,9 @@ function mountMapLibreFallback(container, { title, businesses = [], places = [],
   return () => map.remove();
 }
 
-function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [], routeBetween = null } = {}) {
+function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [], routeBetween = null, skipMapLibre = false } = {}) {
   if (!container) return () => {};
-  const mapLibreFallback = mountMapLibreFallback(container, { title, businesses, places, routeBetween });
+  const mapLibreFallback = skipMapLibre ? null : mountMapLibreFallback(container, { title, businesses, places, routeBetween });
   if (mapLibreFallback) return mapLibreFallback;
   container.replaceChildren();
   container.style.position = "relative";
@@ -464,7 +464,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
         coordinateFallbackStarted = true;
         void Promise.resolve(getPlaces()).then((places) => {
           if (!map.getContainer().isConnected) return;
-          mountEmbeddedMapFallback(map.getContainer(), { businesses, places: Array.isArray(places) ? places : [], routeBetween });
+          mountEmbeddedMapFallback(map.getContainer(), { businesses, places: Array.isArray(places) ? places : [], routeBetween, skipMapLibre: true });
           onStatus("Showing the coordinate-accurate backup map.");
         }).catch((error) => {
           console.warn("[map] Public-place data could not be loaded for the tile fallback", {
@@ -472,7 +472,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
             status: error?.status || null
           });
           if (map.getContainer().isConnected) {
-            mountEmbeddedMapFallback(map.getContainer(), { businesses, places: [], routeBetween });
+            mountEmbeddedMapFallback(map.getContainer(), { businesses, places: [], routeBetween, skipMapLibre: true });
             onStatus("Showing the backup map; public-place data is temporarily unavailable.");
           }
         });
