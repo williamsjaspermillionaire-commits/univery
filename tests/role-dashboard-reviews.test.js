@@ -37,3 +37,9 @@ test("database independently enforces a completed purchase and prevents duplicat
  assert.match(verificationSql,/i\.product_id=new\.product_id and i\.business_id=new\.business_id/i);
  assert.match(verificationSql,/product_reviews_one_per_order_product/i);
 });
+
+test("customers can see a merchant response after moderation",()=>{
+ const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
+ assert.match(app,/merchant_reply,created_at/);
+ assert.match(app,/product-review-merchant-reply/);
+});
