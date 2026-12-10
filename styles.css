@@ -2118,3 +2118,13 @@ html[data-theme="dark"] .ambassador-referral-breakdown{border-color:rgba(200,255
 html[data-theme="dark"] .product-reviews-section{background:rgba(25,27,22,.82);border-color:rgba(200,255,69,.16);color:#f7f7f2}
 html[data-theme="dark"] .product-review-form{background:rgba(200,255,69,.045);border-color:rgba(200,255,69,.15)}
 html[data-theme="dark"] .product-review-form input,html[data-theme="dark"] .product-review-form select,html[data-theme="dark"] .product-review-form textarea{background:#171816;color:#f7f7f2;border-color:rgba(255,255,255,.18)}
+
+
+.notification-preferences{display:grid;gap:12px}
+.notification-preferences>p{margin:0 0 4px;max-width:680px;line-height:1.5}
+.notification-preference-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--border-subtle,rgba(21,21,21,.1));cursor:pointer}
+.notification-preference-row>span{display:grid;gap:4px}
+.notification-preference-row strong{font-size:13px;font-weight:800}
+.notification-preference-row small{font-size:12px;color:var(--text-muted,#777)}
+.notification-preference-row input{width:20px;height:20px;flex:0 0 20px;accent-color:#9ecb00}
+html[data-theme="dark"] .notification-preference-row{border-color:rgba(255,255,255,.12)}
