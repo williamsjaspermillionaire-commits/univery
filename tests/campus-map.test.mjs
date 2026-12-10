@@ -315,7 +315,7 @@ test("public location lookup reports missing directory configuration and admin i
 
 test("customer campus map applies hard pan bounds to the Choba area", async () => {
   const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
-  assert.match(source, /map\.setMaxBounds\(areaBounds\)/);
+  assert.match(source, /map\.setMaxBounds\(areaBounds,/);
   assert.match(source, /map\.setMaxBoundsViscosity\(1\)/);
 });
 
