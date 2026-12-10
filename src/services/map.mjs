@@ -580,6 +580,46 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       link.setAttribute("aria-label", "Open " + googleMode + " directions to " + item.name + " in Google Maps");
       return link;
     }
+    const directionsModes = [
+      { value: "walk", label: "Walking" },
+      { value: "bicycle", label: "Bicycle" },
+      { value: "motorcycle", label: "Motorbike" },
+      { value: "bus", label: "Bus" },
+      { value: "transit", label: "Public transport" }
+    ];
+    function directionsControls(item) {
+      const wrapper = document.createElement("section");
+      wrapper.className = "univery-directions-controls";
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Choose travel mode");
+      directionsModes.forEach((mode) => {
+        const option = document.createElement("option");
+        option.value = mode.value;
+        option.textContent = mode.label;
+        select.append(option);
+      });
+      const routeButton = document.createElement("button");
+      routeButton.type = "button";
+      routeButton.className = "live-place-directions";
+      routeButton.textContent = "Route in UNIVERY";
+      routeButton.addEventListener("click", () => { void showDirections(item, select.value); });
+      const googleLink = googleMapsDirectionsLink(item, "walk");
+      select.addEventListener("change", () => {
+        googleLink.href = googleMapsDirectionsLink(item, select.value).href;
+      });
+      wrapper.append(select, routeButton, googleLink);
+      return wrapper;
+    }
+    function showDirectionsChooser(item) {
+      const panel = document.createElement("div");
+      const heading = document.createElement("strong");
+      heading.textContent = item.name;
+      const description = document.createElement("p");
+      description.textContent = "Choose your travel mode, then select UNIVERY or Google Maps.";
+      panel.append(heading, description, directionsControls(item));
+      L.popup({ maxWidth: 340, minWidth: 260, className: "univery-directions-popup", autoPan: true })
+        .setLatLng([item.lat, item.lon]).setContent(panel).openOn(map);
+    }
     function locateUser() {
       if (!window.navigator.geolocation) {
         setSummary("Location services aren't available in this browser.");
@@ -616,12 +656,13 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       const marker = markers.find((entry) => entry.item === item);
       if (marker) marker.marker.openPopup();
     }
-    async function showDirections(item) {
+    async function showDirections(item, mode = "walk") {
       if (!window.navigator.geolocation) {
         setSummary("Location services aren't available in this browser.");
         return;
       }
-      setSummary("Getting your location for walking directions…");
+      const modeLabel = directionsModes.find((entry) => entry.value === mode)?.label || "Walking";
+      setSummary("Getting your location for " + modeLabel.toLowerCase() + " directions…");
       try {
         const position = await new Promise((resolve, reject) => {
           window.navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -632,11 +673,11 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         });
         if (!active) return;
         const origin = { lat: position.coords.latitude, lon: position.coords.longitude };
-        const route = await routeBetween(origin, { lat: item.lat, lon: item.lon }, "walk", "instruction_details");
+        const route = await routeBetween(origin, { lat: item.lat, lon: item.lon }, mode, "instruction_details");
         if (!active) return;
         const feature = route?.features?.[0];
         if (!feature) {
-          setSummary("A walking route to this place isn't available right now.");
+          setSummary("A " + modeLabel.toLowerCase() + " route to this place isn't available right now. Try another mode.");
           return;
         }
         if (campusRouteLayer) map.removeLayer(campusRouteLayer);
@@ -655,7 +696,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         panel.className = "univery-directions-card";
         const heading = document.createElement("strong");
         heading.className = "univery-directions-title";
-        heading.textContent = "Walking directions";
+        heading.textContent = modeLabel + " directions";
         const destination = document.createElement("div");
         destination.className = "univery-directions-destination";
         destination.textContent = "To " + item.name;
@@ -683,7 +724,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
           api: "1",
           origin: origin.lat + "," + origin.lon,
           destination: item.lat + "," + item.lon,
-          travelmode: "walking"
+          travelmode: mode === "walk" ? "walking" : mode === "bicycle" ? "bicycling" : mode === "transit" || mode === "bus" ? "transit" : "driving"
         });
         googleLink.href = "https://www.google.com/maps/dir/?" + googleParams.toString();
         googleLink.target = "_blank";
@@ -695,7 +736,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
           .setLatLng([item.lat, item.lon])
           .setContent(panel)
           .openOn(map);
-        setSummary("Walking route to " + item.name + " · " + km.toFixed(1) + " km · about " + minutes + " min");
+        setSummary(modeLabel + " route to " + item.name + " · " + km.toFixed(1) + " km · about " + minutes + " min");
       } catch (error) {
         if (!active) return;
         setSummary(error?.code === 1
@@ -743,9 +784,9 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         directions.type = "button";
         directions.className = "live-place-directions";
         directions.textContent = "Directions";
-        directions.setAttribute("aria-label", "Walking directions to " + item.name);
-        directions.addEventListener("click", () => { void showDirections(item); });
-        row.append(button, directions, googleMapsDirectionsLink(item));
+        directions.setAttribute("aria-label", "Choose directions to " + item.name);
+        directions.addEventListener("click", () => showDirectionsChooser(item));
+        row.append(button, directions);
         resultList.append(row);
       });
     }
@@ -788,12 +829,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
           ].filter(Boolean).join(" · ");
           const coordinates = document.createElement("small");
           coordinates.textContent = item.lat.toFixed(5) + ", " + item.lon.toFixed(5);
-          const directions = document.createElement("button");
-          directions.type = "button";
-          directions.className = "live-place-directions";
-          directions.textContent = "Walking directions";
-          directions.addEventListener("click", () => { void showDirections(item); });
-          popup.append(title, detail, coordinates, directions, googleMapsDirectionsLink(item));
+          popup.append(title, detail, coordinates, directionsControls(item));
           const sources = (item.sourceReferences || []).filter((reference) => {
             try {
               return new URL(reference.url).protocol === "https:";
