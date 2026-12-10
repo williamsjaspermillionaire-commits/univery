@@ -949,11 +949,10 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         const modeSelect = document.createElement("select");
         modeSelect.className = "univery-directions-mode";
         modeSelect.setAttribute("aria-label", "Change travel mode");
-        directionsModes.forEach((mode) => {
+        directionsModes.forEach((entry) => {
           const option = document.createElement("option");
-          option.value = mode.value;
-          option.textContent = mode.label;
-          option.selected = mode.value === mode;
+          option.value = entry.value;
+          option.textContent = entry.label;
           modeSelect.append(option);
         });
         modeSelect.value = mode;
