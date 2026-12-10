@@ -23,82 +23,176 @@ export function normalizeCampusFallbackItems(places = [], businesses = []) {
     && item.lon >= CAMPUS_PLACE_BOUNDS.west && item.lon <= CAMPUS_PLACE_BOUNDS.east);
 }
 
-function renderEmbeddedMapFallbackPins(overlay, { businesses = [], places = [] } = {}) {
-  if (!overlay) return;
-  overlay.replaceChildren();
-  const items = normalizeCampusFallbackItems(places, businesses);
-  const cells = new Map();
-  items.forEach((item) => {
-    const x = (item.lon - CAMPUS_PLACE_BOUNDS.west) / (CAMPUS_PLACE_BOUNDS.east - CAMPUS_PLACE_BOUNDS.west);
-    const y = (CAMPUS_PLACE_BOUNDS.north - item.lat) / (CAMPUS_PLACE_BOUNDS.north - CAMPUS_PLACE_BOUNDS.south);
-    const key = Math.floor(x * 22) + ":" + Math.floor(y * 18) + ":" + item.kind;
-    if (!cells.has(key)) cells.set(key, { x, y, items: [] });
-    cells.get(key).items.push(item);
-  });
-  cells.forEach((cell) => {
-    const pin = document.createElement("button");
-    pin.type = "button";
-    pin.className = "campus-map-marker" + (cell.items[0].kind === "business" ? " business" : "") + (cell.items.length > 1 ? " cluster" : "");
-    pin.textContent = cell.items.length > 1 ? String(cell.items.length) : cell.items[0].kind === "business" ? "▣" : "•";
-    pin.title = cell.items.length > 1 ? cell.items.length + " nearby mapped places" : String(cell.items[0].name);
-    pin.setAttribute("aria-label", pin.title);
-    Object.assign(pin.style, { position: "absolute", left: (cell.x * 100) + "%", top: (cell.y * 100) + "%", transform: "translate(-50%,-50%)", pointerEvents: "auto", cursor: "pointer" });
-    pin.addEventListener("click", () => {
-      const item = cell.items[0];
-      if (cell.items.length === 1 && item.kind === "business") window.App?.openMerchant?.(item.businessId);
-      else {
-        const detail = document.createElement("div");
-        detail.className = "univery-map-fallback-detail";
-        Object.assign(detail.style, { position: "absolute", left: "8px", right: "8px", bottom: "8px", zIndex: "30", background: "#F7F7F2", color: "#151515", padding: "12px", borderRadius: "12px", maxHeight: "38%", overflow: "auto", pointerEvents: "auto", boxShadow: "0 4px 20px #0005" });
-        const heading = document.createElement("strong");
-        heading.textContent = cell.items.length > 1 ? cell.items.length + " nearby places" : String(item.name);
-        const close = document.createElement("button");
-        close.type = "button";
-        close.textContent = "Close";
-        close.style.float = "right";
-        close.addEventListener("click", () => detail.remove());
-        detail.append(heading, close);
-        cell.items.slice(0, 30).forEach((entry) => {
-          const row = document.createElement("p");
-          row.textContent = entry.name;
-          detail.append(row);
-        });
-        overlay.querySelector(".univery-map-fallback-detail")?.remove();
-        overlay.append(detail);
-      }
-    });
-    overlay.append(pin);
-  });
-}
-
-function updateEmbeddedMapFallback(container, options = {}) {
-  const overlay = container?.querySelector(".univery-map-fallback-overlay");
-  if (!overlay) return false;
-  renderEmbeddedMapFallbackPins(overlay, options);
-  return true;
+export function projectCampusPoint(latitude, longitude, zoom) {
+  const lat = Math.max(-85.05112878, Math.min(85.05112878, Number(latitude)));
+  const lon = Number(longitude);
+  const scale = 256 * (2 ** Number(zoom));
+  const sin = Math.sin(lat * Math.PI / 180);
+  return {
+    x: (lon + 180) / 360 * scale,
+    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale
+  };
 }
 
 function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [] } = {}) {
   if (!container) return () => {};
   container.replaceChildren();
-  const params = new URLSearchParams({ bbox: "6.86,4.85,6.99,4.96", layer: "mapnik", marker: "4.895,6.911" });
-  const frame = document.createElement("iframe");
-  frame.className = "univery-map-iframe-fallback";
-  frame.title = title;
-  frame.src = "https://www.openstreetmap.org/export/embed.html?" + params.toString();
-  frame.loading = "eager";
-  frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.setAttribute("allowfullscreen", "");
   container.style.position = "relative";
-  container.appendChild(frame);
-  const overlay = document.createElement("div");
-  overlay.className = "univery-map-fallback-overlay";
-  Object.assign(overlay.style, { position: "absolute", inset: "0", zIndex: "1100", pointerEvents: "none" });
-  container.appendChild(overlay);
-  renderEmbeddedMapFallbackPins(overlay, { businesses, places });
-  return () => { frame.remove(); overlay.remove(); };
-}
+  container.style.overflow = "hidden";
+  const mapRoot = document.createElement("div");
+  mapRoot.className = "univery-coordinate-map";
+  mapRoot.setAttribute("role", "img");
+  mapRoot.setAttribute("aria-label", title + ". Public-place and UNIVERY business markers are positioned using their latitude and longitude.");
+  Object.assign(mapRoot.style, { position: "absolute", inset: "0", overflow: "hidden", background: "#e8e6df", touchAction: "pan-y" });
+  container.appendChild(mapRoot);
 
+  const items = normalizeCampusFallbackItems(places, businesses);
+  const tileLayer = document.createElement("div");
+  const markerLayer = document.createElement("div");
+  Object.assign(tileLayer.style, { position: "absolute", inset: "0", overflow: "hidden" });
+  Object.assign(markerLayer.style, { position: "absolute", inset: "0", pointerEvents: "none" });
+  mapRoot.append(tileLayer, markerLayer);
+
+  const attribution = document.createElement("div");
+  attribution.textContent = "© OpenStreetMap contributors · © CARTO";
+  Object.assign(attribution.style, { position: "absolute", right: "5px", bottom: "4px", zIndex: "20", background: "#ffffffdd", color: "#333", padding: "3px 6px", borderRadius: "4px", font: "10px/1.3 sans-serif" });
+  mapRoot.appendChild(attribution);
+
+  const zoomControl = document.createElement("div");
+  Object.assign(zoomControl.style, { position: "absolute", left: "8px", top: "8px", zIndex: "25", display: "grid", gap: "4px" });
+  const makeZoomButton = (label, delta, accessible) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-label", accessible);
+    Object.assign(button.style, { width: "34px", height: "34px", border: "1px solid #aaa", borderRadius: "7px", background: "#fff", color: "#151515", fontSize: "20px", cursor: "pointer", boxShadow: "0 1px 5px #0003" });
+    button.addEventListener("click", () => { zoom = Math.max(12, Math.min(18, zoom + delta)); render(); });
+    return button;
+  };
+  let zoom = 14;
+  zoomControl.append(makeZoomButton("+", 1, "Zoom in"), makeZoomButton("−", -1, "Zoom out"));
+  mapRoot.appendChild(zoomControl);
+
+  let center = {
+    lat: (CAMPUS_PLACE_BOUNDS.south + CAMPUS_PLACE_BOUNDS.north) / 2,
+    lon: (CAMPUS_PLACE_BOUNDS.west + CAMPUS_PLACE_BOUNDS.east) / 2
+  };
+  let dragging = false;
+  let dragOrigin = null;
+  const showDetails = (item) => {
+    markerLayer.querySelector(".univery-coordinate-map-detail")?.remove();
+    const detail = document.createElement("div");
+    detail.className = "univery-coordinate-map-detail";
+    Object.assign(detail.style, { position: "absolute", left: "50px", right: "8px", bottom: "12px", zIndex: "30", background: "#F7F7F2", color: "#151515", padding: "12px", borderRadius: "12px", maxHeight: "42%", overflow: "auto", pointerEvents: "auto", boxShadow: "0 4px 20px #0005" });
+    const heading = document.createElement("strong");
+    heading.textContent = item.name;
+    const address = document.createElement("p");
+    address.textContent = item.address || (item.kind === "business" ? "UNIVERY business" : "Verified public place");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Close";
+    close.style.float = "right";
+    close.addEventListener("click", () => detail.remove());
+    detail.append(close, heading, address);
+    if (item.kind === "business" && item.businessId) {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.textContent = "View store";
+      open.addEventListener("click", () => window.App?.openMerchant?.(item.businessId));
+      detail.append(open);
+    }
+    markerLayer.appendChild(detail);
+  };
+
+  const render = () => {
+    const width = Math.max(1, mapRoot.clientWidth);
+    const height = Math.max(1, mapRoot.clientHeight);
+    const centerPoint = projectCampusPoint(center.lat, center.lon, zoom);
+    const scale = Math.min(width, height) / Math.max(1, Math.min(width, height));
+    const worldPerPixel = (256 * (2 ** zoom)) / (256 * (2 ** zoom));
+    void scale; void worldPerPixel;
+    const boundsA = projectCampusPoint(CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west, zoom);
+    const boundsB = projectCampusPoint(CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east, zoom);
+    const projectedWidth = boundsB.x - boundsA.x;
+    const projectedHeight = boundsA.y - boundsB.y;
+    const pixelsPerWorldUnit = Math.min(width / projectedWidth, height / projectedHeight);
+    const viewWidth = width / pixelsPerWorldUnit;
+    const viewHeight = height / pixelsPerWorldUnit;
+    const viewLeft = centerPoint.x - viewWidth / 2;
+    const viewTop = centerPoint.y - viewHeight / 2;
+    const toScreen = (point) => ({
+      x: (point.x - viewLeft) * pixelsPerWorldUnit,
+      y: (point.y - viewTop) * pixelsPerWorldUnit
+    });
+
+    tileLayer.replaceChildren();
+    const minTileX = Math.floor(viewLeft / 256);
+    const maxTileX = Math.floor((viewLeft + viewWidth) / 256);
+    const minTileY = Math.floor(viewTop / 256);
+    const maxTileY = Math.floor((viewTop + viewHeight) / 256);
+    const tileCount = 2 ** zoom;
+    for (let x = minTileX; x <= maxTileX; x += 1) {
+      for (let y = minTileY; y <= maxTileY; y += 1) {
+        if (y < 0 || y >= tileCount) continue;
+        const img = document.createElement("img");
+        img.alt = "";
+        img.draggable = false;
+        img.loading = "eager";
+        img.src = "https://" + "abcd"[Math.abs(x + y) % 4] + ".basemaps.cartocdn.com/light_all/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png";
+        Object.assign(img.style, { position: "absolute", width: (256 * pixelsPerWorldUnit) + "px", height: (256 * pixelsPerWorldUnit) + "px", left: ((x * 256 - viewLeft) * pixelsPerWorldUnit) + "px", top: ((y * 256 - viewTop) * pixelsPerWorldUnit) + "px", maxWidth: "none" });
+        img.onerror = () => { img.src = "https://" + "abc"[Math.abs(x + y) % 3] + ".tile.openstreetmap.org/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png"; };
+        tileLayer.appendChild(img);
+      }
+    }
+
+    markerLayer.replaceChildren();
+    items.forEach((item) => {
+      const point = toScreen(projectCampusPoint(item.lat, item.lon, zoom));
+      if (point.x < -24 || point.x > width + 24 || point.y < -24 || point.y > height + 24) return;
+      const pin = document.createElement("button");
+      pin.type = "button";
+      pin.className = "campus-map-marker" + (item.kind === "business" ? " business" : "");
+      pin.textContent = item.kind === "business" ? "▣" : "•";
+      pin.title = item.name;
+      pin.setAttribute("aria-label", item.name);
+      Object.assign(pin.style, { position: "absolute", left: point.x + "px", top: point.y + "px", transform: "translate(-50%,-100%)", zIndex: item.kind === "business" ? "4" : "3", pointerEvents: "auto", cursor: "pointer" });
+      pin.addEventListener("click", () => showDetails(item));
+      markerLayer.appendChild(pin);
+    });
+  };
+
+  mapRoot.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("button")) return;
+    dragging = true;
+    dragOrigin = { x: event.clientX, y: event.clientY, center: projectCampusPoint(center.lat, center.lon, zoom) };
+    mapRoot.setPointerCapture?.(event.pointerId);
+  });
+  mapRoot.addEventListener("pointermove", (event) => {
+    if (!dragging || !dragOrigin) return;
+    const width = Math.max(1, mapRoot.clientWidth);
+    const height = Math.max(1, mapRoot.clientHeight);
+    const boundsA = projectCampusPoint(CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west, zoom);
+    const boundsB = projectCampusPoint(CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east, zoom);
+    const ratio = Math.min(width / (boundsB.x - boundsA.x), height / (boundsA.y - boundsB.y));
+    const next = {
+      x: dragOrigin.center.x - (event.clientX - dragOrigin.x) / ratio,
+      y: dragOrigin.center.y - (event.clientY - dragOrigin.y) / ratio
+    };
+    const world = 256 * (2 ** zoom);
+    const lon = next.x / world * 360 - 180;
+    const n = Math.PI - 2 * Math.PI * next.y / world;
+    const lat = 180 / Math.PI * Math.atan(Math.sinh(n));
+    center = { lat, lon };
+    render();
+  });
+  const stopDrag = () => { dragging = false; dragOrigin = null; };
+  mapRoot.addEventListener("pointerup", stopDrag);
+  mapRoot.addEventListener("pointercancel", stopDrag);
+  const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(render) : null;
+  resizeObserver?.observe(mapRoot);
+  render();
+  return () => { resizeObserver?.disconnect(); mapRoot.remove(); };
+}
 function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlaces = () => []) {
   let activeLayer = null;
   let fallbackStarted = false;
@@ -118,7 +212,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
         osmErrors += 1;
         if (osmErrors < 3 || map.getContainer().querySelector(".univery-map-iframe-fallback")) return;
         mountEmbeddedMapFallback(map.getContainer(), { businesses, places: getPlaces() });
-        onStatus("Showing the OpenStreetMap backup with mapped public-place pins.");
+        onStatus("Showing the coordinate-accurate OpenStreetMap backup.");
       });
       if (previousLayer && map.hasLayer(previousLayer)) map.removeLayer(previousLayer);
       onStatus("Using the OpenStreetMap backup.");
