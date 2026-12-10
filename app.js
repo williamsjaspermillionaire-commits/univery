@@ -1474,7 +1474,7 @@
         });
         const summary = document.getElementById(mapNode.id + "-summary");
         // A Leaflet setup exception must not leave the customer with an empty map.
-        // Replace the failed map instance with a plain OpenStreetMap embed.
+        // Replace the failed map instance with the MapLibre compatibility renderer.
         if (mapNode.isConnected) {
           if (window.UNIVERY_MAP?.mountCampusMapFallback) {
             void window.UNIVERY_MAP.mountCampusMapFallback(mapNode.id, liveCatalog.businesses || [])
