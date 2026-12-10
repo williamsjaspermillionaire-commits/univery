@@ -194,8 +194,8 @@ const active=state.orders.filter(o=>!["delivered","completed","cancelled","rejec
 const done=state.orders.filter(o=>["delivered","completed"].includes(o.status));
 if(state.page==="orders")return reviewNotice+'<section class="partner-section"><div class="partner-section-head"><h2>Order queue</h2><span>'+active.length+' active</span></div>'+state.orders.map(o=>orderCard(o,true)).join("")+(state.orders.length?"":'<div class="partner-empty"><h3>No orders yet</h3><p>New orders will appear here when customers order from your store.</p></div>')+'</section>';
 if(state.page==="products")return reviewNotice+productsPage();
-if(state.page==="reviews")return reviewNotice+merchantReviewsPage();
-if(state.page==="zones")return reviewNotice+merchantZonesPage();
+if(state.page==="reviews")return state.business.status==="approved"?merchantReviewsPage():reviewNotice+'<section class="partner-section"><h2>Customer reviews</h2><p>Review replies unlock after your storefront is approved.</p></section>';
+if(state.page==="zones")return state.business.status==="approved"?merchantZonesPage():reviewNotice+'<section class="partner-section"><h2>Delivery coverage</h2><p>Delivery-area controls unlock after your storefront is approved.</p></section>';
 if(state.page==="earnings")return reviewNotice+merchantEarnings();
 if(state.page==="store")return reviewNotice+storePage();
 if(state.page==="messages"){window.App?.setPage("messages");return "";}
