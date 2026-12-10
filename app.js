@@ -139,6 +139,7 @@
   let liveOrderState = { status: "idle", orders: [], error: "" };
   let liveRefundState = { status: "idle", refunds: [], error: "" };
   let liveFavoritesState = { status: "idle", favorites: [], error: "", userId: null };
+  const liveProductReviews = new Map();
   let pushStatus = { loading: false, enabled: false, count: 0 };
   let liveNotificationsState = { status: "idle", notifications: [], error: "" };
   let notificationChannel = null;
@@ -567,6 +568,67 @@
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR SHORTLIST</span><h1>Saved items</h1><p>Stores and products you want to find again.</p></div><button class="btn btn-secondary" onclick="App.setPage(\'explore\')">Explore stores</button></div>' + (cards || '<div class="empty-state"><span class="empty-illustration">♡</span><h3>Nothing saved yet</h3><p>Save a store or product and it will appear here.</p><button class="btn btn-lime" onclick="App.setPage(\'explore\')">Explore campus</button></div>') + '</main>';
   }
 
+
+  async function refreshProductReviews(productId, force = false) {
+    if (!productId || !window.UNIVERY_SUPABASE) return;
+    const current = liveProductReviews.get(productId);
+    if (!force && current && current.status !== "idle") return;
+    liveProductReviews.set(productId, { status: "loading", reviews: [], error: "" });
+    try {
+      const { data: reviews, error } = await window.UNIVERY_SUPABASE.from("product_reviews")
+        .select("id,user_id,rating,title,body,status,created_at")
+        .eq("product_id", productId).order("created_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      liveProductReviews.set(productId, { status: "ready", reviews: reviews || [], error: "" });
+    } catch (error) {
+      liveProductReviews.set(productId, { status: "error", reviews: [], error: safeCustomerError(error, "Reviews are temporarily unavailable.") });
+    }
+    if (data.page === "product" && data.activeProduct === productId) render();
+  }
+  async function submitProductReview(event, productId, businessId) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!runtime.user?.id || !(runtime.roles || []).includes("customer") || !window.UNIVERY_SUPABASE) return showToast("Sign in with a customer account to review a product.");
+    const values = new FormData(form);
+    const rating = Number(values.get("rating"));
+    const title = String(values.get("title") || "").trim().slice(0, 100);
+    const body = String(values.get("body") || "").trim().slice(0, 1200);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !body) return showToast("Choose a rating and write your review.");
+    try {
+      const client = window.UNIVERY_SUPABASE;
+      const { data: purchases, error: purchaseError } = await client.from("order_items")
+        .select("order_id,orders!inner(customer_id,status)")
+        .eq("product_id", productId).eq("orders.customer_id", runtime.user.id)
+        .in("orders.status", ["delivered", "completed"]).limit(20);
+      if (purchaseError) throw purchaseError;
+      if (!purchases?.length) return showToast("Only customers with a completed delivery can review this product.");
+      const orderIds = purchases.map(row => row.order_id);
+      const { data: prior, error: priorError } = await client.from("product_reviews")
+        .select("id,order_id").eq("product_id", productId).eq("user_id", runtime.user.id).in("order_id", orderIds).limit(1);
+      if (priorError) throw priorError;
+      if (prior?.length) return showToast("You have already submitted a review for this purchase.");
+      const { error } = await client.from("product_reviews").insert({
+        product_id: productId, business_id: businessId, user_id: runtime.user.id,
+        order_id: purchases[0].order_id, rating, title: title || null, body, status: "pending"
+      });
+      if (error) throw error;
+      form.reset();
+      showToast("Review submitted. It will appear publicly after moderation.");
+      await refreshProductReviews(productId, true);
+    } catch (error) { showToast(safeCustomerError(error, "Could not submit your review.")); }
+  }
+  function productReviewsMarkup(product, business) {
+    const state = liveProductReviews.get(product.id) || { status: "idle", reviews: [], error: "" };
+    if (state.status === "idle") void refreshProductReviews(product.id);
+    const rows = state.reviews || [];
+    const average = rows.filter(row => row.status === "published").reduce((sum, row, _, all) => sum + Number(row.rating || 0) / all.length, 0);
+    const reviewRows = rows.map(row => '<article class="product-review-row"><div class="product-review-rating" aria-label="' + Number(row.rating) + ' out of 5 stars">' + "★".repeat(Number(row.rating)) + "☆".repeat(5 - Number(row.rating)) + '</div><strong>' + esc(row.title || "Customer review") + '</strong><p>' + esc(row.body || "") + '</p><small>' + (row.status === "published" ? "Verified customer review" : "Your review · awaiting moderation") + ' · ' + esc(fmtTime(row.created_at)) + '</small></article>').join("");
+    const reviewForm = runtime.user?.id && (runtime.roles || []).includes("customer")
+      ? '<form class="product-review-form" onsubmit="App.submitProductReview(event,\\'' + esc(product.id) + '\\',\\'' + esc(business.id) + '\\')"><h3>Review this product</h3><p>Reviews are accepted only after a completed delivery and are moderated before publication.</p><label>Rating<select name="rating" required><option value="">Choose a rating</option><option value="5">★★★★★ · Excellent</option><option value="4">★★★★ · Good</option><option value="3">★★★ · Okay</option><option value="2">★★ · Poor</option><option value="1">★ · Very poor</option></select></label><label>Review title<input name="title" maxlength="100" placeholder="Summarize your experience"></label><label>Your review<textarea name="body" maxlength="1200" required placeholder="What should other students know?"></textarea></label><button class="btn btn-lime" type="submit">Submit review</button></form>'
+      : '<p class="muted">Sign in with a customer account to review a product after delivery.</p>';
+    return '<section class="product-reviews-section"><div class="page-intro"><div><span class="eyebrow">CUSTOMER FEEDBACK</span><h2>Reviews</h2><p>' + (rows.filter(row => row.status === "published").length ? average.toFixed(1) + ' / 5 from published reviews' : 'No published reviews yet') + '</p></div></div>' + (state.status === "loading" || state.status === "idle" ? '<p class="muted">Loading reviews…</p>' : state.status === "error" ? '<p class="muted">' + esc(state.error) + '</p>' : reviewRows || '<p class="muted">Be the first to share a verified experience after your delivery.</p>') + reviewForm + '</section>';
+  }
+
   function liveProductView() {
     if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
     if (liveCatalog.status === "error") return catalogFailure();
@@ -579,7 +641,7 @@
     const imageMarkup = isSafeCloudinaryImageUrl(product.imagePath)
       ? '<img src="' + esc(product.imagePath) + '" alt="' + esc(product.name) + '" onerror="this.classList.add(\'image-error\');this.remove()">'
       : '<span class="live-product-detail-fallback">' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span>';
-    return '<main class="page-content live-product-page"><nav class="store-breadcrumb" aria-label="Product navigation"><button type="button" onclick="App.setPage(\'home\')">Home</button><span aria-hidden="true">/</span><button type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">' + esc(business.name) + '</button><span aria-hidden="true">/</span><strong>' + esc(product.name) + '</strong></nav><section class="live-product-detail"><div class="live-product-detail-media">' + imageMarkup + '<span class="live-product-availability"><i></i> Available now</span></div><div class="live-product-detail-copy"><span class="eyebrow">' + esc(category?.name || "Campus item") + '</span><h1>' + esc(product.name) + '</h1><button class="live-product-store-link" type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">' + esc(business.name) + '<span>' + icon("arrow", 15) + '</span></button><p>' + esc(product.description || "Available from this approved campus store.") + '</p><div class="live-product-detail-price"><small>Price</small><strong>' + esc(product.price) + '</strong></div><div class="live-product-detail-actions"><button class="btn btn-lime btn-full" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')">' + icon("bag", 17) + ' Add to bag</button><button class="btn btn-secondary" type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">View store</button><button class="btn btn-secondary" type="button" onclick="App.toggleFavorite(\'product\',\'' + esc(product.id) + '\')">' + (isFavorite ? "♥ Saved" : "♡ Save item") + '</button></div><div class="live-product-detail-meta"><span><small>Delivery</small><strong>' + esc(business.deliveryFee) + '</strong></span><span><small>Status</small><strong>' + (business.isOpen ? "Store open" : "Store closed") + '</strong></span></div></div></section></main>';
+    return '<main class="page-content live-product-page"><nav class="store-breadcrumb" aria-label="Product navigation"><button type="button" onclick="App.setPage(\'home\')">Home</button><span aria-hidden="true">/</span><button type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">' + esc(business.name) + '</button><span aria-hidden="true">/</span><strong>' + esc(product.name) + '</strong></nav><section class="live-product-detail"><div class="live-product-detail-media">' + imageMarkup + '<span class="live-product-availability"><i></i> Available now</span></div><div class="live-product-detail-copy"><span class="eyebrow">' + esc(category?.name || "Campus item") + '</span><h1>' + esc(product.name) + '</h1><button class="live-product-store-link" type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">' + esc(business.name) + '<span>' + icon("arrow", 15) + '</span></button><p>' + esc(product.description || "Available from this approved campus store.") + '</p><div class="live-product-detail-price"><small>Price</small><strong>' + esc(product.price) + '</strong></div><div class="live-product-detail-actions"><button class="btn btn-lime btn-full" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')">' + icon("bag", 17) + ' Add to bag</button><button class="btn btn-secondary" type="button" onclick="App.openMerchant(\'' + esc(business.id) + '\')">View store</button><button class="btn btn-secondary" type="button" onclick="App.toggleFavorite(\'product\',\'' + esc(product.id) + '\')">' + (isFavorite ? "♥ Saved" : "♡ Save item") + '</button></div><div class="live-product-detail-meta"><span><small>Delivery</small><strong>' + esc(business.deliveryFee) + '</strong></span><span><small>Status</small><strong>' + (business.isOpen ? "Store open" : "Store closed") + '</strong></span></div></div></section>' + productReviewsMarkup(product, business) + '</main>';
   }
   function pageProduct() {
     const product = productOf(data.activeProduct);
@@ -2261,7 +2323,7 @@
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showMoreStores, showMoreProducts, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
-    copyReferral, refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
+    copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("univery:leaflet-ready", () => {
     if (!liveMapNode || !liveMapNode.isConnected) return;
