@@ -2148,3 +2148,12 @@ html[data-theme="dark"] .quiet-hours-form input{background:#171816;color:#f7f7f2
 .partner-review-reply-form textarea{width:100%;min-height:92px;resize:vertical;padding:12px;border:1px solid var(--border-subtle,rgba(21,21,21,.18));border-radius:12px;background:var(--surface-card,#fff);color:var(--text-primary,#151515);font:inherit}
 html[data-theme="dark"] .partner-review-reply-form{background:rgba(25,27,22,.8);border-color:rgba(200,255,69,.16)}
 html[data-theme="dark"] .partner-review-reply-form textarea{background:#171816;color:#f7f7f2;border-color:rgba(255,255,255,.18)}
+
+
+.ambassador-campaign-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.ambassador-campaign-card{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ambassador-campaign-card h2{margin:0;font-size:clamp(19px,2.4vw,25px)}
+.ambassador-campaign-card>p{line-height:1.6;margin:0}
+.ambassador-campaign-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--border-subtle,rgba(21,21,21,.1));border-bottom:1px solid var(--border-subtle,rgba(21,21,21,.1))}
+.ambassador-campaign-meta strong{font-size:20px}
+.ambassador-campaign-card>small,.ambassador-campaign-card .muted{color:var(--text-muted,#777);font-size:12px}
