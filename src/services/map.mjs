@@ -59,7 +59,7 @@ export function clampCampusMapCenter(center, zoom, width, height) {
   return { lat: latitude, lon: longitude };
 }
 
-function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [] } = {}) {
+function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [], routeBetween = null } = {}) {
   if (!container) return () => {};
   container.replaceChildren();
   container.style.position = "relative";
@@ -74,9 +74,11 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   const items = normalizeCampusFallbackItems(places, businesses);
   const tileLayer = document.createElement("div");
   const markerLayer = document.createElement("div");
+  const routeLayer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   Object.assign(tileLayer.style, { position: "absolute", inset: "0", overflow: "hidden" });
-  Object.assign(markerLayer.style, { position: "absolute", inset: "0", pointerEvents: "none" });
-  mapRoot.append(tileLayer, markerLayer);
+  Object.assign(routeLayer.style, { position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none", zIndex: "2" });
+  Object.assign(markerLayer.style, { position: "absolute", inset: "0", pointerEvents: "none", zIndex: "3" });
+  mapRoot.append(tileLayer, routeLayer, markerLayer);
 
   const attribution = document.createElement("div");
   attribution.textContent = "© OpenStreetMap contributors · © CARTO";
@@ -104,6 +106,7 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   };
   let dragging = false;
   let dragOrigin = null;
+  let activeRoute = null;
   const showDetails = (item) => {
     markerLayer.querySelector(".univery-coordinate-map-detail")?.remove();
     const detail = document.createElement("div");
@@ -119,6 +122,66 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
     close.style.float = "right";
     close.addEventListener("click", () => detail.remove());
     detail.append(close, heading, address);
+    const modeSelect = document.createElement("select");
+    modeSelect.setAttribute("aria-label", "Choose travel mode");
+    [
+      ["walk", "Walking"], ["bicycle", "Bicycle"], ["motorcycle", "Motorbike"],
+      ["bus", "Bus"], ["transit", "Public transport"]
+    ].forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      modeSelect.append(option);
+    });
+    const routeButton = document.createElement("button");
+    routeButton.type = "button";
+    routeButton.textContent = "Route in UNIVERY";
+    routeButton.addEventListener("click", async () => {
+      if (typeof routeBetween !== "function") { address.textContent = "In-app routing is unavailable. Use Google Maps instead."; return; }
+      routeButton.disabled = true;
+      routeButton.textContent = "Finding your location…";
+      try {
+        const position = await new Promise((resolve, reject) => {
+          if (!navigator.geolocation) return reject(new Error("Location services are unavailable."));
+          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, maximumAge: 60000, timeout: 15000 });
+        });
+        const origin = { lat: position.coords.latitude, lon: position.coords.longitude };
+        const route = await routeBetween(origin, { lat: item.lat, lon: item.lon }, modeSelect.value, "instruction_details");
+        const feature = route?.features?.[0];
+        if (!feature) throw new Error("No route is available for this travel mode.");
+        activeRoute = route;
+        render();
+        const properties = feature.properties || {};
+        const km = Number(properties.distance || 0) / 1000;
+        const minutes = Math.max(1, Math.ceil(Number(properties.time || 0) / 60));
+        address.textContent = (km ? km.toFixed(1) + " km" : "Route ready") + " · about " + minutes + " min";
+        const steps = (properties.legs || []).flatMap((leg) => leg.steps || [])
+          .map((step) => typeof step.instruction === "string" ? step.instruction : step.instruction?.text)
+          .filter(Boolean);
+        const list = document.createElement("ol");
+        (steps.length ? steps : ["Follow the highlighted route to " + item.name + "."]).forEach((instruction) => {
+          const li = document.createElement("li"); li.textContent = instruction; list.append(li);
+        });
+        detail.querySelector(".univery-fallback-route-steps")?.remove();
+        list.className = "univery-fallback-route-steps";
+        detail.append(list);
+        routeButton.textContent = "Update route";
+      } catch (error) {
+        address.textContent = error?.code === 1 ? "Allow location access to calculate directions." : (error.message || "Route unavailable. Try another mode.");
+        routeButton.textContent = "Try again";
+      } finally { routeButton.disabled = false; }
+    });
+    const googleLink = document.createElement("a");
+    const googleMode = (mode) => mode === "walk" ? "walking" : mode === "bicycle" ? "bicycling" : mode === "bus" || mode === "transit" ? "transit" : "driving";
+    const updateGoogleLink = () => {
+      googleLink.href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(item.lat + "," + item.lon) + "&travelmode=" + googleMode(modeSelect.value);
+    };
+    googleLink.textContent = "Google Maps";
+    googleLink.target = "_blank";
+    googleLink.rel = "noopener noreferrer";
+    updateGoogleLink();
+    modeSelect.addEventListener("change", updateGoogleLink);
+    detail.append(modeSelect, routeButton, googleLink);
     if (item.kind === "business" && item.businessId) {
       const open = document.createElement("button");
       open.type = "button";
@@ -168,6 +231,21 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
       }
     }
 
+    routeLayer.replaceChildren();
+    if (activeRoute?.features?.length) {
+      routeLayer.setAttribute("viewBox", "0 0 " + width + " " + height);
+      const geometry = activeRoute.features[0].geometry;
+      const lines = geometry?.type === "LineString" ? [geometry.coordinates] : geometry?.type === "MultiLineString" ? geometry.coordinates : [];
+      lines.forEach((line) => {
+        const points = line.map(([lon, lat]) => toScreen(projectCampusPoint(lat, lon, zoom)));
+        if (points.length < 2) return;
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", points.map((point, index) => (index ? "L " : "M ") + point.x + " " + point.y).join(" "));
+        path.setAttribute("fill", "none"); path.setAttribute("stroke", "#8DBD19");
+        path.setAttribute("stroke-width", "6"); path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round"); routeLayer.append(path);
+      });
+    }
     markerLayer.replaceChildren();
     items.forEach((item) => {
       const point = toScreen(projectCampusPoint(item.lat, item.lon, zoom));
@@ -509,10 +587,10 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       try {
         const places = await loadCampusPlaces();
         if (summary) summary.textContent = places.length + " verified public places shown in compatibility mode.";
-        return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses, places });
+        return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses, places, routeBetween });
       } catch (error) {
         if (summary) summary.textContent = campusDirectoryErrorMessage(error);
-        return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses });
+        return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses, routeBetween });
       }
     }
     const L = window.L;
@@ -1164,7 +1242,8 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     return mountEmbeddedMapFallback(node, {
       title: "Campus map for UNIPORT Choba",
       businesses,
-      places
+      places,
+      routeBetween
     });
   }
 
