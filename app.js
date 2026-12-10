@@ -575,6 +575,7 @@
     const business = liveCatalog.businesses.find((item) => item.id === product.businessId);
     if (!business) return liveCatalogView();
     const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
+    const isFavorite = liveFavoritesState.favorites.some(item => item.product_id === product.id);
     const imageMarkup = isSafeCloudinaryImageUrl(product.imagePath)
       ? '<img src="' + esc(product.imagePath) + '" alt="' + esc(product.name) + '" onerror="this.classList.add(\'image-error\');this.remove()">'
       : '<span class="live-product-detail-fallback">' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span>';
