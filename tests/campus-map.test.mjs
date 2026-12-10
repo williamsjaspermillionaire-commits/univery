@@ -330,6 +330,18 @@ test("campus map has a coordinate-projected tile fallback when Leaflet is unavai
   assert.match(source, /if \(!window\.L\)/);
 });
 
+test("commercial map uses free OpenFreeMap tiles instead of public OSM raster tiles", async () => {
+  const fs = await import("node:fs/promises");
+  const source = await fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8");
+  const loader = await fs.readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.match(source, /tiles\.openfreemap\.org\/styles\/positron/);
+  assert.match(source, /L\.maplibreGL/);
+  assert.match(source, /function mountMapLibreFallback/);
+  assert.doesNotMatch(source, /tile\.openstreetmap\.org/);
+  assert.match(loader, /maplibre-gl@2\.2\.1/);
+  assert.match(loader, /maplibre-gl-leaflet@0\.0\.20/);
+});
+
 test("Leaflet marker and pane CSS is served locally, not from a tracking-blocked CDN", async () => {
   const fs = await import("node:fs/promises");
   const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
