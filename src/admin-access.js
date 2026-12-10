@@ -259,7 +259,7 @@ chats:async()=>{
 },
 support:async()=>{
   const [tickets,assignees]=await Promise.all([
-    rows("admin_support_tickets","id,user_id,order_id,subject,message,priority,status,assigned_to,created_at",null,"created_at"),
+    rows("admin_support_tickets","id,user_id,order_id,category,subject,message,priority,status,assigned_to,created_at",null,"created_at"),
     supabase.rpc("admin_list_support_assignees")
   ]);
   if(assignees.error)throw assignees.error;
@@ -267,11 +267,11 @@ support:async()=>{
   const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const form='<form id="ticket" class="form-grid"><div class="field"><label>Customer ID (optional)</label><input name="user_id" placeholder="User UUID"></div><div class="field"><label>Order ID (optional)</label><input name="order_id" placeholder="Order UUID"></div><div class="field"><label>Category</label><select name="category"><option>general</option><option>delivery</option><option>payment</option><option>merchant</option><option>rider</option></select></div><div class="field"><label>Priority</label><select name="priority"><option>normal</option><option>low</option><option>high</option><option>urgent</option></select></div><div class="field wide"><label>Subject</label><input name="subject" maxlength="160" required></div><div class="field wide"><label>Issue details</label><textarea name="message" maxlength="4000" required></textarea></div><div class="wide"><button class="primary">Create case</button></div></form>';
   const ticketRows=tickets.map(x=>tr([
-    esc(x.id),esc(x.user_id||"—"),esc(x.order_id||"—"),esc(x.subject),esc(x.message||"—"),esc(x.priority),esc(x.status),
+    esc(x.id),esc(x.user_id||"—"),esc(x.order_id||"—"),esc(x.category||"general"),esc(x.subject),esc(x.message||"—"),esc(x.priority),esc(x.status),
     '<select class="control" data-ticket-assign="'+x.id+'"><option value="">Unassigned</option>'+admins.map(a=>'<option value="'+a.user_id+'" '+(a.user_id===x.assigned_to?"selected":"")+'>'+esc(a.full_name||"Admin")+'</option>').join("")+'</select>',
     btn("Assign",'data-assign-ticket="'+x.id+'"')+" "+btn("Update status",'data-ticket="'+x.id+'"')
   ]));
-  root.innerHTML=section("Create support ticket","Log a customer/order issue. Assignment is limited to approved administrators.",form)+section("Support queue","Assign a case to an approved admin and move it through its status lifecycle.",tbl(["Ticket","Customer","Order","Subject","Message","Priority","Status","Assigned","Actions"],ticketRows));
+  root.innerHTML=section("Create support ticket","Log a customer/order issue. Assignment is limited to approved administrators.",form)+section("Support queue","Assign a case to an approved admin and move it through its status lifecycle.",tbl(["Ticket","Customer","Order","Category","Subject","Message","Priority","Status","Assigned","Actions"],ticketRows));
   document.getElementById("ticket").onsubmit=async e=>{
     e.preventDefault();
     const data=new FormData(e.currentTarget),customer=String(data.get("user_id")||"").trim(),order=String(data.get("order_id")||"").trim();
