@@ -2093,3 +2093,10 @@ html[data-theme="dark"] .favorite-row,html[data-theme="dark"] .partner-insight-c
 html[data-theme="dark"] .favorite-copy small,html[data-theme="dark"] .partner-insight-row small,html[data-theme="dark"] .partner-insight-empty,html[data-theme="dark"] .partner-safety-panel p{color:#c4c8b8}
 html[data-theme="dark"] .partner-insight-row{border-color:rgba(255,255,255,.1)}
 @media(max-width:680px){.partner-insight-columns{grid-template-columns:1fr}.partner-safety-panel{align-items:flex-start;flex-direction:column}.favorite-row{gap:10px;padding:11px}.favorite-thumb{width:52px;height:52px;flex-basis:52px}}
+
+
+.ambassador-share-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.ambassador-referral-breakdown{margin-top:18px}
+.ambassador-referral-breakdown .receipt-line{padding:12px 0;border-top:1px solid var(--border-subtle,rgba(21,21,21,.1))}
+html[data-theme="dark"] .ambassador-referral-breakdown{border-color:rgba(200,255,69,.16)}
+@media(max-width:560px){.ambassador-share-actions{display:grid;grid-template-columns:1fr}.ambassador-share-actions .btn{width:100%}}
