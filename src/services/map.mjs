@@ -84,7 +84,7 @@ function mountMapLibreFallback(container, { title, businesses = [], places = [],
   let activePopup = null;
   const modes = [
     ["walk", "Walking"], ["bicycle", "Bicycle"], ["motorcycle", "Motorbike"],
-    ["bus", "Bus"], ["transit", "Public transport"]
+    ["bus", "Bus"]
   ];
   const googleMode = (mode) => mode === "walk" ? "walking" : mode === "bicycle" ? "bicycling" : mode === "bus" || mode === "transit" ? "transit" : "driving";
   const showDetails = (item) => {
@@ -794,7 +794,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     }
     function googleMapsDirectionsLink(item, mode = "walk") {
       const link = document.createElement("a");
-      const googleMode = mode === "walk" ? "walking" : mode === "bicycle" ? "bicycling" : mode === "transit" || mode === "bus" ? "transit" : "driving";
+      const googleMode = mode === "walk" ? "walking" : mode === "bicycle" ? "bicycling" : mode === "bus" ? "transit" : "driving";
       const params = new URLSearchParams({
         api: "1",
         destination: item.lat + "," + item.lon,
@@ -812,8 +812,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       { value: "walk", label: "Walking" },
       { value: "bicycle", label: "Bicycle" },
       { value: "motorcycle", label: "Motorbike" },
-      { value: "bus", label: "Bus" },
-      { value: "transit", label: "Public transport" }
+      { value: "bus", label: "Bus" }
     ];
     function directionsControls(item) {
       const wrapper = document.createElement("section");
