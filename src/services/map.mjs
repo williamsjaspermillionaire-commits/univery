@@ -244,6 +244,12 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
         path.setAttribute("fill", "none"); path.setAttribute("stroke", "#8DBD19");
         path.setAttribute("stroke-width", "6"); path.setAttribute("stroke-linecap", "round");
         path.setAttribute("stroke-linejoin", "round"); routeLayer.append(path);
+        const start = points[0];
+        const originDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        originDot.setAttribute("cx", start.x); originDot.setAttribute("cy", start.y);
+        originDot.setAttribute("r", "7"); originDot.setAttribute("fill", "#2675D8");
+        originDot.setAttribute("stroke", "#fff"); originDot.setAttribute("stroke-width", "3");
+        routeLayer.append(originDot);
       });
     }
     markerLayer.replaceChildren();
@@ -294,7 +300,7 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   render();
   return () => { resizeObserver?.disconnect(); mapRoot.remove(); };
 }
-function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlaces = () => []) {
+function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlaces = () => [], routeBetween = null) {
   let activeLayer = null;
   let fallbackStarted = false;
   let tileErrors = 0;
@@ -317,7 +323,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
         coordinateFallbackStarted = true;
         void Promise.resolve(getPlaces()).then((places) => {
           if (!map.getContainer().isConnected) return;
-          mountEmbeddedMapFallback(map.getContainer(), { businesses, places: Array.isArray(places) ? places : [] });
+          mountEmbeddedMapFallback(map.getContainer(), { businesses, places: Array.isArray(places) ? places : [], routeBetween });
           onStatus("Showing the coordinate-accurate OpenStreetMap backup.");
         }).catch((error) => {
           console.warn("[map] Public-place data could not be loaded for the tile fallback", {
@@ -325,7 +331,7 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
             status: error?.status || null
           });
           if (map.getContainer().isConnected) {
-            mountEmbeddedMapFallback(map.getContainer(), { businesses, places: [] });
+            mountEmbeddedMapFallback(map.getContainer(), { businesses, places: [], routeBetween });
             onStatus("Showing the coordinate-accurate map; public-place data is temporarily unavailable.");
           }
         });
@@ -620,7 +626,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     window.requestAnimationFrame(() => {
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
-    addUniveryBasemap(map, L, setSummary, businesses, loadCampusPlaces);
+    addUniveryBasemap(map, L, setSummary, businesses, loadCampusPlaces, routeBetween);
     const areaBounds = L.latLngBounds(
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
