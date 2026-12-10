@@ -32,13 +32,13 @@ SUPABASE_SERVICE_ROLE_KEY=<server-only service role key>
 CRON_SECRET=<random secret of at least 32 characters>
 ```
 
-The merchant Vercel Cron route deletes abandoned, unsubmitted uploads after 24 hours and decided merchant application documents 30 days after the review decision (within 24 hours after the 30-day mark). It also clears the stored object path and records an audit event. Configure the variables before enabling the migration or accepting ID uploads; verify the cron invocation and cleanup logs after deployment.
+The merchant Vercel Cron route deletes abandoned, unsubmitted uploads after 24 hours and decided merchant application documents 30 days after the review decision (within 24 hours after the 30-day mark). It also clears the stored object path and records an audit event. The required production `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` were found empty in the Vercel environment inventory on 2026-12-10; the route will return 503 until both server-only values are set. The private bucket and policies exist, and the current database contains no merchant identity uploads.
 
 ## Private rider application verification
 
 The five-step rider application stores ID, face and vehicle photos in the private `rider-application-documents` Supabase Storage bucket. It uses the same server-only Vercel variables above. Emergency contact name and phone are required and persisted to the application details and rider profile for applicant/admin operations; they are not included in the public rider view. A separate daily Cron route deletes abandoned uploads after 24 hours, ID photos 30 days after a decision, and face/vehicle photos within 30 days after rejection or rider access ending. The route removes stored paths and records cleanup audit events. Approved rider photos remain private while access stays approved.
 
-Apply and validate `supabase/migrations/20261203152100_rider_application_verification.sql` before accepting rider applications. Until the migration is deployed, the client disables the rider application and the admin review page blocks rider approval. Confirm both cleanup Cron routes run successfully after deployment.
+The rider verification migration is already recorded in the linked production migration history; its application columns and the private `rider-application-documents` bucket/policies are present. No rider profiles or uploaded rider identity/face/vehicle files currently exist. Keep the application closed to real riders until authenticated upload/review is tested and the production `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` are set and both cleanup Cron routes have been verified.
 
 ## Supabase Auth redirects
 
@@ -59,7 +59,9 @@ Replace the production origin if Vercel assigns a different domain. Hosted Auth 
 
 ## Current deployment state
 
-The repository's Vercel build configuration is ready, but this workspace has no `.vercel/project.json`, no Vercel CLI, and the Vercel connection currently requires approval for the `williamsjaspermillionaire-commits` team. No production deployment has been made or verified from this checkout. Once team access is approved, inspect the project and production branch, set the two browser variables, deploy the verified `main` revision, and test deep-link refresh plus Supabase Auth redirects at the resulting URL.
+The production Vercel project is connected to `williamsjaspermillionaire-commits/univery`. On 2026-12-10, production deployment `dpl_GMBq4wm3p4uc86NCtpyMHDKqcYFF` reached `READY` from commit `4b6568b2886296efb7f14ac015211fc70da33044`, and the `https://univery.vercel.app` alias was verified serving the updated frontend bundle. GitHub's Verify UNIVERY and UNIVERY CI workflows passed for this commit. Authenticated browser QA, OAuth callback, payment, email delivery, and document-cleanup Cron execution are still unverified.
+
+The production Vercel environment inventory shows `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` are empty. Do not paste either secret into source code, chat, or a `VITE_` variable; add them directly through Vercel's secure Production environment settings.
 
 ## Supabase migrations and Edge Functions
 
