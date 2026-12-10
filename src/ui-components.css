@@ -416,3 +416,91 @@ html[data-theme="dark"] .settings-section button small {
 .partner-workspace .partner-metric,.partner-workspace .partner-order-card,.partner-workspace .partner-product{backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%)}
 @media(max-width:760px){.univery-motion-card:hover{transform:translateY(-1px)!important}.live-hero-art,.live-hero-bag,.live-orbit{translate:none}.cart-drawer .cart-totals,.live-cart-store .cart-totals{padding:12px!important}}
 @media(prefers-reduced-motion:reduce){.univery-scroll-progress{display:none!important}.univery-reveal,.univery-reveal.is-visible{opacity:1!important;transform:none!important;filter:none!important;transition:none!important;will-change:auto}.univery-motion-card,.univery-motion-card:hover,.univery-magnetic,.univery-magnetic:hover,.live-hero-art,.live-hero-bag,.live-orbit{transform:none!important;translate:none!important;transition:none!important}.univery-motion-card::after{display:none!important}.univery-submit-press,.univery-value-pop{animation:none!important}.btn-lime,.btn-primary,.button-primary,.primary-action,.auth-submit,.checkout-btn,.partner-btn.primary,.admin-main button.primary,.live-hero-cta{background-position:initial!important}}
+
+
+/* UNIVERY motion polish — pricing, dashboard panels and touch-safe interactions. */
+.cart-drawer .cart-totals,
+.live-cart-store .cart-totals{
+  transform:translateZ(0);
+  transition:border-color .28s var(--univery-control-ease),box-shadow .28s var(--univery-control-ease),background .28s var(--univery-control-ease);
+}
+.cart-drawer .cart-totals:hover,
+.live-cart-store .cart-totals:hover{
+  border-color:color-mix(in srgb,var(--u-lime) 58%,var(--u-glass-line))!important;
+  box-shadow:inset 0 1px 0 var(--u-glass-highlight),0 15px 34px rgba(21,21,21,.075)!important;
+}
+.cart-drawer .cart-totals .total-line,
+.live-cart-store .cart-totals .total-line{
+  position:relative;
+  overflow:hidden;
+}
+.cart-drawer .cart-totals .total-line::after,
+.live-cart-store .cart-totals .total-line::after{
+  position:absolute;inset:0;pointer-events:none;content:"";
+  background:linear-gradient(105deg,transparent 28%,rgba(200,255,69,.13) 48%,transparent 68%);
+  transform:translateX(-110%);
+  animation:univery-total-sheen 5.8s ease-in-out infinite;
+}
+@keyframes univery-total-sheen{
+  0%,68%{transform:translateX(-110%)}
+  88%,100%{transform:translateX(110%)}
+}
+.product-card .product-price-row strong,
+.product-card .product-price,
+.live-cart-store .cart-totals strong,
+.earning-hero strong,
+.metric strong,
+.kpi-card strong,
+.rider-stat-card strong{
+  font-variant-numeric:tabular-nums;
+}
+.admin-main .section,
+.admin-main .metric,
+.admin-main .admin-quick-link,
+.admin-main .table-wrap,
+.admin-main .admin-overview-intro{
+  transition:transform .32s var(--univery-control-ease),box-shadow .32s var(--univery-control-ease),border-color .28s var(--univery-control-ease);
+}
+.admin-main .section:hover,
+.admin-main .metric:hover,
+.admin-main .admin-quick-link:hover,
+.admin-main .admin-overview-intro:hover{
+  border-color:color-mix(in srgb,var(--admin-lime) 38%,var(--line))!important;
+  box-shadow:0 16px 38px rgba(21,21,21,.075),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.admin-main .primary,
+.admin-main button.primary,
+.admin-main .ghost,
+.admin-main .btn,
+.admin-main .admin-quick-link,
+.cart-drawer .checkout-btn,
+.live-hero-cta,
+.auth-submit{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.admin-main .primary:not(:disabled):active,
+.admin-main button.primary:not(:disabled):active,
+.cart-drawer .checkout-btn:not(:disabled):active,
+.live-hero-cta:active,
+.auth-submit:active{
+  transform:translateY(1px) scale(.985)!important;
+}
+@media(hover:hover) and (pointer:fine){
+  .admin-main .metric:hover{transform:translateY(-3px)}
+  .admin-main .section:hover{transform:translateY(-2px)}
+  .admin-main .table-wrap:hover{border-color:color-mix(in srgb,var(--admin-lime) 32%,var(--line))}
+}
+@media(max-width:760px){
+  .univery-motion-card:hover{transform:none!important}
+  .cart-drawer .cart-totals:hover,.live-cart-store .cart-totals:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .cart-drawer .cart-totals,.live-cart-store .cart-totals,
+  .admin-main .section,.admin-main .metric,.admin-main .admin-quick-link,
+  .admin-main .table-wrap,.admin-main .admin-overview-intro{
+    transition:none!important;animation:none!important
+  }
+  .cart-drawer .cart-totals .total-line::after,
+  .live-cart-store .cart-totals .total-line::after{animation:none!important}
+}
