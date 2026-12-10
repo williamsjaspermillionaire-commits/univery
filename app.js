@@ -1477,9 +1477,17 @@
         // Replace the failed map instance with a plain OpenStreetMap embed.
         if (mapNode.isConnected) {
           if (window.UNIVERY_MAP?.mountCampusMapFallback) {
-            window.UNIVERY_MAP.mountCampusMapFallback(mapNode.id, liveCatalog.businesses || []);
+            void window.UNIVERY_MAP.mountCampusMapFallback(mapNode.id, liveCatalog.businesses || [])
+              .catch((fallbackError) => {
+                console.error("[campus-map] Compatibility map failed", {
+                  name: fallbackError?.name || "Error",
+                  code: fallbackError?.code || null
+                });
+                if (summary) summary.textContent = "The campus map couldn't load. Please refresh and try again.";
+              });
+          } else if (summary) {
+            summary.textContent = "The campus map couldn't load. Please refresh and try again.";
           }
-          if (summary) summary.textContent = "Showing the campus map in compatibility mode. Verified UNIVERY shop pins remain available.";
         } else if (summary) {
           summary.textContent = "The map couldn't finish loading. Please refresh and try again.";
         }
