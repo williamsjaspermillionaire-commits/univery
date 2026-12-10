@@ -345,20 +345,22 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
   };
 
   try {
-    activeLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 20,
-      subdomains: "abcd",
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
-      crossOrigin: true
+    if (typeof L.maplibreGL !== "function") {
+      throw new Error("MapLibre GL Leaflet bridge is unavailable.");
+    }
+    activeLayer = L.maplibreGL({
+      style: "https://tiles.openfreemap.org/styles/positron"
     }).addTo(map);
-
-    activeLayer.on("tileerror", () => {
+    const mapLibreMap = activeLayer.getMaplibreMap?.();
+    mapLibreMap?.on("error", (event) => {
+      if (!event?.error) return;
       tileErrors += 1;
       if (tileErrors >= 3) addOpenStreetMapFallback();
     });
+    onStatus("Using OpenFreeMap · OpenStreetMap data.");
     return activeLayer;
   } catch (error) {
-    console.warn("[map] Primary OpenStreetMap tiles failed; using CARTO backup", error);
+    console.warn("[map] OpenFreeMap could not load; using the CARTO backup", error);
     addOpenStreetMapFallback();
     return null;
   }
