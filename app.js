@@ -2190,6 +2190,7 @@
     data.campus = runtime.campusLabel || data.campus;
     render();
     void refreshLiveCatalog();
+    void refreshFavorites(true);
     void refreshPushStatus();
     if (window.UNIVERY_PARTNER_WORKSPACE) void window.UNIVERY_PARTNER_WORKSPACE.refresh();
   }
@@ -2297,5 +2298,5 @@
     window.history.replaceState({ ...previous, univery: { mode: data.mode, page: data.page } }, "");
   }
   render();
-  if (!runtime.preview) { syncCustomerOrderRealtime(); void syncNotificationRealtime(); void refreshNotifications(); void refreshLiveCatalog(); void verifyReturnedPayment(); }
+  if (!runtime.preview) { syncCustomerOrderRealtime(); void syncNotificationRealtime(); void refreshNotifications(); void refreshLiveCatalog(); void refreshFavorites(); void verifyReturnedPayment(); }
 })();
