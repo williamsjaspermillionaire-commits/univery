@@ -325,7 +325,7 @@ test("campus map has a coordinate-projected tile fallback when Leaflet is unavai
   assert.match(source, /projectCampusPoint\(item\.lat, item\.lon, zoom\)/);
   assert.match(source, /basemaps\.cartocdn\.com\/light_all/);
   assert.doesNotMatch(source, /openstreetmap\.org\/export\/embed\.html/);
-  assert.match(source, /Showing the coordinate-accurate OpenStreetMap backup/);
+  assert.match(source, /Showing the coordinate-accurate backup map/);
   assert.match(source, /async function mountCampusMapFallback[\s\S]*?places = await loadCampusPlaces\(\)/);
   assert.match(source, /if \(!window\.L\)/);
 });
