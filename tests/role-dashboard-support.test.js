@@ -28,3 +28,11 @@ test("customer, merchant and rider dashboards submit through the secure RPC",()=
  assert.match(partner,/Partner\.openSupport/);
  assert.match(partner,/Report issue/);
 });
+
+test("admin support queue shows categories and supports assignment and resolution",()=>{
+ const admin=fs.readFileSync(path.join(root,"src/admin-access.js"),"utf8");
+ assert.match(admin,/id,user_id,order_id,category,subject,message,priority,status,assigned_to,created_at/);
+ assert.match(admin,/x\.category\|\|"general"/);
+ assert.match(admin,/admin_assign_support_ticket/);
+ assert.match(admin,/admin_update_support_ticket/);
+});
