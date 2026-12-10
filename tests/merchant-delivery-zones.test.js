@@ -20,3 +20,12 @@ test("delivery zone coverage is enforced in both quote and order creation",()=>{
  assert.match(sql,/create or replace function public\.create_order_from_cart/i);
  assert.match(sql,/outside the store delivery area/i);
 });
+
+const inventorySql=fs.readFileSync(path.join(root,"supabase/migrations/20261210201500_merchant_inventory_history.sql"),"utf8");
+test("merchant inventory history is scoped to approved store ownership",()=>{
+ assert.match(inventorySql,/private\.has_approved_role\('merchant'::public\.univery_role\)/i);
+ assert.match(inventorySql,/b\.owner_id=v_uid and b\.status='approved'/i);
+ assert.match(inventorySql,/a\.action='merchant\.inventory_adjusted'/i);
+ assert.match(partner,/merchant_list_inventory_history/);
+ assert.match(partner,/merchantInventoryHistoryMarkup/);
+});
