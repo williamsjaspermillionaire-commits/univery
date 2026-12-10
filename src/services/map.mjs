@@ -211,8 +211,20 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
       activeLayer.on("tileerror", () => {
         osmErrors += 1;
         if (osmErrors < 3 || map.getContainer().querySelector(".univery-map-iframe-fallback")) return;
-        mountEmbeddedMapFallback(map.getContainer(), { businesses, places: getPlaces() });
-        onStatus("Showing the coordinate-accurate OpenStreetMap backup.");
+        void Promise.resolve(getPlaces()).then((places) => {
+          if (!map.getContainer().isConnected) return;
+          mountEmbeddedMapFallback(map.getContainer(), { businesses, places: Array.isArray(places) ? places : [] });
+          onStatus("Showing the coordinate-accurate OpenStreetMap backup.");
+        }).catch((error) => {
+          console.warn("[map] Public-place data could not be loaded for the tile fallback", {
+            code: error?.code || "unknown",
+            status: error?.status || null
+          });
+          if (map.getContainer().isConnected) {
+            mountEmbeddedMapFallback(map.getContainer(), { businesses, places: [] });
+            onStatus("Showing the coordinate-accurate map; public-place data is temporarily unavailable.");
+          }
+        });
       });
       if (previousLayer && map.hasLayer(previousLayer)) map.removeLayer(previousLayer);
       onStatus("Using the OpenStreetMap backup.");
@@ -504,7 +516,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     window.requestAnimationFrame(() => {
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
-    addUniveryBasemap(map, L, setSummary, businesses, () => allItems.filter((item) => item.kind === "place"));
+    addUniveryBasemap(map, L, setSummary, businesses, loadCampusPlaces);
     const areaBounds = L.latLngBounds(
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
@@ -855,15 +867,6 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         });
       });
       renderList();
-      const compatibilityFallbackActive = updateEmbeddedMapFallback(node, {
-        businesses,
-        places: currentPlaces
-      });
-      if (compatibilityFallbackActive) {
-        setSummary(places.length + " verified public places and " + visibleBusinesses.length
-          + " approved UNIVERY businesses shown on the OpenStreetMap compatibility map. Pin placement is approximate in this mode.");
-        return cleanup;
-      }
       refreshMarkers();
       setSummary(places.length
         ? places.length + " verified public places and " + visibleBusinesses.length + " approved UNIVERY businesses · " + deliveryZones.length + " active delivery zones outlined · choose a result to zoom to it"
