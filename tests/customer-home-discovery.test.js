@@ -113,7 +113,7 @@ test("live customer home previews approved listings and shows the campus map on 
   assert.match(host.innerHTML, /Public pins are source-reviewed directory entries/);
   assert.match(host.innerHTML, /campus-locate-me/);
   assert.match(host.innerHTML, /Alakahia and Umoku/);
-  assert.match(host.innerHTML, /Choose walking, bicycle, motorbike, bus or public-transport directions/);
+  assert.match(host.innerHTML, /Choose walking, bicycle, motorbike or bus directions/);
   assert.match(host.innerHTML, /class="filter-pill/);
   assert.equal((host.innerHTML.match(/class="product-card live-product-card"/g) || []).length, 5);
 
