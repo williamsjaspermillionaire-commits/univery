@@ -1013,3 +1013,5 @@ body[data-admin-portal="true"] .admin-location-select input{
     min-height:250px;
   }
 }
+
+.admin-readiness-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.admin-readiness-item{display:grid;gap:8px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);text-decoration:none;transition:transform .18s ease,border-color .18s ease}.admin-readiness-item:hover{transform:translateY(-2px);border-color:var(--brand)}.admin-readiness-item>span{font-size:12px;font-weight:750}.admin-readiness-item>strong{font-size:28px;line-height:1.1}.admin-readiness-item>small{font-size:11px;color:var(--muted);line-height:1.4}@media(max-width:760px){.admin-readiness-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.admin-readiness-item{transition:none}}
