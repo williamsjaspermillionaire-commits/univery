@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusFallbackItems, normalizeCampusPlaceFeature } from "../src/services/map.mjs";
+import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusFallbackItems, normalizeCampusPlaceFeature, projectCampusPoint } from "../src/services/map.mjs";
 
 test("map remains bounded to the Choba launch corridor", () => {
   assert.deepEqual(CAMPUS_PLACE_BOUNDS, { west: 6.86, south: 4.85, east: 6.99, north: 4.96 });
@@ -43,6 +43,16 @@ test("Geoapify candidates normalize source identities and reject unusable places
   });
   assert.equal(normalizeCampusPlaceFeature({ properties: {}, geometry: { coordinates: [6.91, 4.89] } }), null);
   assert.equal(normalizeCampusPlaceFeature({ properties: { address_line1: "Unlabeled street" }, geometry: { coordinates: [6.91, 4.89] } }), null);
+});
+
+test("fallback map projects geographic coordinates using Web Mercator world pixels", () => {
+  const west = projectCampusPoint(4.9, 6.86, 14);
+  const east = projectCampusPoint(4.9, 6.99, 14);
+  const north = projectCampusPoint(4.96, 6.91, 14);
+  const south = projectCampusPoint(4.85, 6.91, 14);
+  assert.ok(east.x > west.x, "east longitude must project to the right");
+  assert.ok(south.y > north.y, "south latitude must project lower on screen");
+  assert.ok(Math.abs(east.x - west.x) > 1000, "campus longitude span should have a real projected distance");
 });
 
 test("compatibility fallback normalizes both public and merchant coordinates and rejects out-of-bounds rows", () => {
@@ -269,12 +279,13 @@ test("customer campus map applies hard pan bounds to the Choba area", async () =
   assert.match(source, /map\.setMaxBoundsViscosity\(1\)/);
 });
 
-test("campus map has a no-Leaflet embedded fallback and a tile-failure fallback", async () => {
+test("campus map has a coordinate-projected tile fallback when Leaflet is unavailable", async () => {
   const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
   assert.match(source, /function mountEmbeddedMapFallback/);
-  assert.match(source, /openstreetmap\.org\/export\/embed\.html/);
-  assert.match(source, /Showing the OpenStreetMap backup with mapped public-place pins/);
-  assert.match(source, /updateEmbeddedMapFallback\(node, \{\s*businesses,\s*places: currentPlaces\s*\}\)/);
+  assert.match(source, /projectCampusPoint\(item\.lat, item\.lon, zoom\)/);
+  assert.match(source, /basemaps\.cartocdn\.com\/light_all/);
+  assert.doesNotMatch(source, /openstreetmap\.org\/export\/embed\.html/);
+  assert.match(source, /Showing the coordinate-accurate OpenStreetMap backup/);
   assert.match(source, /async function mountCampusMapFallback[\s\S]*?places = await loadCampusPlaces\(\)/);
   assert.match(source, /if \(!window\.L\)/);
 });
