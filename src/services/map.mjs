@@ -34,6 +34,31 @@ export function projectCampusPoint(latitude, longitude, zoom) {
   };
 }
 
+export function clampCampusMapCenter(center, zoom, width, height) {
+  const viewportWidth = Math.max(1, Number(width) || 1);
+  const viewportHeight = Math.max(1, Number(height) || 1);
+  const boundsNorthWest = projectCampusPoint(CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.west, zoom);
+  const boundsSouthEast = projectCampusPoint(CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.east, zoom);
+  const pixelsPerWorldUnit = Math.min(
+    viewportWidth / (boundsSouthEast.x - boundsNorthWest.x),
+    viewportHeight / (boundsSouthEast.y - boundsNorthWest.y)
+  );
+  const viewWidth = viewportWidth / pixelsPerWorldUnit;
+  const viewHeight = viewportHeight / pixelsPerWorldUnit;
+  const requested = projectCampusPoint(center.lat, center.lon, zoom);
+  const minX = boundsNorthWest.x + viewWidth / 2;
+  const maxX = boundsSouthEast.x - viewWidth / 2;
+  const minY = boundsNorthWest.y + viewHeight / 2;
+  const maxY = boundsSouthEast.y - viewHeight / 2;
+  const x = minX > maxX ? (boundsNorthWest.x + boundsSouthEast.x) / 2 : Math.max(minX, Math.min(maxX, requested.x));
+  const y = minY > maxY ? (boundsNorthWest.y + boundsSouthEast.y) / 2 : Math.max(minY, Math.min(maxY, requested.y));
+  const world = 256 * (2 ** Number(zoom));
+  const longitude = x / world * 360 - 180;
+  const mercator = Math.PI - 2 * Math.PI * y / world;
+  const latitude = 180 / Math.PI * Math.atan(Math.sinh(mercator));
+  return { lat: latitude, lon: longitude };
+}
+
 function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [] } = {}) {
   if (!container) return () => {};
   container.replaceChildren();
@@ -107,10 +132,8 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   const render = () => {
     const width = Math.max(1, mapRoot.clientWidth);
     const height = Math.max(1, mapRoot.clientHeight);
+    center = clampCampusMapCenter(center, zoom, width, height);
     const centerPoint = projectCampusPoint(center.lat, center.lon, zoom);
-    const scale = Math.min(width, height) / Math.max(1, Math.min(width, height));
-    const worldPerPixel = (256 * (2 ** zoom)) / (256 * (2 ** zoom));
-    void scale; void worldPerPixel;
     const boundsA = projectCampusPoint(CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west, zoom);
     const boundsB = projectCampusPoint(CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east, zoom);
     const projectedWidth = boundsB.x - boundsA.x;
@@ -523,11 +546,16 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
     );
-    map.setMaxBounds(areaBounds);
+    map.setMaxBounds(areaBounds, { padding: [0, 0] });
     map.setMaxBoundsViscosity(1);
     map.fitBounds(areaBounds, { padding: [12, 12] });
     map.setMinZoom(map.getZoom());
-    // Keep users inside the Choba launch corridor while allowing closer zoom.
+    map.on("drag", () => map.panInsideBounds(areaBounds, { animate: false }));
+    map.on("zoomend", () => {
+      if (map.getZoom() < map.getMinZoom()) map.setZoom(map.getMinZoom(), { animate: false });
+      map.panInsideBounds(areaBounds, { animate: false });
+    });
+    // Hard-lock both map renderers to the Choba/UNIPORT service bounds.
 
     const allItems = [];
     function filteredItems() {
