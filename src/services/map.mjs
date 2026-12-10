@@ -66,7 +66,7 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   container.style.overflow = "hidden";
   const mapRoot = document.createElement("div");
   mapRoot.className = "univery-coordinate-map";
-  mapRoot.setAttribute("role", "img");
+  mapRoot.setAttribute("role", "application");
   mapRoot.setAttribute("aria-label", title + ". Public-place and UNIVERY business markers are positioned using their latitude and longitude.");
   Object.assign(mapRoot.style, { position: "absolute", inset: "0", overflow: "hidden", background: "#e8e6df", touchAction: "pan-y" });
   container.appendChild(mapRoot);
@@ -81,7 +81,7 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   mapRoot.append(tileLayer, routeLayer, markerLayer);
 
   const attribution = document.createElement("div");
-  attribution.textContent = "© OpenStreetMap contributors · © CARTO";
+  attribution.textContent = "© OpenStreetMap contributors · © CARTO (backup tiles)";
   Object.assign(attribution.style, { position: "absolute", right: "5px", bottom: "4px", zIndex: "20", background: "#ffffffdd", color: "#333", padding: "3px 6px", borderRadius: "4px", font: "10px/1.3 sans-serif" });
   mapRoot.appendChild(attribution);
 
@@ -306,9 +306,10 @@ function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlac
       const previousLayer = activeLayer;
       let osmErrors = 0;
       let coordinateFallbackStarted = false;
-      activeLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      activeLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
         maxZoom: 19,
-        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
+        subdomains: "abcd",
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>'
       }).addTo(map);
       activeLayer.on("tileerror", () => {
         osmErrors += 1;
@@ -1236,7 +1237,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     if (!node.isConnected) return () => {};
     if (summary) {
       summary.textContent = places.length
-        ? places.length + " verified public places loaded in compatibility mode. Pin placement is approximate."
+        ? places.length + " verified public places loaded in compatibility mode using their mapped coordinates."
         : "Public place pins couldn't be loaded. Please check your connection and retry.";
     }
     return mountEmbeddedMapFallback(node, {
