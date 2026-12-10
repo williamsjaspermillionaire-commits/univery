@@ -2128,3 +2128,12 @@ html[data-theme="dark"] .product-review-form input,html[data-theme="dark"] .prod
 .notification-preference-row small{font-size:12px;color:var(--text-muted,#777)}
 .notification-preference-row input{width:20px;height:20px;flex:0 0 20px;accent-color:#9ecb00}
 html[data-theme="dark"] .notification-preference-row{border-color:rgba(255,255,255,.12)}
+
+
+.quiet-hours-form{display:grid;gap:9px;margin-top:10px;padding:14px;border:1px solid var(--border-subtle,rgba(21,21,21,.1));border-radius:15px;background:rgba(200,255,69,.055)}
+.quiet-hours-form>div{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+.quiet-hours-form label{display:grid;gap:5px;font-size:12px;font-weight:750}
+.quiet-hours-form input{min-height:40px;padding:8px 10px;border:1px solid var(--border-subtle,rgba(21,21,21,.2));border-radius:10px;background:var(--surface-card,#fff);color:var(--text-primary,#151515);font:inherit}
+.quiet-hours-form>small{font-size:11px;color:var(--text-muted,#777);line-height:1.4}
+html[data-theme="dark"] .quiet-hours-form{border-color:rgba(200,255,69,.16);background:rgba(200,255,69,.04)}
+html[data-theme="dark"] .quiet-hours-form input{background:#171816;color:#f7f7f2;border-color:rgba(255,255,255,.18)}
