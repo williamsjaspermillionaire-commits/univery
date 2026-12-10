@@ -2178,3 +2178,21 @@ html[data-theme="dark"] .partner-zone-form input:not([type="checkbox"]):not([typ
 .product-review-merchant-reply strong{font-size:12px}
 .product-review-merchant-reply p{margin:5px 0 0;line-height:1.55}
 html[data-theme="dark"] .product-review-merchant-reply{background:rgba(200,255,69,.05)}
+
+
+.partner-help-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.partner-help-grid article{padding:16px;border:1px solid var(--border-subtle,rgba(21,21,21,.12));border-radius:16px;background:var(--surface-card,rgba(247,247,242,.72))}
+.partner-help-grid strong{display:block;margin-bottom:6px}
+.partner-help-grid p{margin:0;color:var(--text-muted,#777);line-height:1.55;font-size:13px}
+.partner-support-card{width:min(100%,560px);max-height:min(88vh,820px);overflow:auto}
+.partner-support-card h2{margin:8px 0;font-size:clamp(22px,3vw,30px)}
+.partner-support-card>p{color:var(--text-muted,#777);line-height:1.55}
+.partner-support-card .partner-form{display:grid;gap:12px}
+.partner-support-card .partner-form label{display:grid;gap:7px;font-size:13px;font-weight:700}
+.partner-support-card .partner-form input,.partner-support-card .partner-form select,.partner-support-card .partner-form textarea{width:100%;min-height:44px;padding:11px 12px;border:1px solid var(--border-subtle,rgba(21,21,21,.18));border-radius:12px;background:var(--surface-card,#fff);color:var(--text-primary,#151515);font:inherit}
+.partner-support-card .partner-form textarea{min-height:120px;resize:vertical}
+.partner-support-card .partner-support-status{min-height:18px;margin:0;color:#a33;font-size:12px}
+.partner-support-card .partner-form button:disabled{opacity:.6;cursor:wait}
+html[data-theme="dark"] .partner-help-grid article{background:rgba(30,32,28,.82);border-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] .partner-support-card .partner-form input,html[data-theme="dark"] .partner-support-card .partner-form select,html[data-theme="dark"] .partner-support-card .partner-form textarea{background:#171816;color:#f7f7f2;border-color:rgba(255,255,255,.18)}
+@media(max-width:560px){.partner-help-grid{grid-template-columns:1fr}.partner-support-card{max-height:calc(100dvh - 28px)}}
