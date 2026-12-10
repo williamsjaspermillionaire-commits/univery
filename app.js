@@ -554,8 +554,16 @@
     const start = String(values.get("quiet_start") || ""), end = String(values.get("quiet_end") || "");
     if (Boolean(start) !== Boolean(end)) return showToast("Choose both quiet-hour times, or leave both blank.");
     try {
+      const current = notificationPreferencesState.preferences || {};
       const { error } = await window.UNIVERY_SUPABASE.from("notification_preferences").upsert({
-        user_id: runtime.user.id, quiet_hours_start: start || null, quiet_hours_end: end || null,
+        user_id: runtime.user.id,
+        order_updates: current.order_updates ?? true,
+        delivery_updates: current.delivery_updates ?? true,
+        promotions: current.promotions ?? false,
+        referrals: current.referrals ?? true,
+        chat_messages: current.chat_messages ?? true,
+        email_enabled: current.email_enabled ?? true,
+        quiet_hours_start: start || null, quiet_hours_end: end || null,
         timezone: "Africa/Lagos", updated_at: new Date().toISOString()
       }, { onConflict: "user_id" });
       if (error) throw error;
