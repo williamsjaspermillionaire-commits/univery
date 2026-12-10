@@ -278,8 +278,10 @@ test("campus map exposes in-app and Google directions for multiple travel modes"
   for (const mode of ["walk", "bicycle", "motorcycle", "bus"]) {
     assert.ok(source.includes('value: "' + mode + '"'));
   }
-  assert.match(source, /marker\.bindPopup\(popup, \{ className: "univery-directions-popup"/);
-  assert.match(source, /marker\.on\("popupopen", \(\) => \{ void showDirections\(item, "walk"\); \}\)/);
+  assert.match(source, /function showDirectionsChooser\(item\)/);
+  assert.match(source, /univery-map-directions-overlay/);
+  assert.match(source, /showDirectionsOverlay\(panel\)/);
+  assert.match(source, /marker\.on\("click", \(\) => \{/);
   assert.match(source, /select\.addEventListener\("change", \(\) => \{[\s\S]*?void showDirections\(item, select\.value\)/);
   assert.doesNotMatch(source, /marker\.on\("click", \(\) => window\.App\?\.openMerchant/);
   assert.match(source, /storeButton\.textContent = "View store"/);
