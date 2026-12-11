@@ -19,6 +19,9 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /getAirdropSceneState/);
   assert.match(moduleSource, /airdrop-package-y/);
   assert.match(moduleSource, /Parachute deployed/);
+  assert.match(moduleSource, /univery-airdrop-cargo-ramp/);
+  assert.match(moduleSource, /univery-airdrop-goods/);
+  assert.match(moduleSource, /univery-airdrop-terrain/);
   assert.match(moduleSource, /model-viewer/);
   assert.match(moduleSource, /cdn\.mint\.gg\/owned-artifacts/);
   assert.match(moduleSource, /camera-orbit/);
@@ -67,6 +70,11 @@ test("the cargo releases after the plane starts descending and the parachute fol
   assert.ok(lateDescent.packageY > releaseStart.packageY);
   assert.ok(mobile.packageY > releaseStart.packageY);
   assert.ok(mobile.packageY > lateDescent.packageY - 20);
+  assert.ok(getAirdropSceneState(0.35).rampOpen > 0, "cargo ramp should begin opening before release");
+  assert.ok(getAirdropSceneState(0.5).goodsDrop > 0.8, "goods should visibly leave the aircraft");
+  assert.ok(getAirdropSceneState(0.88).terrain > 0.8, "landing terrain should be visible before touchdown");
+  assert.ok(getAirdropSceneState(0.94).impact > 0.8, "package touchdown should trigger an impact");
+  assert.ok(getAirdropSceneState(1).landed > 0.99, "package should finish on the terrain");
 });
 
 test("3D model licence details are not displayed on the website", () => {
