@@ -3,6 +3,7 @@ import "./airdrop-hero.css";
 const SKY_IMAGE = "https://images.unsplash.com/photo-1761981532566-81ddefb41639?auto=format&fit=crop&fm=jpg&q=84&w=2400";
 const FALLBACK_AIRCRAFT_IMAGE = "https://images.unsplash.com/photo-1758265861883-0b85a8d6303e?auto=format&fit=crop&fm=jpg&q=82&w=2000";
 const AIRCRAFT_MODEL = "https://cdn.mint.gg/owned-artifacts/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98";
+const PARACHUTE_MODEL = "https://cdn.mint.gg/owned-artifacts/26a4da4f123339113f5f21efd0bfa34d3d1ce42b4175d5d5ea039b499ed09a10";
 const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
 
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
@@ -64,7 +65,9 @@ function markup() {
         </div>
         <div class="univery-airdrop-flight-tag" aria-hidden="true"><span class="univery-airdrop-live-dot"></span><span><b>UNIVERY AIR DELIVERY</b><small>THE JOURNEY STARTS ABOVE</small></span><strong>01 — 05</strong></div>
         <div class="univery-airdrop-package" aria-hidden="true">
-          <svg class="univery-airdrop-canopy" viewBox="0 0 420 250" role="presentation">
+          <model-viewer class="univery-airdrop-parachute" data-model-src="${PARACHUTE_MODEL}" alt="Open parachute carrying a delivery crate" camera-orbit="0deg 66deg 145%" camera-target="0m 0.62m 0m" field-of-view="34deg" environment-image="neutral" exposure="1.15" shadow-intensity="1.2" shadow-softness="1" tone-mapping="commerce" interaction-prompt="none" loading="lazy" reveal="auto" disable-zoom touch-action="pan-y"></model-viewer>
+          <div class="univery-airdrop-fallback-package">
+            <svg class="univery-airdrop-canopy" viewBox="0 0 420 250" role="presentation">
             <defs>
               <linearGradient id="univery-canopy-shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#f4f2e9"/><stop offset="1" stop-color="#c9c7bc"/></linearGradient>
               <linearGradient id="univery-canopy-lime" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e6ff9c"/><stop offset="1" stop-color="#9fce25"/></linearGradient>
@@ -82,6 +85,8 @@ function markup() {
             <span class="univery-airdrop-box-label">CAMPUS<br>ESSENTIALS</span>
           </div>
           <span class="univery-airdrop-package-shadow"></span>
+          </div>
+          <span class="univery-airdrop-drop-brand">UNIVERY</span>
         </div>
         <div class="univery-airdrop-caption" aria-live="polite">
           <span class="univery-airdrop-caption-index">01</span>
@@ -111,6 +116,7 @@ export function mountAirdropHero(root = document) {
   const plane = section.querySelector(".univery-airdrop-aircraft");
   const packageEl = section.querySelector(".univery-airdrop-package");
   const fallbackAircraft = section.querySelector(".univery-airdrop-fallback-aircraft");
+  const parachute = section.querySelector(".univery-airdrop-parachute");
   const captionIndex = section.querySelector(".univery-airdrop-caption-index");
   const captionTitle = section.querySelector(".univery-airdrop-caption-title");
   const captionDetail = section.querySelector(".univery-airdrop-caption-detail");
@@ -128,6 +134,8 @@ export function mountAirdropHero(root = document) {
   let lastStage = -1;
   let pointerFrame = 0;
   let pointer = null;
+  let parachuteRequested = false;
+  const modelViewerReady = loadModelViewer().then(() => true).catch(() => false);
 
   const render = () => {
     frame = 0;
@@ -141,6 +149,12 @@ export function mountAirdropHero(root = document) {
     const landed = smooth(0.92, 1, p);
 
     sticky.style.setProperty("--airdrop-progress", p.toFixed(4));
+    if (p > 0.30 && !parachuteRequested) {
+      parachuteRequested = true;
+      modelViewerReady.then((ready) => {
+        if (ready && parachute && !parachute.hasAttribute("src")) parachute.setAttribute("src", parachute.dataset.modelSrc);
+      });
+    }
     sticky.style.setProperty("--airdrop-plane-scale", (0.92 + approach * 0.42).toFixed(3));
     sticky.style.setProperty("--airdrop-plane-y", (approach * -5).toFixed(2) + "vh");
     sticky.style.setProperty("--airdrop-plane-opacity", (1 - smooth(0.36, 0.56, p) * 0.88).toFixed(3));
@@ -183,8 +197,10 @@ export function mountAirdropHero(root = document) {
     schedule();
   }, { once: true });
   plane?.addEventListener("error", () => sticky.classList.add("airdrop-model-fallback"), { once: true });
+  parachute?.addEventListener("load", () => sticky.classList.add("airdrop-parachute-ready"), { once: true });
+  parachute?.addEventListener("error", () => sticky.classList.add("airdrop-parachute-fallback"), { once: true });
   fallbackAircraft?.addEventListener("error", () => sticky.classList.add("airdrop-image-fallback"), { once: true });
-  loadModelViewer().catch(() => sticky.classList.add("airdrop-model-fallback"));
+  modelViewerReady.then((ready) => { if (!ready) sticky.classList.add("airdrop-model-fallback", "airdrop-parachute-fallback"); });
 
   if (reduced) {
     section.classList.add("airdrop-reduced-motion");
