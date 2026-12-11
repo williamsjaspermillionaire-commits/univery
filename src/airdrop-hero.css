@@ -8,7 +8,6 @@
 .univery-airdrop-sticky.airdrop-model-ready .univery-airdrop-fallback-aircraft{opacity:0;visibility:hidden}
 .univery-airdrop-aircraft{position:absolute;z-index:4;top:1%;left:34%;width:76%;height:94%;background:transparent;--poster-color:transparent;--progress-bar-color:#c8ff45;--progress-mask:transparent;transform:translate3d(var(--airdrop-pointer-x),calc(var(--airdrop-plane-y,-30vh) + var(--airdrop-pointer-y)),0) rotate(var(--airdrop-plane-bank,0deg)) scale(var(--airdrop-plane-scale,.94));transform-origin:52% 48%;opacity:var(--airdrop-plane-opacity,1);filter:drop-shadow(0 26px 34px rgba(8,19,29,.24));will-change:transform,opacity;transition:filter .5s ease}
 .univery-airdrop-sticky.airdrop-model-fallback .univery-airdrop-aircraft{display:none}
-.univery-airdrop-credits{position:absolute;z-index:8;right:16px;bottom:48px;display:grid;gap:4px;max-width:min(360px,42vw);padding:9px 12px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(12,22,30,.42);color:rgba(247,247,242,.72);font-size:8px;line-height:1.45;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .univery-airdrop-credits a{color:#d7ff83;text-decoration:underline;text-decoration-color:rgba(215,255,131,.5);text-underline-offset:2px}
 .univery-airdrop-credits a:hover{color:#fff}
 .univery-airdrop-sky:after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,rgba(7,17,26,.74) 0%,rgba(7,17,26,.43) 38%,rgba(7,17,26,.03) 76%),linear-gradient(0deg,rgba(7,17,26,.46),transparent 34%,rgba(7,17,26,.08))}
