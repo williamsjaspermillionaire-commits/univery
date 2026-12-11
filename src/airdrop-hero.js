@@ -135,8 +135,23 @@ export function mountAirdropHero(root = document) {
   const render = () => {
     frame = 0;
     const rect = section.getBoundingClientRect();
-    const scrollable = Math.max(1, section.offsetHeight - window.innerHeight);
-    const p = reduced ? 0.52 : clamp(-rect.top / scrollable);
+    const nav = site.querySelector(".topbar");
+    const navBottom = Math.max(0, nav?.getBoundingClientRect().bottom || 0);
+    const sceneHeight = Math.max(1, window.innerHeight - navBottom);
+    const sceneActive = rect.top <= navBottom && rect.bottom >= window.innerHeight;
+
+    // Some mobile browser/layout ancestors disable position:sticky. Pin the scene
+    // explicitly while its story section crosses the viewport, then release it.
+    sticky.style.position = sceneActive ? "fixed" : "absolute";
+    sticky.style.top = sceneActive ? navBottom + "px" : (rect.top > navBottom ? "0px" : Math.max(0, section.offsetHeight - sceneHeight) + "px");
+    sticky.style.left = "0";
+    sticky.style.width = "100%";
+    sticky.style.height = sceneHeight + "px";
+    sticky.style.maxHeight = "none";
+    sticky.style.zIndex = "1";
+
+    const scrollable = Math.max(1, section.offsetHeight - sceneHeight);
+    const p = reduced ? 0.52 : clamp((navBottom - rect.top) / scrollable);
     const state = getAirdropSceneState(p, window.matchMedia?.("(max-width: 760px)")?.matches === true);
 
     sticky.style.setProperty("--airdrop-progress", state.progress.toFixed(4));
