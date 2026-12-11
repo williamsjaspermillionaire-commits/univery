@@ -1,4 +1,5 @@
 import "./public-home.css";
+import { mountAirdropHero } from "./airdrop-hero.js";
 import { POLICY_COPY } from "./legal.js";
 
 const root = document.getElementById("app");
@@ -253,6 +254,7 @@ export function renderPublicHome() {
       </div></footer>${policyDialog()}
     </div>`;
 
+  mountAirdropHero(root);
   const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const particleCanvas = root.querySelector(".public-particle-canvas");
   const particleHost = particleCanvas?.parentElement;
