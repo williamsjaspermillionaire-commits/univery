@@ -161,6 +161,7 @@ export function mountAirdropHero(root = document) {
     sticky.style.setProperty("--airdrop-release", release.toFixed(3));
     sticky.style.setProperty("--airdrop-canopy", canopyOpen.toFixed(3));
     sticky.style.setProperty("--airdrop-canopy-scale", (0.12 + canopyOpen * 0.88).toFixed(3));
+    sticky.style.setProperty("--airdrop-parachute-scale", (0.42 + canopyOpen * 0.58).toFixed(3));
     sticky.style.setProperty("--airdrop-package-y", (release * 6 + descent * (mobile ? 37 : 42)).toFixed(2) + "vh");
     sticky.style.setProperty("--airdrop-package-scale", (0.64 + release * 0.22 + descent * 0.3).toFixed(3));
     sticky.style.setProperty("--airdrop-package-tilt", (Math.sin(p * Math.PI * 8) * (1 - landed) * 3.2).toFixed(2) + "deg");
@@ -208,6 +209,7 @@ export function mountAirdropHero(root = document) {
     packageEl.style.setProperty("--airdrop-package-opacity", "1");
     packageEl.style.setProperty("--airdrop-canopy", "1");
     packageEl.style.setProperty("--airdrop-canopy-scale", "1");
+    packageEl.style.setProperty("--airdrop-parachute-scale", "1");
     packageEl.style.setProperty("--airdrop-package-y", "12vh");
   } else {
     window.addEventListener("scroll", schedule, { passive: true });
