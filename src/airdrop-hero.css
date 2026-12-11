@@ -37,7 +37,7 @@
 .univery-airdrop-box-tape{position:absolute;top:0;right:0;left:0;height:17%;background:rgba(245,226,193,.3)}
 .univery-airdrop-box-brand{position:absolute;top:25%;left:13%;color:#151515;font-size:clamp(16px,2vw,28px);font-weight:950;letter-spacing:-2px}
 .univery-airdrop-box-label{position:absolute;right:10%;bottom:12%;color:#362719;font-size:clamp(5px,.65vw,8px);font-weight:900;line-height:1.25;letter-spacing:1px}
-.univery-airdrop-package-shadow{position:absolute;top:78%;left:50%;width:24%;height:5%;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(15px);transform:translateX(-50%) scale(calc(1 + var(--airdrop-landed,0)*1.6));opacity:var(--airdrop-shadow-opacity,.25)}
+.univery-airdrop-package-shadow{position:absolute;top:78%;left:50%;width:24%;height:5%;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(15px);transform:translateX(-50%) scale(var(--airdrop-shadow-scale,1));opacity:var(--airdrop-shadow-opacity,.25)}
 .univery-airdrop-caption{position:absolute;z-index:7;right:max(5vw,calc((100vw - 1320px)/2));bottom:clamp(88px,13vh,145px);display:flex;align-items:center;gap:14px;max-width:330px;padding:14px 17px;border:1px solid rgba(255,255,255,.2);border-radius:15px;background:rgba(15,24,31,.32);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 16px 40px rgba(0,0,0,.12)}
 .univery-airdrop-caption-index{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#c8ff45;color:#151515;font-size:12px;font-weight:950}
 .univery-airdrop-caption>span:last-child{display:grid;gap:4px}
