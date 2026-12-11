@@ -27,7 +27,7 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /airdrop-parachute-ready/);
   assert.match(moduleSource, /Delivery, made simple/);
   assert.match(styles, /height:360vh/);
-  assert.match(styles, /var\\(--airdrop-plane-y/);
+  assert.ok(styles.includes("var(--airdrop-plane-y"), "CSS must apply the scroll-driven vertical aircraft position");
 });
 
 test("airdrop hero adapts to small screens and reduced-motion preferences", () => {
