@@ -12,6 +12,7 @@ const smooth = (start, end, value) => {
 };
 
 function loadModelViewer() {
+  if (!("customElements" in window)) return Promise.reject(new Error("Custom elements are not supported"));
   if (customElements.get("model-viewer")) return Promise.resolve();
   let script = document.querySelector('script[data-univery-model-viewer]');
   if (!script) {
@@ -21,8 +22,10 @@ function loadModelViewer() {
     script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
     script.crossOrigin = "anonymous";
     script.dataset.univeryModelViewer = "true";
+    script.onerror = () => { script.dataset.failed = "true"; };
     document.head.append(script);
   }
+  if (script.dataset.failed === "true") return Promise.reject(new Error("3D viewer could not be loaded"));
   return customElements.whenDefined("model-viewer");
 }
 
@@ -120,7 +123,7 @@ export function mountAirdropHero(root = document) {
     frame = 0;
     const rect = section.getBoundingClientRect();
     const scrollable = Math.max(1, section.offsetHeight - window.innerHeight);
-    const p = reduced ? 0 : clamp(-rect.top / scrollable);
+    const p = reduced ? 0.72 : clamp(-rect.top / scrollable);
     const approach = smooth(0.02, 0.38, p);
     const release = smooth(0.32, 0.47, p);
     const canopyOpen = smooth(0.47, 0.66, p);
