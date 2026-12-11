@@ -69,8 +69,7 @@ test("the cargo releases after the plane starts descending and the parachute fol
   assert.ok(mobile.packageY > lateDescent.packageY - 20);
 });
 
-test("CC0 model and Apache viewer credits are visible on the website", () => {
-  assert.ok(moduleSource.includes("Mint · CC0 1.0"));
-  assert.ok(moduleSource.includes("Apache-2.0"));
-  assert.ok(moduleSource.includes("creativecommons.org/publicdomain/zero/1.0/"));
+test("3D model licence details are not displayed on the website", () => {
+  assert.ok(!moduleSource.includes("univery-airdrop-credits"));
+  assert.ok(!moduleSource.includes("Mint · CC0 1.0"));
 });
