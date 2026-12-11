@@ -1,4 +1,4 @@
-const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+export const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const smooth = (start, end, value) => {
   const t = clamp((value - start) / (end - start));
   return t * t * (3 - 2 * t);
