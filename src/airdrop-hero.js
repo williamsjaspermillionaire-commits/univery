@@ -1,6 +1,9 @@
 import "./airdrop-hero.css";
 
-const AIRCRAFT_IMAGE = "https://images.unsplash.com/photo-1758265861883-0b85a8d6303e?auto=format&fit=crop&fm=jpg&q=88&w=2600";
+const SKY_IMAGE = "https://images.unsplash.com/photo-1761981532566-81ddefb41639?auto=format&fit=crop&fm=jpg&q=84&w=2400";
+const FALLBACK_AIRCRAFT_IMAGE = "https://images.unsplash.com/photo-1758265861883-0b85a8d6303e?auto=format&fit=crop&fm=jpg&q=82&w=2000";
+const AIRCRAFT_MODEL = "https://cdn.mint.gg/owned-artifacts/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98";
+const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
 
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const smooth = (start, end, value) => {
@@ -8,13 +11,30 @@ const smooth = (start, end, value) => {
   return t * t * (3 - 2 * t);
 };
 
+function loadModelViewer() {
+  if (customElements.get("model-viewer")) return Promise.resolve();
+  let script = document.querySelector('script[data-univery-model-viewer]');
+  if (!script) {
+    script = document.createElement("script");
+    script.type = "module";
+    script.src = MODEL_VIEWER_SCRIPT;
+    script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
+    script.crossOrigin = "anonymous";
+    script.dataset.univeryModelViewer = "true";
+    document.head.append(script);
+  }
+  return customElements.whenDefined("model-viewer");
+}
+
 function markup() {
   return `
     <section class="univery-airdrop-story" data-airdrop-story aria-label="UNIVERY delivery story">
       <div class="univery-airdrop-sticky">
         <div class="univery-airdrop-sky" aria-hidden="true">
+          <img class="univery-airdrop-sky-photo" src="${SKY_IMAGE}" alt="" fetchpriority="high" decoding="async">
           <div class="univery-airdrop-clouds univery-airdrop-clouds-back"></div>
-          <img class="univery-airdrop-aircraft" src="${AIRCRAFT_IMAGE}" alt="" fetchpriority="high" decoding="async">
+          <img class="univery-airdrop-fallback-aircraft" src="${FALLBACK_AIRCRAFT_IMAGE}" alt="" decoding="async">
+          <model-viewer class="univery-airdrop-aircraft" src="${AIRCRAFT_MODEL}" alt="Four-engine cargo transport aircraft in flight" camera-orbit="-34deg 68deg 165%" camera-target="0m 0.12m 0m" field-of-view="34deg" environment-image="neutral" exposure="1.12" shadow-intensity="1.1" shadow-softness="0.9" tone-mapping="commerce" interaction-prompt="none" loading="eager" reveal="auto" disable-zoom touch-action="pan-y" aria-label="Interactive 3D cargo aircraft"></model-viewer>
           <div class="univery-airdrop-clouds univery-airdrop-clouds-front"></div>
           <div class="univery-airdrop-horizon"></div>
         </div>
@@ -56,6 +76,7 @@ function markup() {
         </div>
         <div class="univery-airdrop-scroll-cue"><span>SCROLL TO FOLLOW THE DELIVERY</span><i></i></div>
         <div class="univery-airdrop-progress" aria-hidden="true"><span></span></div>
+        <a class="univery-airdrop-model-credit" href="https://mint.gg/free-3d-models/cargo-transport-plane" target="_blank" rel="noopener noreferrer">3D aircraft model · CC0</a>
       </div>
     </section>`;
 }
@@ -76,7 +97,7 @@ export function mountAirdropHero(root = document) {
   const sticky = section.querySelector(".univery-airdrop-sticky");
   const plane = section.querySelector(".univery-airdrop-aircraft");
   const packageEl = section.querySelector(".univery-airdrop-package");
-  const canopy = section.querySelector(".univery-airdrop-canopy");
+  const fallbackAircraft = section.querySelector(".univery-airdrop-fallback-aircraft");
   const captionIndex = section.querySelector(".univery-airdrop-caption-index");
   const captionTitle = section.querySelector(".univery-airdrop-caption-title");
   const captionDetail = section.querySelector(".univery-airdrop-caption-detail");
@@ -107,17 +128,26 @@ export function mountAirdropHero(root = document) {
     const landed = smooth(0.92, 1, p);
 
     sticky.style.setProperty("--airdrop-progress", p.toFixed(4));
-    sticky.style.setProperty("--airdrop-plane-scale", (1.02 + approach * 0.52).toFixed(3));
-    sticky.style.setProperty("--airdrop-plane-y", (approach * -7).toFixed(2) + "vh");
-    sticky.style.setProperty("--airdrop-plane-opacity", (1 - smooth(0.36, 0.56, p) * 0.82).toFixed(3));
+    sticky.style.setProperty("--airdrop-plane-scale", (0.92 + approach * 0.42).toFixed(3));
+    sticky.style.setProperty("--airdrop-plane-y", (approach * -5).toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-plane-opacity", (1 - smooth(0.36, 0.56, p) * 0.88).toFixed(3));
     sticky.style.setProperty("--airdrop-release", release.toFixed(3));
     sticky.style.setProperty("--airdrop-canopy", canopyOpen.toFixed(3));
-    sticky.style.setProperty("--airdrop-package-y", (release * 7 + descent * (mobile ? 39 : 43)).toFixed(2) + "vh");
-    sticky.style.setProperty("--airdrop-package-scale", (0.66 + release * 0.22 + descent * 0.28).toFixed(3));
+    sticky.style.setProperty("--airdrop-canopy-scale", (0.12 + canopyOpen * 0.88).toFixed(3));
+    sticky.style.setProperty("--airdrop-package-y", (release * 6 + descent * (mobile ? 37 : 42)).toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-package-scale", (0.64 + release * 0.22 + descent * 0.3).toFixed(3));
     sticky.style.setProperty("--airdrop-package-tilt", (Math.sin(p * Math.PI * 8) * (1 - landed) * 3.2).toFixed(2) + "deg");
     sticky.style.setProperty("--airdrop-package-opacity", smooth(0.33, 0.43, p).toFixed(3));
     sticky.style.setProperty("--airdrop-landed", landed.toFixed(3));
+    sticky.style.setProperty("--airdrop-shadow-opacity", (0.25 + landed * 0.65).toFixed(3));
     progressBar.style.transform = "scaleX(" + p + ")";
+
+    if (plane?.loaded) {
+      const azimuth = -34 + approach * 24;
+      const polar = 68 - approach * 10;
+      const radius = 165 - approach * 74;
+      plane.cameraOrbit = azimuth.toFixed(1) + "deg " + polar.toFixed(1) + "deg " + radius.toFixed(1) + "%";
+    }
 
     const stage = p < 0.33 ? 0 : p < 0.48 ? 1 : p < 0.67 ? 2 : p < 0.91 ? 3 : 4;
     if (stage !== lastStage) {
@@ -133,15 +163,21 @@ export function mountAirdropHero(root = document) {
     if (!frame) frame = window.requestAnimationFrame(render);
   };
 
-  if (plane) {
-    plane.addEventListener("load", schedule, { once: true });
-    plane.addEventListener("error", () => sticky.classList.add("airdrop-image-fallback"), { once: true });
-  }
+  plane?.addEventListener("load", () => {
+    sticky.classList.add("airdrop-model-ready");
+    fallbackAircraft?.setAttribute("hidden", "");
+    schedule();
+  }, { once: true });
+  plane?.addEventListener("error", () => sticky.classList.add("airdrop-model-fallback"), { once: true });
+  fallbackAircraft?.addEventListener("error", () => sticky.classList.add("airdrop-image-fallback"), { once: true });
+  loadModelViewer().catch(() => sticky.classList.add("airdrop-model-fallback"));
+
   if (reduced) {
     section.classList.add("airdrop-reduced-motion");
     sticky.dataset.airdropStage = "0";
     packageEl.style.setProperty("--airdrop-package-opacity", "1");
     packageEl.style.setProperty("--airdrop-canopy", "1");
+    packageEl.style.setProperty("--airdrop-canopy-scale", "1");
     packageEl.style.setProperty("--airdrop-package-y", "12vh");
   } else {
     window.addEventListener("scroll", schedule, { passive: true });
