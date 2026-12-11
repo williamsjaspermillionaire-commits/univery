@@ -14,19 +14,29 @@ const smooth = (start, end, value) => {
 function loadModelViewer() {
   if (!("customElements" in window)) return Promise.reject(new Error("Custom elements are not supported"));
   if (customElements.get("model-viewer")) return Promise.resolve();
-  let script = document.querySelector('script[data-univery-model-viewer]');
-  if (!script) {
-    script = document.createElement("script");
-    script.type = "module";
-    script.src = MODEL_VIEWER_SCRIPT;
-    script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
-    script.crossOrigin = "anonymous";
-    script.dataset.univeryModelViewer = "true";
-    script.onerror = () => { script.dataset.failed = "true"; };
-    document.head.append(script);
-  }
-  if (script.dataset.failed === "true") return Promise.reject(new Error("3D viewer could not be loaded"));
-  return customElements.whenDefined("model-viewer");
+  return new Promise((resolve, reject) => {
+    let script = document.querySelector('script[data-univery-model-viewer]');
+    if (script?.dataset.failed === "true") {
+      reject(new Error("3D viewer could not be loaded"));
+      return;
+    }
+    if (!script) {
+      script = document.createElement("script");
+      script.type = "module";
+      script.src = MODEL_VIEWER_SCRIPT;
+      script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
+      script.crossOrigin = "anonymous";
+      script.dataset.univeryModelViewer = "true";
+      script.onerror = () => {
+        script.dataset.failed = "true";
+        reject(new Error("3D viewer could not be loaded"));
+      };
+      document.head.append(script);
+    } else {
+      script.addEventListener("error", () => reject(new Error("3D viewer could not be loaded")), { once: true });
+    }
+    customElements.whenDefined("model-viewer").then(resolve);
+  });
 }
 
 function markup() {
@@ -143,6 +153,7 @@ export function mountAirdropHero(root = document) {
     sticky.style.setProperty("--airdrop-package-opacity", smooth(0.33, 0.43, p).toFixed(3));
     sticky.style.setProperty("--airdrop-landed", landed.toFixed(3));
     sticky.style.setProperty("--airdrop-shadow-opacity", (0.25 + landed * 0.65).toFixed(3));
+    sticky.style.setProperty("--airdrop-shadow-scale", (1 + landed * 1.6).toFixed(3));
     progressBar.style.transform = "scaleX(" + p + ")";
 
     if (plane?.loaded) {
