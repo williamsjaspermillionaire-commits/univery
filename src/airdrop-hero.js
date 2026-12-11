@@ -1,41 +1,11 @@
 import "./airdrop-hero.css";
+import { clamp, getAirdropSceneState } from "./airdrop-timeline.mjs";
 
 const SKY_IMAGE = "https://images.unsplash.com/photo-1761981532566-81ddefb41639?auto=format&fit=crop&fm=jpg&q=84&w=2400";
 const FALLBACK_AIRCRAFT_IMAGE = "https://images.unsplash.com/photo-1758265861883-0b85a8d6303e?auto=format&fit=crop&fm=jpg&q=82&w=2000";
 const AIRCRAFT_MODEL = "https://cdn.mint.gg/owned-artifacts/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98";
 const PARACHUTE_MODEL = "https://cdn.mint.gg/owned-artifacts/26a4da4f123339113f5f21efd0bfa34d3d1ce42b4175d5d5ea039b499ed09a10";
 const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
-
-const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
-const smooth = (start, end, value) => {
-  const t = clamp((value - start) / (end - start));
-  return t * t * (3 - 2 * t);
-};
-
-export function getAirdropSceneState(progress, isMobile = false) {
-  const p = clamp(Number.isFinite(progress) ? progress : 0);
-  const planeTravel = smooth(0, 0.62, p);
-  const release = smooth(0.34, 0.46, p);
-  const canopyOpen = smooth(0.43, 0.58, p);
-  const descent = smooth(0.49, 0.94, p);
-  const landed = smooth(0.92, 1, p);
-
-  return {
-    progress: p,
-    planeY: -30 + planeTravel * 124,
-    planeScale: 0.94 + smooth(0.18, 0.62, p) * 0.12,
-    planeOpacity: 1 - smooth(0.66, 0.78, p) * 0.96,
-    planeBank: Math.sin(p * Math.PI * 2.2) * (1 - smooth(0.52, 0.72, p)) * 2.2,
-    release,
-    canopyOpen,
-    descent,
-    packageY: (isMobile ? 27 : 35) + descent * (isMobile ? 78 : 82),
-    packageScale: 0.72 + release * 0.16 + descent * 0.2,
-    packageTilt: Math.sin(p * Math.PI * 7) * (1 - landed) * 2.2,
-    packageOpacity: smooth(0.35, 0.41, p),
-    landed
-  };
-}
 
 function loadModelViewer() {
   if (!("customElements" in window)) return Promise.reject(new Error("Custom elements are not supported"));
@@ -119,7 +89,11 @@ function markup() {
         </div>
         <div class="univery-airdrop-scroll-cue"><span>SCROLL TO FOLLOW THE DELIVERY</span><i></i></div>
         <div class="univery-airdrop-progress" aria-hidden="true"><span></span></div>
-        <a class="univery-airdrop-model-credit" href="https://mint.gg/free-3d-models/cargo-transport-plane" target="_blank" rel="noopener noreferrer">3D aircraft model · CC0</a>
+        <div class="univery-airdrop-credits" aria-label="3D asset licences">
+          <span>3D aircraft &amp; parachute: <a href="https://mint.gg/free-3d-models/cargo-transport-plane" target="_blank" rel="noopener noreferrer">Mint · CC0 1.0</a></span>
+          <span>3D viewer: <a href="https://github.com/google/model-viewer/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">Google model-viewer · Apache-2.0</a></span>
+          <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 licence details</a>
+        </div>
       </div>
     </section>`;
 }
