@@ -89,11 +89,7 @@ function markup() {
         </div>
         <div class="univery-airdrop-scroll-cue"><span>SCROLL TO FOLLOW THE DELIVERY</span><i></i></div>
         <div class="univery-airdrop-progress" aria-hidden="true"><span></span></div>
-        <div class="univery-airdrop-credits" aria-label="3D asset licences">
-          <span>3D aircraft &amp; parachute: <a href="https://mint.gg/free-3d-models/cargo-transport-plane" target="_blank" rel="noopener noreferrer">Mint · CC0 1.0</a></span>
-          <span>3D viewer: <a href="https://github.com/google/model-viewer/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">Google model-viewer · Apache-2.0</a></span>
-          <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 licence details</a>
-        </div>
+        
       </div>
     </section>`;
 }
