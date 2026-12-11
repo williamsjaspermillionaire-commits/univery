@@ -16,6 +16,9 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /requestAnimationFrame/);
   assert.match(moduleSource, /airdrop-package-y/);
   assert.match(moduleSource, /Parachute deployed/);
+  assert.match(moduleSource, /model-viewer/);
+  assert.match(moduleSource, /cdn\.mint\.gg\/owned-artifacts/);
+  assert.match(moduleSource, /cameraOrbit/);
   assert.match(moduleSource, /Delivery, made simple/);
   assert.match(styles, /height:360vh/);
 });
@@ -25,4 +28,6 @@ test("airdrop hero adapts to small screens and reduced-motion preferences", () =
   assert.match(styles, /@media\(max-width:380px\)/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
   assert.match(moduleSource, /airdrop-reduced-motion/);
+  assert.match(styles, /\.univery-airdrop-aircraft/);
+  assert.match(styles, /airdrop-model-fallback/);
 });
