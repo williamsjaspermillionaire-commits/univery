@@ -47,6 +47,23 @@ function markup() {
           <div class="univery-airdrop-clouds univery-airdrop-clouds-front"></div>
           <div class="univery-airdrop-horizon"></div>
         </div>
+        <div class="univery-airdrop-terrain" aria-hidden="true">
+          <div class="univery-airdrop-terrain-skyline"></div>
+          <div class="univery-airdrop-terrain-ridge"></div>
+          <div class="univery-airdrop-terrain-ground">
+            <div class="univery-airdrop-terrain-road"></div>
+            <div class="univery-airdrop-terrain-pad"><span>U</span><i></i></div>
+            <div class="univery-airdrop-terrain-grass"></div>
+          </div>
+          <div class="univery-airdrop-impact-ring"></div>
+          <div class="univery-airdrop-impact-dust"></div>
+        </div>
+        <div class="univery-airdrop-cargo-ramp" aria-hidden="true"><span></span></div>
+        <div class="univery-airdrop-goods" aria-hidden="true">
+          <i class="univery-airdrop-good good-one"><b>U</b></i>
+          <i class="univery-airdrop-good good-two"><b>U</b></i>
+          <i class="univery-airdrop-good good-three"><b>U</b></i>
+        </div>
         <div class="univery-airdrop-vignette" aria-hidden="true"></div>
         <div class="univery-airdrop-copy">
           <span class="univery-airdrop-kicker"><i></i> CAMPUS DELIVERY, REIMAGINED</span>
@@ -110,6 +127,7 @@ export function mountAirdropHero(root = document) {
   const sticky = section.querySelector(".univery-airdrop-sticky");
   const plane = section.querySelector(".univery-airdrop-aircraft");
   const packageEl = section.querySelector(".univery-airdrop-package");
+  const ramp = section.querySelector(".univery-airdrop-cargo-ramp");
   const fallbackAircraft = section.querySelector(".univery-airdrop-fallback-aircraft");
   const parachute = section.querySelector(".univery-airdrop-parachute");
   const captionIndex = section.querySelector(".univery-airdrop-caption-index");
@@ -168,6 +186,11 @@ export function mountAirdropHero(root = document) {
     sticky.style.setProperty("--airdrop-package-tilt", state.packageTilt.toFixed(2) + "deg");
     sticky.style.setProperty("--airdrop-package-opacity", state.packageOpacity.toFixed(3));
     sticky.style.setProperty("--airdrop-landed", state.landed.toFixed(3));
+    sticky.style.setProperty("--airdrop-ramp", state.rampOpen.toFixed(3));
+    sticky.style.setProperty("--airdrop-goods", state.goodsDrop.toFixed(3));
+    sticky.style.setProperty("--airdrop-terrain", state.terrain.toFixed(3));
+    sticky.style.setProperty("--airdrop-impact", state.impact.toFixed(3));
+    sticky.style.setProperty("--airdrop-site-reveal", state.siteReveal.toFixed(3));
     sticky.style.setProperty("--airdrop-shadow-opacity", (0.25 + state.landed * 0.65).toFixed(3));
     sticky.style.setProperty("--airdrop-shadow-scale", (1 + state.landed * 1.6).toFixed(3));
     progressBar.style.transform = "scaleX(" + state.progress + ")";
@@ -179,7 +202,7 @@ export function mountAirdropHero(root = document) {
       });
     }
 
-    const stage = state.progress < 0.34 ? 0 : state.progress < 0.47 ? 1 : state.progress < 0.64 ? 2 : state.progress < 0.91 ? 3 : 4;
+    const stage = state.progress < 0.29 ? 0 : state.progress < 0.43 ? 1 : state.progress < 0.61 ? 2 : state.progress < 0.91 ? 3 : 4;
     if (stage !== lastStage) {
       lastStage = stage;
       const [number, title, detail] = labels[stage];
