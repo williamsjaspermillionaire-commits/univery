@@ -21,7 +21,7 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /Parachute deployed/);
   assert.match(moduleSource, /model-viewer/);
   assert.match(moduleSource, /cdn\.mint\.gg\/owned-artifacts/);
-  assert.match(moduleSource, /cameraOrbit/);
+  assert.match(moduleSource, /camera-orbit/);
   assert.match(moduleSource, /PARACHUTE_MODEL/);
   assert.match(moduleSource, /data-model-src/);
   assert.match(moduleSource, /airdrop-parachute-ready/);
@@ -70,7 +70,7 @@ test("the cargo releases after the plane starts descending and the parachute fol
 });
 
 test("CC0 model and Apache viewer credits are visible on the website", () => {
-  assert.match(moduleSource, /Mint · CC0 1\.0/);
-  assert.match(moduleSource, /Apache-2\.0/);
-  assert.match(moduleSource, /creativecommons\.org\/publicdomain-zero\/1\.0/);
+  assert.ok(moduleSource.includes("Mint · CC0 1.0"));
+  assert.ok(moduleSource.includes("Apache-2.0"));
+  assert.ok(moduleSource.includes("creativecommons.org/publicdomain/zero/1.0/"));
 });
