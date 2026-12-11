@@ -20,6 +20,9 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /model-viewer/);
   assert.match(moduleSource, /cdn\.mint\.gg\/owned-artifacts/);
   assert.match(moduleSource, /cameraOrbit/);
+  assert.match(moduleSource, /PARACHUTE_MODEL/);
+  assert.match(moduleSource, /data-model-src/);
+  assert.match(moduleSource, /airdrop-parachute-ready/);
   assert.match(moduleSource, /Delivery, made simple/);
   assert.match(styles, /height:360vh/);
 });
