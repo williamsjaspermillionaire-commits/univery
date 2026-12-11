@@ -12,6 +12,31 @@ const smooth = (start, end, value) => {
   return t * t * (3 - 2 * t);
 };
 
+export function getAirdropSceneState(progress, isMobile = false) {
+  const p = clamp(Number.isFinite(progress) ? progress : 0);
+  const planeTravel = smooth(0, 0.62, p);
+  const release = smooth(0.34, 0.46, p);
+  const canopyOpen = smooth(0.43, 0.58, p);
+  const descent = smooth(0.49, 0.94, p);
+  const landed = smooth(0.92, 1, p);
+
+  return {
+    progress: p,
+    planeY: -30 + planeTravel * 124,
+    planeScale: 0.94 + smooth(0.18, 0.62, p) * 0.12,
+    planeOpacity: 1 - smooth(0.66, 0.78, p) * 0.96,
+    planeBank: Math.sin(p * Math.PI * 2.2) * (1 - smooth(0.52, 0.72, p)) * 2.2,
+    release,
+    canopyOpen,
+    descent,
+    packageY: (isMobile ? 27 : 35) + descent * (isMobile ? 78 : 82),
+    packageScale: 0.72 + release * 0.16 + descent * 0.2,
+    packageTilt: Math.sin(p * Math.PI * 7) * (1 - landed) * 2.2,
+    packageOpacity: smooth(0.35, 0.41, p),
+    landed
+  };
+}
+
 function loadModelViewer() {
   if (!("customElements" in window)) return Promise.reject(new Error("Custom elements are not supported"));
   if (customElements.get("model-viewer")) return Promise.resolve();
@@ -141,44 +166,35 @@ export function mountAirdropHero(root = document) {
     frame = 0;
     const rect = section.getBoundingClientRect();
     const scrollable = Math.max(1, section.offsetHeight - window.innerHeight);
-    const p = reduced ? 0.72 : clamp(-rect.top / scrollable);
-    const approach = smooth(0.02, 0.38, p);
-    const release = smooth(0.32, 0.47, p);
-    const canopyOpen = smooth(0.47, 0.66, p);
-    const descent = smooth(0.56, 0.96, p);
-    const landed = smooth(0.92, 1, p);
+    const p = reduced ? 0.52 : clamp(-rect.top / scrollable);
+    const state = getAirdropSceneState(p, window.matchMedia?.("(max-width: 760px)")?.matches === true);
 
-    sticky.style.setProperty("--airdrop-progress", p.toFixed(4));
-    if (p > 0.30 && !parachuteRequested) {
+    sticky.style.setProperty("--airdrop-progress", state.progress.toFixed(4));
+    sticky.style.setProperty("--airdrop-plane-y", state.planeY.toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-plane-scale", state.planeScale.toFixed(3));
+    sticky.style.setProperty("--airdrop-plane-opacity", state.planeOpacity.toFixed(3));
+    sticky.style.setProperty("--airdrop-plane-bank", state.planeBank.toFixed(2) + "deg");
+    sticky.style.setProperty("--airdrop-release", state.release.toFixed(3));
+    sticky.style.setProperty("--airdrop-canopy", state.canopyOpen.toFixed(3));
+    sticky.style.setProperty("--airdrop-canopy-scale", (0.12 + state.canopyOpen * 0.88).toFixed(3));
+    sticky.style.setProperty("--airdrop-parachute-scale", (0.42 + state.canopyOpen * 0.58).toFixed(3));
+    sticky.style.setProperty("--airdrop-package-y", state.packageY.toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-package-scale", state.packageScale.toFixed(3));
+    sticky.style.setProperty("--airdrop-package-tilt", state.packageTilt.toFixed(2) + "deg");
+    sticky.style.setProperty("--airdrop-package-opacity", state.packageOpacity.toFixed(3));
+    sticky.style.setProperty("--airdrop-landed", state.landed.toFixed(3));
+    sticky.style.setProperty("--airdrop-shadow-opacity", (0.25 + state.landed * 0.65).toFixed(3));
+    sticky.style.setProperty("--airdrop-shadow-scale", (1 + state.landed * 1.6).toFixed(3));
+    progressBar.style.transform = "scaleX(" + state.progress + ")";
+
+    if (state.progress > 0.30 && !parachuteRequested) {
       parachuteRequested = true;
       modelViewerReady.then((ready) => {
         if (ready && parachute && !parachute.hasAttribute("src")) parachute.setAttribute("src", parachute.dataset.modelSrc);
       });
     }
-    sticky.style.setProperty("--airdrop-plane-scale", (0.92 + approach * 0.42).toFixed(3));
-    sticky.style.setProperty("--airdrop-plane-y", (approach * -5).toFixed(2) + "vh");
-    sticky.style.setProperty("--airdrop-plane-opacity", (1 - smooth(0.36, 0.56, p) * 0.88).toFixed(3));
-    sticky.style.setProperty("--airdrop-release", release.toFixed(3));
-    sticky.style.setProperty("--airdrop-canopy", canopyOpen.toFixed(3));
-    sticky.style.setProperty("--airdrop-canopy-scale", (0.12 + canopyOpen * 0.88).toFixed(3));
-    sticky.style.setProperty("--airdrop-parachute-scale", (0.42 + canopyOpen * 0.58).toFixed(3));
-    sticky.style.setProperty("--airdrop-package-y", (release * 6 + descent * (mobile ? 37 : 42)).toFixed(2) + "vh");
-    sticky.style.setProperty("--airdrop-package-scale", (0.64 + release * 0.22 + descent * 0.3).toFixed(3));
-    sticky.style.setProperty("--airdrop-package-tilt", (Math.sin(p * Math.PI * 8) * (1 - landed) * 3.2).toFixed(2) + "deg");
-    sticky.style.setProperty("--airdrop-package-opacity", smooth(0.33, 0.43, p).toFixed(3));
-    sticky.style.setProperty("--airdrop-landed", landed.toFixed(3));
-    sticky.style.setProperty("--airdrop-shadow-opacity", (0.25 + landed * 0.65).toFixed(3));
-    sticky.style.setProperty("--airdrop-shadow-scale", (1 + landed * 1.6).toFixed(3));
-    progressBar.style.transform = "scaleX(" + p + ")";
 
-    if (plane?.loaded) {
-      const azimuth = -34 + approach * 24;
-      const polar = 68 - approach * 10;
-      const radius = 165 - approach * 74;
-      plane.cameraOrbit = azimuth.toFixed(1) + "deg " + polar.toFixed(1) + "deg " + radius.toFixed(1) + "%";
-    }
-
-    const stage = p < 0.33 ? 0 : p < 0.48 ? 1 : p < 0.67 ? 2 : p < 0.91 ? 3 : 4;
+    const stage = state.progress < 0.34 ? 0 : state.progress < 0.47 ? 1 : state.progress < 0.64 ? 2 : state.progress < 0.91 ? 3 : 4;
     if (stage !== lastStage) {
       lastStage = stage;
       const [number, title, detail] = labels[stage];
@@ -211,6 +227,8 @@ export function mountAirdropHero(root = document) {
     packageEl.style.setProperty("--airdrop-canopy-scale", "1");
     packageEl.style.setProperty("--airdrop-parachute-scale", "1");
     packageEl.style.setProperty("--airdrop-package-y", "12vh");
+    sticky.style.setProperty("--airdrop-plane-y", "0vh");
+    sticky.style.setProperty("--airdrop-plane-opacity", "1");
   } else {
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule, { passive: true });
