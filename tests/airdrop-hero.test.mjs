@@ -21,7 +21,7 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /airdrop-package-y/);
   assert.match(moduleSource, /airdrop-cargo-y/);
   assert.match(moduleSource, /airdrop-goods-y/);
-  assert.match(moduleSource, /12000/);
+  assert.doesNotMatch(moduleSource, /setTimeout\(\(\) => \{\s*if \(!sticky\.classList\.contains\("airdrop-model-ready"\)\)/);
   assert.ok(!moduleSource.includes("script.integrity"), "3D viewer must not be blocked by a stale SRI hash");
   assert.match(moduleSource, /univery-airdrop-secondary-cargo/);
   assert.match(styles, /univery-airdrop-secondary-cargo/);
