@@ -92,7 +92,7 @@ function markup() {
           </svg>
           <div class="univery-airdrop-box">
             <span class="univery-airdrop-box-tape"></span>
-            <span class="univery-airdrop-box-brand">univery</span>
+            <span class="univery-airdrop-box-brand"><img src="/univery-logo.png" alt="" style="display:inline-block;width:clamp(13px,1.7vw,22px);height:clamp(13px,1.7vw,22px);object-fit:contain;vertical-align:middle;margin-right:3px"><b>univery</b></span>
             <span class="univery-airdrop-box-label">CAMPUS<br>ESSENTIALS</span>
           </div>
           <span class="univery-airdrop-package-shadow"></span>
