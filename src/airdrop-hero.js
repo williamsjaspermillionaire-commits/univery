@@ -3,7 +3,6 @@ import { clamp, getAirdropSceneState } from "./airdrop-timeline.mjs";
 
 const SKY_IMAGE = "https://images.unsplash.com/photo-1761981532566-81ddefb41639?auto=format&fit=crop&fm=jpg&q=84&w=2400";
 const FALLBACK_AIRCRAFT_IMAGE = "https://images.unsplash.com/photo-1758265861883-0b85a8d6303e?auto=format&fit=crop&fm=jpg&q=82&w=2000";
-const AIRCRAFT_MODEL = "https://cdn.mint.gg/owned-artifacts/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98";
 const PARACHUTE_MODEL = "https://cdn.mint.gg/owned-artifacts/26a4da4f123339113f5f21efd0bfa34d3d1ce42b4175d5d5ea039b499ed09a10";
 const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
 
@@ -41,7 +40,7 @@ function markup() {
           <img class="univery-airdrop-sky-photo" src="${SKY_IMAGE}" alt="" fetchpriority="high" decoding="async">
           <div class="univery-airdrop-clouds univery-airdrop-clouds-back"></div>
           <img class="univery-airdrop-fallback-aircraft" src="${FALLBACK_AIRCRAFT_IMAGE}" alt="" decoding="async">
-          <model-viewer class="univery-airdrop-aircraft" src="${AIRCRAFT_MODEL}" alt="Four-engine cargo transport aircraft in flight" camera-orbit="-30deg 74deg 125%" camera-target="0m 0.05m 0m" field-of-view="32deg" environment-image="neutral" exposure="1.12" shadow-intensity="1.1" shadow-softness="0.9" tone-mapping="commerce" interaction-prompt="none" loading="eager" reveal="auto" disable-zoom touch-action="pan-y" aria-label="Interactive 3D cargo aircraft"></model-viewer>
+          <iframe class="univery-airdrop-aircraft" src="https://sketchfab.com/models/809e3e068f324db6b9cfe57611a69726/embed?autostart=1&preload=1&transparent=1&ui_infos=0&ui_controls=0&ui_stop=0&ui_watermark=0&ui_watermark_link=0&ui_help=0&ui_settings=0&ui_vr=0&ui_fullscreen=0" title="Animated C-17 Globemaster III cargo aircraft" allow="autoplay; fullscreen; xr-spatial-tracking" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
           <div class="univery-airdrop-clouds univery-airdrop-clouds-front"></div>
           <div class="univery-airdrop-horizon"></div>
         </div>
