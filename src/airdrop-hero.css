@@ -183,3 +183,47 @@
   .univery-airdrop-impact-ring{width:23%;height:3.5%}
   .univery-airdrop-impact-dust{width:48%;height:14%}
 }
+
+
+/* Three independently visible UNIVERY parachute drops. */
+.univery-airdrop-secondary-cargo{
+  position:absolute;z-index:3;top:8%;width:26%;height:43%;
+  opacity:calc(var(--airdrop-goods,0)*var(--airdrop-package-opacity,0));
+  transform:translate3d(0,calc(var(--airdrop-goods,0)*42vh),0) rotate(var(--cargo-sway,0deg)) scale(calc(.72 + var(--airdrop-goods,0)*.22));
+  transform-origin:50% 0;filter:drop-shadow(0 12px 16px rgba(0,0,0,.2));
+  will-change:transform,opacity;
+}
+.univery-airdrop-secondary-cargo.cargo-left{left:5%;--cargo-sway:-4deg}
+.univery-airdrop-secondary-cargo.cargo-right{right:5%;--cargo-sway:5deg;transform:translate3d(0,calc(var(--airdrop-goods,0)*48vh),0) rotate(var(--cargo-sway)) scale(calc(.68 + var(--airdrop-goods,0)*.2))}
+.univery-airdrop-secondary-cargo>svg{position:absolute;top:0;left:0;width:100%;height:68%;overflow:visible;filter:drop-shadow(0 5px 8px rgba(0,0,0,.1))}
+.univery-airdrop-secondary-cargo .cargo-box{
+  position:absolute;top:65%;left:50%;display:grid;place-content:center;gap:3px;
+  width:54%;height:25%;padding:5px 3px;border:1px solid rgba(83,57,30,.3);
+  border-radius:4px;background:linear-gradient(145deg,#e5c9a4,#b88c5c 72%,#8a603b);
+  color:#151515;text-align:center;transform:translateX(-50%) perspective(180px) rotateX(8deg);
+  box-shadow:inset 0 -5px 0 rgba(59,37,18,.12),0 9px 16px rgba(0,0,0,.2);
+}
+.univery-airdrop-secondary-cargo .cargo-box:before{
+  content:"";position:absolute;top:0;bottom:0;left:46%;width:9%;
+  background:linear-gradient(90deg,#9fce25,#d7ff75,#9fce25)
+}
+.univery-airdrop-secondary-cargo .cargo-box b{position:relative;font-size:clamp(9px,1.15vw,15px);font-weight:950;letter-spacing:-.7px}
+.univery-airdrop-secondary-cargo .cargo-box small{position:relative;font-size:clamp(4px,.48vw,6px);font-weight:900;letter-spacing:1px}
+.univery-airdrop-box-brand{
+  top:24%;left:9%;z-index:1;padding:2px 5px;border-radius:3px;
+  background:#c8ff45;color:#151515;font-size:clamp(11px,1.35vw,18px);
+  font-weight:950;letter-spacing:-1px;line-height:1.1;
+  box-shadow:0 3px 8px rgba(0,0,0,.14)
+}
+.univery-airdrop-box:before{left:75%;width:8%;opacity:.9}
+.univery-airdrop-sticky.airdrop-parachute-ready .univery-airdrop-secondary-cargo{opacity:0}
+.univery-airdrop-sticky.airdrop-parachute-fallback .univery-airdrop-secondary-cargo{opacity:calc(var(--airdrop-goods,0)*.96)}
+@media(max-width:760px){
+  .univery-airdrop-secondary-cargo{top:12%;width:30%;height:39%}
+  .univery-airdrop-secondary-cargo.cargo-left{left:-1%}
+  .univery-airdrop-secondary-cargo.cargo-right{right:-1%}
+  .univery-airdrop-secondary-cargo .cargo-box{width:66%;height:24%}
+  .univery-airdrop-secondary-cargo .cargo-box b{font-size:11px}
+  .univery-airdrop-secondary-cargo .cargo-box small{font-size:5px}
+  .univery-airdrop-box-brand{font-size:clamp(12px,3vw,18px)}
+}
