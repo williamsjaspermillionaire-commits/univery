@@ -478,3 +478,66 @@
   .univery-airdrop-terrain-road{left:12%;width:76%}
   .univery-airdrop-terrain-pad{width:57%;height:18%}
 }
+
+
+/* Final responsive aircraft framing: preserve the original 3D model on every viewport. */
+.univery-airdrop-aircraft{
+  top:2%;
+  left:32%;
+  width:78%;
+  height:92%;
+  min-width:0;
+  min-height:0;
+  object-fit:contain;
+}
+@media (min-width:761px) and (max-width:1100px){
+  .univery-airdrop-sticky{min-height:600px}
+  .univery-airdrop-aircraft{
+    top:10%;
+    left:28%;
+    width:82%;
+    height:82%;
+    transform:translate3d(var(--airdrop-pointer-x),calc(var(--airdrop-plane-y,-30vh) + var(--airdrop-pointer-y)),0) rotate(var(--airdrop-plane-bank,0deg)) scale(var(--airdrop-plane-scale,.94));
+  }
+  .univery-airdrop-copy{left:4%;width:52vw;max-width:520px}
+  .univery-airdrop-copy h1{font-size:clamp(44px,6vw,68px)}
+  .univery-airdrop-flight-tag{right:3%;top:18px}
+}
+@media (max-width:760px){
+  .univery-airdrop-story{height:300svh;min-height:1900px}
+  .univery-airdrop-sticky{min-height:560px}
+  .univery-airdrop-aircraft{
+    top:34%;
+    left:-12%;
+    width:124%;
+    height:56%;
+    object-fit:contain;
+    transform:translate3d(0,var(--airdrop-plane-y,-30vh),0) rotate(var(--airdrop-plane-bank,0deg)) scale(var(--airdrop-plane-scale,.94));
+    transform-origin:50% 50%;
+  }
+  .univery-airdrop-fallback-aircraft{
+    top:32%;
+    left:-8%;
+    width:116%;
+    height:58%;
+    object-fit:contain;
+    object-position:center center;
+  }
+  .univery-airdrop-copy{top:10%;left:6%;width:88%;max-width:560px}
+  .univery-airdrop-copy h1{font-size:clamp(39px,10.4vw,62px)}
+  .univery-airdrop-copy>p{max-width:350px}
+  .univery-airdrop-flight-tag{top:auto;right:5%;bottom:76px}
+}
+@media (max-width:420px){
+  .univery-airdrop-aircraft{top:38%;left:-17%;width:134%;height:50%}
+  .univery-airdrop-copy{top:8%}
+  .univery-airdrop-copy h1{font-size:clamp(36px,10vw,43px)}
+  .univery-airdrop-copy>p{max-width:300px;font-size:11px}
+  .univery-airdrop-flight-tag{right:4%;bottom:82px;transform:scale(.92);transform-origin:right bottom}
+}
+@media (max-height:700px) and (min-width:761px){
+  .univery-airdrop-copy{top:47%}
+  .univery-airdrop-copy h1{font-size:clamp(42px,5.2vw,68px)}
+  .univery-airdrop-copy>p{margin:14px 0 16px;line-height:1.5}
+  .univery-airdrop-location{margin-top:16px}
+}
