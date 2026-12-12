@@ -188,6 +188,7 @@ export function mountAirdropHero(root = document) {
     sticky.style.setProperty("--airdrop-landed", state.landed.toFixed(3));
     sticky.style.setProperty("--airdrop-ramp", state.rampOpen.toFixed(3));
     sticky.style.setProperty("--airdrop-goods", state.goodsDrop.toFixed(3));
+    sticky.style.setProperty("--airdrop-goods-y", (state.goodsDrop * (mobile ? 24 : 32)).toFixed(2) + "vh");
     sticky.style.setProperty("--airdrop-terrain", state.terrain.toFixed(3));
     sticky.style.setProperty("--airdrop-impact", state.impact.toFixed(3));
     sticky.style.setProperty("--airdrop-site-reveal", state.siteReveal.toFixed(3));
