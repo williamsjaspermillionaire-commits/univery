@@ -217,10 +217,18 @@ export function mountAirdropHero(root = document) {
     if (!frame) frame = window.requestAnimationFrame(render);
   };
 
-  plane?.addEventListener("load", () => {
+  // Wait for Sketchfab's actual WebGL viewer-ready message; iframe load alone is not proof
+  // that the 3D aircraft rendered successfully.
+  const onAircraftMessage = (event) => {
+    if (event.source !== plane?.contentWindow || event.origin !== "https://sketchfab.com" || event.data?.type !== "viewerready") return;
     sticky.classList.add("airdrop-model-ready");
     fallbackAircraft?.setAttribute("hidden", "");
     schedule();
+    window.removeEventListener("message", onAircraftMessage);
+  };
+  window.addEventListener("message", onAircraftMessage);
+  plane?.addEventListener("load", () => {
+    plane.contentWindow?.postMessage({ type: "subscribe", eventName: "viewerready" }, "https://sketchfab.com");
   }, { once: true });
   plane?.addEventListener("error", () => sticky.classList.add("airdrop-model-fallback"), { once: true });
   // A stalled third-party model must never leave a blank sky where the aircraft belongs.
