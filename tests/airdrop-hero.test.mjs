@@ -51,6 +51,11 @@ test("airdrop hero adapts to small screens and reduced-motion preferences", () =
   assert.match(moduleSource, /airdrop-reduced-motion/);
   assert.match(styles, /\.univery-airdrop-aircraft/);
   assert.match(styles, /airdrop-model-fallback/);
+  assert.match(styles, /@media \(min-width:761px\) and \(max-width:1100px\)/);
+  assert.match(styles, /@media \(max-width:420px\)/);
+  assert.match(styles, /@media \(max-height:700px\) and \(min-width:761px\)/);
+  assert.match(moduleSource, /AIRCRAFT_MODEL = "https:\/\/cdn\.mint\.gg\/owned-artifacts\/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98"/);
+  assert.doesNotMatch(moduleSource, /setTimeout\(\(\) => \{\s*if \(!sticky\.classList\.contains\("airdrop-model-ready"\)\)/);
 });
 
 test("aircraft travels vertically downward as scroll progress increases", () => {

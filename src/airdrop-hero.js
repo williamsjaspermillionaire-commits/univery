@@ -225,10 +225,9 @@ export function mountAirdropHero(root = document) {
     schedule();
   }, { once: true });
   plane?.addEventListener("error", () => sticky.classList.add("airdrop-model-fallback"), { once: true });
-  // Keep the photographic aircraft visible if the 3D asset does not finish loading.
-  window.setTimeout(() => {
-    if (!sticky.classList.contains("airdrop-model-ready")) sticky.classList.add("airdrop-model-fallback");
-  }, 12000);
+  // Do not time out the original 3D aircraft: slower mobile connections can take
+  // longer than 12 seconds. The photo remains underneath until the model fires load,
+  // and the error handler is the only path that switches to the fallback.
   parachute?.addEventListener("load", () => sticky.classList.add("airdrop-parachute-ready"), { once: true });
   parachute?.addEventListener("error", () => sticky.classList.add("airdrop-parachute-fallback"), { once: true });
   fallbackAircraft?.addEventListener("error", () => sticky.classList.add("airdrop-image-fallback"), { once: true });
