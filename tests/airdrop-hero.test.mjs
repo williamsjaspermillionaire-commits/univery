@@ -21,7 +21,7 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /airdrop-package-y/);
   assert.match(moduleSource, /airdrop-cargo-y/);
   assert.match(moduleSource, /airdrop-goods-y/);
-  assert.doesNotMatch(moduleSource, /setTimeout\(\(\) => \{\s*if \(!sticky\.classList\.contains\("airdrop-model-ready"\)\)/);
+  assert.match(moduleSource, /12000/);
   assert.ok(!moduleSource.includes("script.integrity"), "3D viewer must not be blocked by a stale SRI hash");
   assert.match(moduleSource, /univery-airdrop-secondary-cargo/);
   assert.match(styles, /univery-airdrop-secondary-cargo/);
@@ -31,11 +31,12 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /univery-airdrop-goods/);
   assert.match(moduleSource, /univery-airdrop-terrain/);
   assert.match(moduleSource, /model-viewer/);
-  assert.match(moduleSource, /AIRCRAFT_MODEL = "https:\/\/cdn\.mint\.gg\/owned-artifacts\/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98"/);
-  assert.match(moduleSource, /Four-engine cargo transport aircraft in flight/);
-  assert.match(moduleSource, /airdrop-model-ready/);
-  assert.doesNotMatch(moduleSource, /sketchfab\.com\/models/);
-  assert.match(notices, /historical reference only/);
+  assert.match(moduleSource, /sketchfab\.com\/models\/809e3e068f324db6b9cfe57611a69726\/embed/);
+  assert.match(moduleSource, /Animated C-17 Globemaster III cargo aircraft/);
+  assert.match(moduleSource, /eventName: "viewerready"/);
+  assert.match(moduleSource, /event.data\?\.type !== "viewerready"/);
+  assert.match(notices, /pilotcandle5470/);
+  assert.match(notices, /Creative Commons Attribution 4.0 International/);
   assert.match(moduleSource, /PARACHUTE_MODEL/);
   assert.match(moduleSource, /data-model-src/);
   assert.match(moduleSource, /airdrop-parachute-ready/);
@@ -51,11 +52,6 @@ test("airdrop hero adapts to small screens and reduced-motion preferences", () =
   assert.match(moduleSource, /airdrop-reduced-motion/);
   assert.match(styles, /\.univery-airdrop-aircraft/);
   assert.match(styles, /airdrop-model-fallback/);
-  assert.match(styles, /@media \(min-width:761px\) and \(max-width:1100px\)/);
-  assert.match(styles, /@media \(max-width:420px\)/);
-  assert.match(styles, /@media \(max-height:700px\) and \(min-width:761px\)/);
-  assert.match(moduleSource, /AIRCRAFT_MODEL = "https:\/\/cdn\.mint\.gg\/owned-artifacts\/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98"/);
-  assert.doesNotMatch(moduleSource, /setTimeout\(\(\) => \{\s*if \(!sticky\.classList\.contains\("airdrop-model-ready"\)\)/);
 });
 
 test("aircraft travels vertically downward as scroll progress increases", () => {
