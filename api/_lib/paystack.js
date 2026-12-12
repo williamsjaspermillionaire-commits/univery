@@ -96,12 +96,19 @@ async function verifyWithPaystack(reference) {
 }
 
 function validateSuccessfulCharge(charge, transaction) {
+  const chargeAmount = Number(charge?.amount);
+  const transactionAmount = Number(transaction?.amount_kobo);
   return Boolean(
     charge &&
+    transaction &&
     charge.status === "success" &&
     charge.reference === transaction.reference &&
-    String(charge.currency || "").toUpperCase() === "NGN" &&
-    Number(charge.amount) === Number(transaction.amount_kobo)
+    String(charge.currency || "").trim().toUpperCase() === "NGN" &&
+    String(transaction.currency || "").trim().toUpperCase() === "NGN" &&
+    Number.isSafeInteger(chargeAmount) &&
+    Number.isSafeInteger(transactionAmount) &&
+    chargeAmount > 0 &&
+    chargeAmount === transactionAmount
   );
 }
 
