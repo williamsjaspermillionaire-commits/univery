@@ -20,8 +20,6 @@ function loadModelViewer() {
       script = document.createElement("script");
       script.type = "module";
       script.src = MODEL_VIEWER_SCRIPT;
-      script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
-      script.crossOrigin = "anonymous";
       script.dataset.univeryModelViewer = "true";
       script.onerror = () => {
         script.dataset.failed = "true";
@@ -63,6 +61,8 @@ function markup() {
           <i class="univery-airdrop-good good-one"><b>U</b></i>
           <i class="univery-airdrop-good good-two"><b>U</b></i>
           <i class="univery-airdrop-good good-three"><b>U</b></i>
+          <div class="univery-airdrop-secondary-cargo cargo-left" aria-hidden="true"><svg viewBox="0 0 240 150" role="presentation"><path d="M12 76C22 26 62 8 120 8s98 18 108 68c-32 23-65 34-108 34S44 99 12 76Z" fill="#f7f7f2" stroke="#fff" stroke-width="3"/><path d="M12 76c32 23 65 34 108 34V8C62 8 22 26 12 76Z" fill="#d9d8ce"/><path d="M120 8v102M60 18l60 92m60-92-60 92" stroke="#aeb3aa" stroke-width="2"/><path d="M24 69c30 19 62 27 96 27s66-8 96-27" fill="none" stroke="#c8ff45" stroke-width="6"/><path d="M25 76 95 132m-35-33 48 33m12-22v22m12-22-12 22m60-55-70 55" fill="none" stroke="#f7f7f2" stroke-width="2"/></svg><span class="cargo-box"><b>univery</b><small>DELIVERY</small></span></div>
+          <div class="univery-airdrop-secondary-cargo cargo-right" aria-hidden="true"><svg viewBox="0 0 240 150" role="presentation"><path d="M12 76C22 26 62 8 120 8s98 18 108 68c-32 23-65 34-108 34S44 99 12 76Z" fill="#f7f7f2" stroke="#fff" stroke-width="3"/><path d="M12 76c32 23 65 34 108 34V8C62 8 22 26 12 76Z" fill="#d9d8ce"/><path d="M120 8v102M60 18l60 92m60-92-60 92" stroke="#aeb3aa" stroke-width="2"/><path d="M24 69c30 19 62 27 96 27s66-8 96-27" fill="none" stroke="#c8ff45" stroke-width="6"/><path d="M25 76 95 132m-35-33 48 33m12-22v22m12-22-12 22m60-55-70 55" fill="none" stroke="#f7f7f2" stroke-width="2"/></svg><span class="cargo-box"><b>univery</b><small>ESSENTIALS</small></span></div>
         </div>
         <div class="univery-airdrop-vignette" aria-hidden="true"></div>
         <div class="univery-airdrop-copy">
@@ -93,7 +93,7 @@ function markup() {
           </svg>
           <div class="univery-airdrop-box">
             <span class="univery-airdrop-box-tape"></span>
-            <span class="univery-airdrop-box-brand">U</span>
+            <span class="univery-airdrop-box-brand">univery</span>
             <span class="univery-airdrop-box-label">CAMPUS<br>ESSENTIALS</span>
           </div>
           <span class="univery-airdrop-package-shadow"></span>
