@@ -18,6 +18,13 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /requestAnimationFrame/);
   assert.match(moduleSource, /getAirdropSceneState/);
   assert.match(moduleSource, /airdrop-package-y/);
+  assert.match(moduleSource, /airdrop-cargo-y/);
+  assert.match(moduleSource, /airdrop-goods-y/);
+  assert.match(moduleSource, /12000/);
+  assert.ok(!moduleSource.includes("script.integrity"), "3D viewer must not be blocked by a stale SRI hash");
+  assert.match(moduleSource, /univery-airdrop-secondary-cargo/);
+  assert.match(styles, /univery-airdrop-secondary-cargo/);
+  assert.match(styles, /Premium landing environment/);
   assert.match(moduleSource, /Parachute deployed/);
   assert.match(moduleSource, /univery-airdrop-cargo-ramp/);
   assert.match(moduleSource, /univery-airdrop-goods/);
@@ -80,4 +87,14 @@ test("the cargo releases after the plane starts descending and the parachute fol
 test("3D model licence details are not displayed on the website", () => {
   assert.ok(!moduleSource.includes("univery-airdrop-credits"));
   assert.ok(!moduleSource.includes("Mint · CC0 1.0"));
+});
+
+
+test("released cargo stays at the aircraft release point while its parachutes descend", () => {
+  const before = getAirdropSceneState(0.30);
+  const atRelease = getAirdropSceneState(0.43);
+  const afterRelease = getAirdropSceneState(0.60);
+  assert.ok(atRelease.cargoY > before.cargoY, "cargo should leave from the moving aircraft");
+  assert.equal(afterRelease.cargoY, atRelease.cargoY, "released cargo origin should remain fixed as parcels descend");
+  assert.ok(afterRelease.goodsDrop > atRelease.goodsDrop, "multiple parcels should continue descending after release");
 });
