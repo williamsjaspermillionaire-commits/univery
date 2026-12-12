@@ -26,6 +26,6 @@ test("direct rider order-item reads require an assigned order and approved campu
 
 test("unassigned offers continue through the recipient-scoped dispatch RPC", () => {
   assert.match(workspace, /client\.rpc\("rider_get_dispatch_offers"\)/);
-  assert.match(workspace, /client\.rpc\("rider_respond_dispatch_offer"/);
+  assert.match(workspace, /supabase\(\)\.rpc\("rider_respond_dispatch_offer"/);
   assert.match(workspace, /client\.from\("orders"\)\.select\("\*,order_items\(\),merchant_businesses\(name,public_address\)"\)\.eq\("assigned_rider_id",user\)/);
 });
