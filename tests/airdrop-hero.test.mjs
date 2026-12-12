@@ -6,6 +6,7 @@ import { getAirdropSceneState } from "../src/airdrop-timeline.mjs";
 const moduleSource = await readFile(new URL("../src/airdrop-hero.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/airdrop-hero.css", import.meta.url), "utf8");
 const home = await readFile(new URL("../src/public-home.js", import.meta.url), "utf8");
+const notices = await readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8");
 
 test("airdrop hero is mounted only on the public home page and preserves existing auth actions", () => {
   assert.match(moduleSource, /data-public-page="home"/);
@@ -32,6 +33,10 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /model-viewer/);
   assert.match(moduleSource, /sketchfab\.com\/models\/809e3e068f324db6b9cfe57611a69726\/embed/);
   assert.match(moduleSource, /Animated C-17 Globemaster III cargo aircraft/);
+  assert.match(moduleSource, /eventName: "viewerready"/);
+  assert.match(moduleSource, /event.data\?\.type !== "viewerready"/);
+  assert.match(notices, /pilotcandle5470/);
+  assert.match(notices, /Creative Commons Attribution 4.0 International/);
   assert.match(moduleSource, /PARACHUTE_MODEL/);
   assert.match(moduleSource, /data-model-src/);
   assert.match(moduleSource, /airdrop-parachute-ready/);
