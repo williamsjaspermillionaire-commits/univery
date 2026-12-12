@@ -238,7 +238,7 @@ export function mountAirdropHero(root = document) {
   parachute?.addEventListener("load", () => sticky.classList.add("airdrop-parachute-ready"), { once: true });
   parachute?.addEventListener("error", () => sticky.classList.add("airdrop-parachute-fallback"), { once: true });
   fallbackAircraft?.addEventListener("error", () => sticky.classList.add("airdrop-image-fallback"), { once: true });
-  modelViewerReady.then((ready) => { if (!ready) sticky.classList.add("airdrop-model-fallback", "airdrop-parachute-fallback"); });
+  modelViewerReady.then((ready) => { if (!ready) sticky.classList.add("airdrop-parachute-fallback"); });
 
   if (reduced) {
     section.classList.add("airdrop-reduced-motion");
