@@ -136,3 +136,72 @@ test("accepts only bounded HTTPS Cloudinary image URLs for catalog presentation"
   assert.equal(isSafeCloudinaryImageUrl("javascript:alert(1)"), false);
   assert.equal(isSafeCloudinaryImageUrl(`https://res.cloudinary.com/univery/image/upload/${"a".repeat(2050)}`), false);
 });
+
+
+test("hides explicitly marked temporary QA shops and products by default", async () => {
+  const testBusiness = {
+    ...business,
+    id: "business-test",
+    name: "TEST · Choba Grill House",
+    slug: "test-choba-grill-house",
+    description: "[TEMPORARY TEST SHOP — NOT A REAL MERCHANT] This fictional listing is seeded for UNIVERY marketplace testing and will be removed before launch."
+  };
+  const testCategory = { ...category, id: "category-test", business_id: "business-test", name: "Test meals" };
+  const testProduct = {
+    ...product,
+    id: "product-test",
+    name: "Temporary sample meal",
+    description: "Temporary UNIVERY test-catalog item for browsing, cart, checkout and order-flow QA."
+  };
+  const testStoreProduct = {
+    ...testProduct,
+    id: "product-test-store",
+    business_id: "business-test",
+    category_id: "category-test"
+  };
+  const { client } = fakeSupabase({
+    merchant_businesses: { data: [business, testBusiness], error: null },
+    campuses: { data: [{ id: "campus-1", name: "Choba" }], error: null },
+    product_categories: { data: [category, testCategory], error: null },
+    products: { data: [product, testProduct, testStoreProduct], error: null }
+  });
+
+  const catalog = await createCatalogService(client).listUniversityCatalog("university-1");
+  assert.deepEqual(catalog.businesses.map(({ id }) => id), ["business-1"]);
+  assert.deepEqual(catalog.categories.map(({ id }) => id), ["category-1"]);
+  assert.deepEqual(catalog.products.map(({ id }) => id), ["product-1"]);
+});
+
+test("allows explicitly marked QA catalog data only when the caller opts in", async () => {
+  const testBusiness = {
+    ...business,
+    id: "business-test",
+    name: "TEST · Choba Grill House",
+    slug: "test-choba-grill-house",
+    description: "[TEMPORARY TEST SHOP — NOT A REAL MERCHANT] This fictional listing is seeded for UNIVERY marketplace testing and will be removed before launch."
+  };
+  const testCategory = { ...category, id: "category-test", business_id: "business-test", name: "Test meals" };
+  const testProduct = {
+    ...product,
+    id: "product-test",
+    name: "Temporary sample meal",
+    description: "Temporary UNIVERY test-catalog item for browsing, cart, checkout and order-flow QA."
+  };
+  const testStoreProduct = {
+    ...testProduct,
+    id: "product-test-store",
+    business_id: "business-test",
+    category_id: "category-test"
+  };
+  const { client } = fakeSupabase({
+    merchant_businesses: { data: [business, testBusiness], error: null },
+    campuses: { data: [{ id: "campus-1", name: "Choba" }], error: null },
+    product_categories: { data: [category, testCategory], error: null },
+    products: { data: [product, testProduct, testStoreProduct], error: null }
+  });
+
+  const catalog = await createCatalogService(client, { includeTestData: true }).listUniversityCatalog("university-1");
+  assert.deepEqual(catalog.businesses.map(({ id }) => id), ["business-1", "business-test"]);
+  assert.deepEqual(catalog.categories.map(({ id }) => id), ["category-1", "category-test"]);
+  assert.deepEqual(catalog.products.map(({ id }) => id), ["product-1", "product-test", "product-test-store"]);
+});

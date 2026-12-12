@@ -80,7 +80,8 @@ window.UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL = isSafeCloudinaryImageUrl;
 if (window.location.pathname.startsWith("/admin")) {
   startAdminPortal();
 } else if (isSupabaseConfigured) {
-  window.UNIVERY_CATALOG = createCatalogService(supabase);
+  const includeTestCatalog = import.meta.env.DEV || import.meta.env.VITE_UNIVERY_SHOW_TEST_CATALOG === "true";
+  window.UNIVERY_CATALOG = createCatalogService(supabase, { includeTestData: includeTestCatalog });
   window.UNIVERY_CUSTOMER_COMMERCE = createCustomerCommerceService(supabase);
   window.UNIVERY_REFERRALS = createReferralService(supabase);
   window.UNIVERY_PUSH = createPushNotificationService(supabase);

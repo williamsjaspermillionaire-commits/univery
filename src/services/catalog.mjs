@@ -23,6 +23,19 @@ const CATEGORY_FIELDS = "id,business_id,name,slug,sort_order";
 const PRODUCT_FIELDS = "id,business_id,category_id,name,slug,description,price_kobo,image_path,is_available";
 const CLOUDINARY_IMAGE_URL = /^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\/[^\s"'<>]+$/i;
 
+const TEST_BUSINESS_NAME = /^TEST\s*[·:—-]/iu;
+const TEST_BUSINESS_DESCRIPTION = /\[TEMPORARY TEST SHOP — NOT A REAL MERCHANT\]|This fictional listing is seeded for UNIVERY marketplace testing and will be removed before launch\./iu;
+const TEST_PRODUCT_DESCRIPTION = /Temporary UNIVERY test-catalog item for browsing, cart, checkout and order-flow QA\./iu;
+
+function isTemporaryTestBusiness(business) {
+  return TEST_BUSINESS_NAME.test(String(business?.name || "")) ||
+    TEST_BUSINESS_DESCRIPTION.test(String(business?.description || ""));
+}
+
+function isTemporaryTestProduct(product) {
+  return TEST_PRODUCT_DESCRIPTION.test(String(product?.description || ""));
+}
+
 const formatCurrency = new Intl.NumberFormat("en-NG", {
   style: "currency",
   currency: "NGN",
@@ -81,7 +94,7 @@ function safeKobo(value) {
  * authority for which rows the browser can read; these filters are not access
  * control.
  */
-export function createCatalogService(client) {
+export function createCatalogService(client, { includeTestData = false } = {}) {
   requireClient(client);
 
   async function listUniversityCatalog(universityId) {
@@ -101,7 +114,9 @@ export function createCatalogService(client) {
       ? await client.from("campuses").select("id,name").in("id", campusIds)
       : { data: [], error: null };
     const campusNames = new Map((campusResult.data || []).map((campus) => [campus.id, campus.name]));
-    const businesses = (businessResult.data || []).map((business) => ({
+    const businesses = (businessResult.data || [])
+      .filter((business) => includeTestData || !isTemporaryTestBusiness(business))
+      .map((business) => ({
       id: business.id,
       name: business.name,
       slug: business.slug,
@@ -161,6 +176,7 @@ export function createCatalogService(client) {
     const products = (productResult.data || [])
       .filter((product) =>
         activeBusinessIds.has(product.business_id) &&
+        (includeTestData || !isTemporaryTestProduct(product)) &&
         (product.category_id == null || (
           categoriesById.has(product.category_id) &&
           categoriesById.get(product.category_id).businessId === product.business_id

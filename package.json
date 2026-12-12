@@ -5,7 +5,7 @@
   "description": "UNIVERY campus commerce MVP",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "npm test && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test"
   },

@@ -29,11 +29,18 @@ test("accepts current Paystack-Signature and rejects stale timestamps", () => {
   assert.equal(verifyWebhookSignature(body, { "paystack-signature": "t=1,v1=whk_test:" + signature }), false);
 });
 
-test("does not accept a mismatched successful charge", () => {
+test("accepts only an exact NGN charge matching the stored transaction", () => {
   const transaction = { reference: "UNI-ORDER-123", amount_kobo: 50000, currency: "NGN" };
-  assert.equal(validateSuccessfulCharge({ status: "success", reference: transaction.reference, amount: 50000, currency: "NGN" }, transaction), true);
-  assert.equal(validateSuccessfulCharge({ status: "success", reference: transaction.reference, amount: 49999, currency: "NGN" }, transaction), false);
-  assert.equal(validateSuccessfulCharge({ status: "success", reference: transaction.reference, amount: 50000, currency: "USD" }, transaction), false);
+  const charge = { status: "success", reference: transaction.reference, amount: 50000, currency: "NGN" };
+
+  assert.equal(validateSuccessfulCharge(charge, transaction), true);
+  assert.equal(validateSuccessfulCharge({ ...charge, amount: 49999 }, transaction), false);
+  assert.equal(validateSuccessfulCharge({ ...charge, currency: "USD" }, transaction), false);
+  assert.equal(validateSuccessfulCharge(charge, { ...transaction, currency: "USD" }), false);
+  assert.equal(validateSuccessfulCharge({ ...charge, amount: 50000.5 }, transaction), false);
+  assert.equal(validateSuccessfulCharge({ ...charge, amount: 0 }, transaction), false);
+  assert.equal(validateSuccessfulCharge({ ...charge, reference: "UNI-OTHER-456" }, transaction), false);
+  assert.equal(validateSuccessfulCharge({ ...charge, status: "failed" }, transaction), false);
 });
 
 test("rejects oversized webhook payloads", async () => {
