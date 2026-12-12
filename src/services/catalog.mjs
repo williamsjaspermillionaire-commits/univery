@@ -24,7 +24,7 @@ const PRODUCT_FIELDS = "id,business_id,category_id,name,slug,description,price_k
 const CLOUDINARY_IMAGE_URL = /^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\/[^\s"'<>]+$/i;
 
 const TEST_BUSINESS_NAME = /^TEST\s*[·:—-]/iu;
-const TEST_BUSINESS_DESCRIPTION = /\[TEMPORARY TEST SHOP — NOT A REAL MERCHANT\\]|This fictional listing is seeded for UNIVERY marketplace testing and will be removed before launch\./iu;
+const TEST_BUSINESS_DESCRIPTION = /\[TEMPORARY TEST SHOP — NOT A REAL MERCHANT\]|This fictional listing is seeded for UNIVERY marketplace testing and will be removed before launch\./iu;
 const TEST_PRODUCT_DESCRIPTION = /Temporary UNIVERY test-catalog item for browsing, cart, checkout and order-flow QA\./iu;
 
 function isTemporaryTestBusiness(business) {
