@@ -6,7 +6,7 @@
 .univery-airdrop-sky-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 47%;opacity:.9;filter:saturate(.92) contrast(1.04)}
 .univery-airdrop-fallback-aircraft{position:absolute;z-index:3;inset:5% 0 0;width:100%;height:88%;object-fit:contain;object-position:65% 50%;transform:translate3d(var(--airdrop-pointer-x),var(--airdrop-plane-y,-30vh),0) rotate(var(--airdrop-plane-bank,0deg)) scale(var(--airdrop-plane-scale,1));opacity:var(--airdrop-plane-opacity,1);transition:opacity .25s linear;filter:drop-shadow(0 22px 28px rgba(9,22,31,.2))}
 .univery-airdrop-sticky.airdrop-model-ready .univery-airdrop-fallback-aircraft{opacity:0;visibility:hidden}
-.univery-airdrop-aircraft{position:absolute;z-index:4;top:1%;left:34%;width:76%;height:94%;background:transparent;--poster-color:transparent;--progress-bar-color:#c8ff45;--progress-mask:transparent;transform:translate3d(var(--airdrop-pointer-x),calc(var(--airdrop-plane-y,-30vh) + var(--airdrop-pointer-y)),0) rotate(var(--airdrop-plane-bank,0deg)) scale(var(--airdrop-plane-scale,.94));transform-origin:52% 48%;opacity:var(--airdrop-plane-opacity,1);filter:drop-shadow(0 26px 34px rgba(8,19,29,.24));will-change:transform,opacity;transition:filter .5s ease}
+ .univery-airdrop-aircraft{position:absolute;z-index:4;top:1%;left:34%;width:76%;height:94%;border:0;background:transparent;--poster-color:transparent;--progress-bar-color:#c8ff45;--progress-mask:transparent;transform:translate3d(var(--airdrop-pointer-x),calc(var(--airdrop-plane-y,-30vh) + var(--airdrop-pointer-y)),0) rotate(var(--airdrop-plane-bank,0deg)) scale(var(--airdrop-plane-scale,.94));transform-origin:52% 48%;opacity:var(--airdrop-plane-opacity,1);filter:drop-shadow(0 26px 34px rgba(8,19,29,.24));will-change:transform,opacity;transition:filter .5s ease}
 .univery-airdrop-sticky.airdrop-model-fallback .univery-airdrop-aircraft{display:none}
 .univery-airdrop-credits a{color:#d7ff83;text-decoration:underline;text-decoration-color:rgba(215,255,131,.5);text-underline-offset:2px}
 .univery-airdrop-credits a:hover{color:#fff}
@@ -39,7 +39,7 @@
 .univery-airdrop-sticky.airdrop-parachute-ready .univery-airdrop-drop-brand{opacity:var(--airdrop-package-opacity,0)}
 .univery-airdrop-package{position:absolute;z-index:5;top:17%;left:58%;width:min(35vw,430px);height:min(48vw,510px);opacity:var(--airdrop-package-opacity,0);transform:translate3d(-50%,var(--airdrop-package-y,0vh),0) scale(var(--airdrop-package-scale,.66)) rotate(var(--airdrop-package-tilt,0deg));transform-origin:50% 0;filter:drop-shadow(0 26px 32px rgba(0,0,0,.22));will-change:transform,opacity}
 .univery-airdrop-canopy{position:absolute;top:0;left:50%;width:100%;height:58%;overflow:visible;opacity:var(--airdrop-canopy,0);transform:translateX(-50%) scaleY(var(--airdrop-canopy-scale,.12));transform-origin:50% 100%;filter:drop-shadow(0 10px 12px rgba(0,0,0,.12))}
-.univery-airdrop-box{position:absolute;top:53%;left:50%;width:26%;height:22%;transform:translateX(-50%) perspective(360px) rotateX(7deg) rotateY(-7deg);border:1px solid rgba(95,65,34,.28);border-radius:5px;background:linear-gradient(135deg,#d8b78b,#a77b4d 72%,#805632);box-shadow:inset -13px -6px 0 rgba(65,39,19,.12),inset 0 0 0 1px rgba(255,255,255,.14),0 20px 30px rgba(0,0,0,.18)}
+.univery-airdrop-box{position:absolute;top:53%;left:50%;width:26%;height:22%;transform:translateX(-50%) perspective(360px) rotateX(7deg) rotateY(-7deg) scaleY(var(--airdrop-package-squash,1));border:1px solid rgba(95,65,34,.28);border-radius:5px;background:linear-gradient(135deg,#d8b78b,#a77b4d 72%,#805632);box-shadow:inset -13px -6px 0 rgba(65,39,19,.12),inset 0 0 0 1px rgba(255,255,255,.14),0 20px 30px rgba(0,0,0,.18)}
 .univery-airdrop-box:before{position:absolute;top:0;bottom:0;left:43%;width:15%;content:"";background:linear-gradient(90deg,#9fce25,#d7ff75,#9fce25);box-shadow:0 0 16px rgba(200,255,69,.22)}
 .univery-airdrop-box-tape{position:absolute;top:0;right:0;left:0;height:17%;background:rgba(245,226,193,.3)}
 .univery-airdrop-box-brand{position:absolute;top:25%;left:13%;color:#151515;font-size:clamp(16px,2vw,28px);font-weight:950;letter-spacing:-2px}
@@ -79,9 +79,9 @@
 .univery-airdrop-terrain-grass{position:absolute;inset:0;background:repeating-linear-gradient(104deg,transparent 0 28px,rgba(207,224,171,.08) 29px 31px);opacity:.55}
 .univery-airdrop-impact-ring{position:absolute;left:50%;bottom:14%;width:8%;height:3%;border:2px solid rgba(200,255,69,.8);border-radius:50%;opacity:var(--airdrop-impact,0);transform:translateX(-50%) scale(calc(.5 + var(--airdrop-impact,0)*5));filter:blur(1px)}
 .univery-airdrop-impact-dust{position:absolute;left:50%;bottom:13%;width:20%;height:12%;border-radius:50%;background:radial-gradient(ellipse,rgba(214,211,184,.55),rgba(214,211,184,0) 70%);opacity:var(--airdrop-impact,0);transform:translateX(-50%) scale(calc(.3 + var(--airdrop-impact,0)*2.2));filter:blur(9px)}
-.univery-airdrop-cargo-ramp{position:absolute;z-index:5;top:27%;left:62%;width:12%;height:5%;border:1px solid rgba(220,229,229,.75);border-radius:2px 2px 8px 8px;background:linear-gradient(180deg,#b8c4c6,#263c48);box-shadow:0 8px 18px rgba(0,0,0,.3);opacity:calc(var(--airdrop-ramp,0)*var(--airdrop-plane-opacity,1));transform-origin:50% 0;transform:perspective(160px) rotateX(calc(var(--airdrop-ramp,0)*68deg));}
+.univery-airdrop-cargo-ramp{position:absolute;z-index:5;top:27%;left:62%;width:12%;height:5%;border:1px solid rgba(220,229,229,.75);border-radius:2px 2px 8px 8px;background:linear-gradient(180deg,#b8c4c6,#263c48);box-shadow:0 8px 18px rgba(0,0,0,.3);opacity:calc(var(--airdrop-ramp,0)*var(--airdrop-plane-opacity,1));transform-origin:50% 0;transform:translate3d(0,var(--airdrop-plane-y,-30vh),0) perspective(160px) rotateX(calc(var(--airdrop-ramp,0)*68deg));}
 .univery-airdrop-cargo-ramp span{position:absolute;inset:0 0 auto;height:3px;background:#c8ff45}
-.univery-airdrop-goods{position:absolute;z-index:5;top:33%;left:63%;width:15%;height:40%;pointer-events:none;opacity:var(--airdrop-goods,0)}
+.univery-airdrop-goods{position:absolute;z-index:5;top:33%;left:63%;width:15%;height:40%;pointer-events:none;opacity:var(--airdrop-goods,0);transform:translate3d(0,var(--airdrop-cargo-y,-30vh),0)}
 .univery-airdrop-good{position:absolute;top:0;left:50%;display:grid;place-items:center;width:clamp(22px,3vw,42px);aspect-ratio:1.15;border:1px solid rgba(255,255,255,.42);border-radius:5px;background:linear-gradient(145deg,#f0d6a9,#a87b4d);box-shadow:0 12px 16px rgba(0,0,0,.25);font-style:normal;transform:translate3d(-50%,calc(var(--airdrop-goods,0)*var(--drop-distance,30vh)),0) rotate(var(--drop-tilt,0deg))}
 .univery-airdrop-good b{color:#151515;font-size:15px;font-weight:950}
 .univery-airdrop-good.good-one{--drop-distance:34vh;--drop-tilt:18deg}
@@ -104,3 +104,377 @@
  .univery-airdrop-package{top:28%}
 }
 @media(prefers-reduced-motion:reduce){.univery-airdrop-terrain{opacity:1;transform:none}.univery-airdrop-impact-ring,.univery-airdrop-impact-dust{opacity:.5}}
+
+
+/* Premium landing environment: textured tarmac, runway shoulders and natural ground detail. */
+.univery-airdrop-terrain-ground{
+  background:
+    radial-gradient(ellipse at 50% 10%,rgba(176,184,151,.42) 0 3%,transparent 32%),
+    repeating-linear-gradient(168deg,rgba(232,231,207,.055) 0 1px,transparent 1px 13px),
+    radial-gradient(ellipse at 18% 30%,rgba(133,153,112,.38),transparent 35%),
+    radial-gradient(ellipse at 82% 44%,rgba(20,37,28,.48),transparent 38%),
+    linear-gradient(180deg,#71816a 0%,#485b47 32%,#283b30 72%,#17251e 100%);
+}
+.univery-airdrop-terrain-ground:before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.42;
+  background:
+    repeating-radial-gradient(ellipse at 24% 48%,rgba(226,222,190,.22) 0 1px,transparent 1px 8px),
+    repeating-linear-gradient(12deg,transparent 0 19px,rgba(12,24,18,.16) 20px 22px);
+  mix-blend-mode:soft-light;
+}
+.univery-airdrop-terrain-road{
+  top:8%;left:31%;width:38%;height:130%;
+  background:
+    linear-gradient(90deg,transparent 0 8%,rgba(242,239,215,.48) 8.4% 9%,transparent 9.4% 90.6%,rgba(242,239,215,.48) 91% 91.6%,transparent 92%),
+    repeating-linear-gradient(180deg,transparent 0 9%,rgba(247,247,242,.65) 9.2% 10.2%,transparent 10.5% 20%),
+    linear-gradient(90deg,#202a2a 0%,#626966 18%,#7b8179 49%,#555e5a 82%,#202a2a 100%);
+  filter:drop-shadow(0 9px 18px rgba(0,0,0,.28));
+  clip-path:polygon(34% 0,66% 0,100% 100%,0 100%);
+}
+.univery-airdrop-terrain-pad{
+  top:12%;width:31%;height:21%;overflow:hidden;
+  border:3px solid rgba(247,247,242,.72);
+  border-radius:10px;
+  background:
+    linear-gradient(90deg,transparent 0 8%,rgba(247,247,242,.18) 8.3% 8.8%,transparent 9.1% 90.9%,rgba(247,247,242,.18) 91.2% 91.7%,transparent 92%),
+    repeating-linear-gradient(0deg,rgba(18,28,27,.035) 0 2px,transparent 2px 7px),
+    radial-gradient(ellipse at 50% 45%,#858b81 0%,#656e68 68%,#424d49 100%);
+  box-shadow:0 0 0 5px rgba(247,247,242,.08),0 0 0 10px rgba(200,255,69,.08),0 18px 34px rgba(0,0,0,.38),inset 0 2px 12px rgba(255,255,255,.13),inset 0 -8px 18px rgba(0,0,0,.2);
+  transform:translateX(-50%) perspective(420px) rotateX(28deg);
+}
+.univery-airdrop-terrain-pad:before{
+  content:"";position:absolute;inset:9% 5%;border:1px solid rgba(247,247,242,.24);border-radius:5px;
+  background:repeating-linear-gradient(90deg,transparent 0 24%,rgba(247,247,242,.12) 24.2% 24.6%,transparent 24.8% 49.8%);
+}
+.univery-airdrop-terrain-pad span{
+  position:relative;z-index:1;width:clamp(30px,4vw,54px);height:clamp(30px,4vw,54px);
+  border:2px solid rgba(247,247,242,.9);border-radius:11px;
+  background:linear-gradient(145deg,#d8ff72,#a6d82d 72%,#83b51c);
+  color:#151515;font-size:clamp(18px,2.2vw,28px);
+  box-shadow:0 7px 15px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.8);
+}
+.univery-airdrop-terrain-pad i{
+  inset:-20%;border:1px solid rgba(247,247,242,.3);border-radius:8px;
+}
+.univery-airdrop-terrain-grass{
+  opacity:.72;
+  background:
+    repeating-linear-gradient(104deg,transparent 0 17px,rgba(207,224,171,.1) 18px 19px,transparent 20px 31px),
+    radial-gradient(ellipse at 8% 30%,rgba(178,193,132,.24),transparent 28%),
+    radial-gradient(ellipse at 94% 42%,rgba(178,193,132,.2),transparent 25%);
+}
+.univery-airdrop-impact-ring{
+  bottom:16%;width:12%;height:4%;border:2px solid rgba(200,255,69,.92);
+  box-shadow:0 0 18px rgba(200,255,69,.28),inset 0 0 12px rgba(200,255,69,.12);
+}
+.univery-airdrop-impact-dust{
+  bottom:14%;width:30%;height:17%;
+  background:radial-gradient(ellipse,rgba(222,218,194,.66) 0%,rgba(180,177,153,.3) 36%,rgba(214,211,184,0) 72%);
+  filter:blur(12px);
+}
+.univery-airdrop-terrain-ridge{
+  background:
+    repeating-linear-gradient(112deg,transparent 0 34px,rgba(211,220,177,.06) 35px 37px),
+    linear-gradient(165deg,#71856e 0%,#405b46 42%,#1c3026 100%);
+}
+@media(max-width:760px){
+  .univery-airdrop-terrain-road{left:24%;width:52%}
+  .univery-airdrop-terrain-pad{top:12%;width:46%;height:18%}
+  .univery-airdrop-impact-ring{width:23%;height:3.5%}
+  .univery-airdrop-impact-dust{width:48%;height:14%}
+}
+
+
+/* Three independently visible UNIVERY parachute drops. */
+.univery-airdrop-secondary-cargo{
+  position:absolute;z-index:3;top:8%;width:26%;height:43%;
+  opacity:var(--airdrop-goods,0);
+  transform:translate3d(0,var(--airdrop-goods-y,0vh),0) rotate(var(--cargo-sway,0deg)) scale(calc(.72 + var(--airdrop-goods,0)*.22));
+  transform-origin:50% 0;filter:drop-shadow(0 12px 16px rgba(0,0,0,.2));
+  will-change:transform,opacity;
+}
+.univery-airdrop-secondary-cargo.cargo-left{left:5%;--cargo-sway:-4deg}
+.univery-airdrop-secondary-cargo.cargo-right{right:5%;--cargo-sway:5deg;transform:translate3d(0,var(--airdrop-goods-y,0vh),0) rotate(var(--cargo-sway)) scale(calc(.68 + var(--airdrop-goods,0)*.2))}
+.univery-airdrop-secondary-cargo>svg{position:absolute;top:0;left:0;width:100%;height:68%;overflow:visible;filter:drop-shadow(0 5px 8px rgba(0,0,0,.1))}
+.univery-airdrop-secondary-cargo .cargo-box{
+  position:absolute;top:65%;left:50%;display:grid;place-content:center;gap:3px;
+  width:54%;height:25%;padding:5px 3px;border:1px solid rgba(83,57,30,.3);
+  border-radius:4px;background:linear-gradient(145deg,#e5c9a4,#b88c5c 72%,#8a603b);
+  color:#151515;text-align:center;transform:translateX(-50%) perspective(180px) rotateX(8deg);
+  box-shadow:inset 0 -5px 0 rgba(59,37,18,.12),0 9px 16px rgba(0,0,0,.2);
+}
+.univery-airdrop-secondary-cargo .cargo-box:before{
+  content:"";position:absolute;top:0;bottom:0;left:46%;width:9%;
+  background:linear-gradient(90deg,#9fce25,#d7ff75,#9fce25)
+}
+.univery-airdrop-secondary-cargo .cargo-box b{position:relative;font-size:clamp(9px,1.15vw,15px);font-weight:950;letter-spacing:-.7px}
+.univery-airdrop-secondary-cargo .cargo-box small{position:relative;font-size:clamp(4px,.48vw,6px);font-weight:900;letter-spacing:1px}
+.univery-airdrop-box-brand{
+  top:24%;left:9%;z-index:1;padding:2px 5px;border-radius:3px;
+  background:#c8ff45;color:#151515;font-size:clamp(11px,1.35vw,18px);
+  font-weight:950;letter-spacing:-1px;line-height:1.1;
+  box-shadow:0 3px 8px rgba(0,0,0,.14)
+}
+.univery-airdrop-box:before{left:75%;width:8%;opacity:.9}
+@media(max-width:760px){
+  .univery-airdrop-secondary-cargo{top:12%;width:30%;height:39%}
+  .univery-airdrop-secondary-cargo.cargo-left{left:-1%}
+  .univery-airdrop-secondary-cargo.cargo-right{right:-1%}
+  .univery-airdrop-secondary-cargo .cargo-box{width:66%;height:24%}
+  .univery-airdrop-secondary-cargo .cargo-box b{font-size:11px}
+  .univery-airdrop-secondary-cargo .cargo-box small{font-size:5px}
+  .univery-airdrop-box-brand{font-size:clamp(12px,3vw,18px)}
+}
+
+
+/* Landing terrain refinement: layered airfield, believable runway scale and ground detail. */
+.univery-airdrop-terrain{
+  overflow:hidden;
+  background:linear-gradient(180deg,rgba(8,18,17,0) 0%,rgba(8,18,17,.08) 42%,rgba(8,18,17,.2) 100%);
+}
+.univery-airdrop-terrain-skyline{
+  opacity:.42;
+  filter:blur(1.5px);
+  background:linear-gradient(180deg,transparent 0 22%,rgba(17,34,31,.82) 23% 100%);
+}
+.univery-airdrop-terrain-ridge{
+  right:-8%;left:-8%;bottom:15%;height:38%;
+  background:
+    radial-gradient(ellipse at 18% 48%,rgba(157,177,126,.22),transparent 34%),
+    radial-gradient(ellipse at 76% 40%,rgba(10,28,22,.48),transparent 38%),
+    linear-gradient(165deg,#75836a 0%,#435b45 46%,#1b3026 100%);
+  filter:drop-shadow(0 -18px 28px rgba(0,0,0,.24));
+}
+.univery-airdrop-terrain-ground{
+  right:-16%;left:-16%;bottom:-24%;height:58%;
+  border-radius:48% 48% 0 0/12% 12% 0 0;
+  background:
+    radial-gradient(ellipse at 50% 4%,rgba(195,201,166,.3),transparent 27%),
+    radial-gradient(ellipse at 12% 28%,rgba(143,165,111,.34),transparent 30%),
+    radial-gradient(ellipse at 88% 36%,rgba(12,30,22,.42),transparent 32%),
+    repeating-linear-gradient(172deg,rgba(236,235,211,.035) 0 1px,transparent 1px 17px),
+    linear-gradient(180deg,#68785b 0%,#3d523d 38%,#1c3026 100%);
+  transform:perspective(680px) rotateX(12deg);
+  box-shadow:0 -28px 75px rgba(7,17,13,.42),inset 0 16px 30px rgba(238,239,216,.08);
+}
+.univery-airdrop-terrain-ground:before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.52;
+  background:
+    repeating-radial-gradient(ellipse at 22% 38%,rgba(224,225,190,.18) 0 1px,transparent 1px 11px),
+    repeating-linear-gradient(98deg,transparent 0 26px,rgba(12,27,18,.12) 27px 29px);
+  mix-blend-mode:soft-light;
+}
+.univery-airdrop-terrain-ground:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(7,19,14,.02),rgba(7,19,14,.28));
+}
+.univery-airdrop-terrain-road{
+  top:3%;left:27%;width:46%;height:145%;opacity:1;
+  clip-path:polygon(39% 0,61% 0,100% 100%,0 100%);
+  background:
+    radial-gradient(ellipse at 50% 4%,rgba(255,255,255,.18),transparent 28%),
+    linear-gradient(90deg,rgba(10,17,17,.45),transparent 13% 87%,rgba(10,17,17,.45)),
+    repeating-linear-gradient(180deg,transparent 0 10.5%,rgba(247,247,242,.88) 10.8% 11.6%,transparent 11.9% 21%),
+    linear-gradient(90deg,#252f30 0%,#4b5553 18%,#626b66 50%,#4a5551 82%,#252f30 100%);
+  filter:drop-shadow(0 14px 24px rgba(0,0,0,.38));
+}
+.univery-airdrop-terrain-road:before{
+  content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(90deg,transparent 0 7%,rgba(247,247,242,.72) 7.3% 7.8%,transparent 8.1% 91.9%,rgba(247,247,242,.72) 92.2% 92.7%,transparent 93%),
+    repeating-linear-gradient(180deg,transparent 0 4.8%,rgba(200,255,69,.8) 4.95% 5.15%,transparent 5.3% 10%);
+  opacity:.8;
+}
+.univery-airdrop-terrain-road:after{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(180deg,transparent 0 17%,rgba(247,247,242,.9) 17.2% 18.4%,transparent 18.7% 34%);
+  clip-path:polygon(48.8% 0,51.2% 0,53.5% 100%,46.5% 100%);
+  opacity:.78;
+}
+.univery-airdrop-terrain-pad{
+  top:9%;width:34%;height:22%;
+  border:3px solid rgba(247,247,242,.84);
+  border-radius:8px;
+  background:
+    linear-gradient(90deg,transparent 0 5%,rgba(247,247,242,.32) 5.3% 5.8%,transparent 6.1% 93.9%,rgba(247,247,242,.32) 94.2% 94.7%,transparent 95%),
+    repeating-linear-gradient(0deg,rgba(16,25,24,.08) 0 1px,transparent 1px 6px),
+    linear-gradient(145deg,#8b9489,#59645d 72%,#424e48);
+  box-shadow:0 0 0 7px rgba(247,247,242,.08),0 0 0 13px rgba(200,255,69,.1),0 24px 38px rgba(0,0,0,.4),inset 0 2px 15px rgba(255,255,255,.16),inset 0 -10px 20px rgba(0,0,0,.25);
+  transform:translateX(-50%) perspective(480px) rotateX(31deg);
+}
+.univery-airdrop-terrain-pad:before{
+  content:"";position:absolute;inset:8% 5%;
+  border:1px solid rgba(247,247,242,.32);border-radius:3px;
+  background:
+    linear-gradient(90deg,transparent 49.6%,rgba(247,247,242,.18) 50%,transparent 50.4%),
+    repeating-linear-gradient(90deg,transparent 0 24.5%,rgba(247,247,242,.12) 24.8% 25.1%,transparent 25.4% 49.8%);
+}
+.univery-airdrop-terrain-pad:after{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 7%,rgba(200,255,69,.9) 7.2% 7.8%,transparent 8% 92%);
+  opacity:.42;
+}
+.univery-airdrop-terrain-pad span{
+  position:relative;z-index:2;width:clamp(32px,4.2vw,58px);height:clamp(32px,4.2vw,58px);
+  border:2px solid rgba(247,247,242,.95);border-radius:12px;
+  background:linear-gradient(145deg,#dfff91,#c8ff45 62%,#91bf25);
+  color:#151515;font-size:clamp(19px,2.4vw,30px);
+  box-shadow:0 8px 18px rgba(0,0,0,.34),inset 0 2px 2px rgba(255,255,255,.85);
+}
+.univery-airdrop-terrain-pad i{
+  inset:-18%;border:1px solid rgba(247,247,242,.42);border-radius:10px;
+  box-shadow:0 0 0 7px rgba(247,247,242,.045);
+}
+.univery-airdrop-terrain-grass{
+  opacity:.66;
+  background:
+    repeating-linear-gradient(104deg,transparent 0 15px,rgba(207,224,171,.12) 16px 17px,transparent 18px 29px),
+    radial-gradient(ellipse at 8% 30%,rgba(178,193,132,.26),transparent 26%),
+    radial-gradient(ellipse at 94% 42%,rgba(178,193,132,.22),transparent 24%);
+}
+.univery-airdrop-impact-ring{
+  bottom:15%;width:13%;height:4%;
+  border:2px solid rgba(200,255,69,.95);
+  box-shadow:0 0 22px rgba(200,255,69,.34),inset 0 0 14px rgba(200,255,69,.16);
+}
+.univery-airdrop-impact-dust{
+  bottom:12%;width:34%;height:18%;
+  background:radial-gradient(ellipse,rgba(224,221,199,.68),rgba(178,179,157,.26) 38%,rgba(214,211,184,0) 73%);
+  filter:blur(13px);
+}
+@media(max-width:760px){
+  .univery-airdrop-terrain-ridge{bottom:13%;height:30%}
+  .univery-airdrop-terrain-ground{height:47%;bottom:-15%}
+  .univery-airdrop-terrain-road{top:5%;left:19%;width:62%;height:138%}
+  .univery-airdrop-terrain-pad{top:10%;width:49%;height:20%}
+  .univery-airdrop-impact-ring{width:24%;height:3.5%}
+  .univery-airdrop-impact-dust{width:52%;height:15%}
+}
+@media(max-width:380px){
+  .univery-airdrop-terrain-road{left:15%;width:70%}
+  .univery-airdrop-terrain-pad{width:55%;height:18%}
+}
+
+
+/* UNIVERY landing terrain v2 — runway depth, airfield edge lighting and ground perspective. */
+.univery-airdrop-terrain{
+  isolation:isolate;
+  background:
+    linear-gradient(180deg,rgba(13,28,29,0) 0 34%,rgba(10,22,20,.12) 54%,rgba(8,17,15,.34) 100%),
+    radial-gradient(ellipse at 50% 76%,rgba(200,255,69,.08),transparent 42%);
+}
+.univery-airdrop-terrain-skyline{
+  opacity:.58;
+  inset:45% -4% 20%;
+  filter:blur(1px);
+  background:
+    linear-gradient(180deg,transparent 0 47%,rgba(14,27,27,.84) 48% 100%),
+    linear-gradient(90deg,transparent 0 4%,rgba(22,38,37,.85) 4% 15%,transparent 15.5% 19%,rgba(18,34,34,.9) 19% 34%,transparent 34.5% 39%,rgba(22,38,37,.86) 39% 54%,transparent 54.5% 60%,rgba(17,32,32,.9) 60% 78%,transparent 78.5% 83%,rgba(22,38,37,.85) 83% 96%,transparent 96.5%);
+  clip-path:polygon(0 49%,5% 49%,5% 25%,9% 25%,9% 42%,15% 42%,15% 15%,24% 15%,24% 42%,29% 42%,29% 4%,37% 4%,37% 43%,44% 43%,44% 23%,52% 23%,52% 43%,60% 43%,60% 12%,69% 12%,69% 43%,77% 43%,77% 20%,85% 20%,85% 43%,92% 43%,92% 28%,96% 28%,96% 49%,100% 49%,100% 100%,0 100%);
+}
+.univery-airdrop-terrain-ridge{
+  bottom:14%;height:35%;
+  background:
+    radial-gradient(ellipse at 20% 48%,rgba(174,190,139,.24),transparent 31%),
+    radial-gradient(ellipse at 78% 43%,rgba(7,23,17,.55),transparent 37%),
+    linear-gradient(165deg,#78876e 0%,#4b624a 43%,#20372b 100%);
+}
+.univery-airdrop-terrain-ground{
+  bottom:-25%;height:62%;
+  background:
+    radial-gradient(ellipse at 50% 3%,rgba(207,211,177,.22),transparent 25%),
+    radial-gradient(ellipse at 9% 33%,rgba(155,174,117,.3),transparent 29%),
+    radial-gradient(ellipse at 91% 38%,rgba(12,29,20,.46),transparent 34%),
+    repeating-linear-gradient(174deg,rgba(231,232,204,.045) 0 1px,transparent 1px 13px),
+    linear-gradient(180deg,#69795d 0%,#43583f 38%,#1c3025 100%);
+  box-shadow:0 -30px 82px rgba(5,15,11,.48),inset 0 18px 35px rgba(239,241,218,.1);
+}
+.univery-airdrop-terrain-ground:before{
+  opacity:.48;
+  background:
+    repeating-radial-gradient(ellipse at 20% 40%,rgba(226,228,190,.16) 0 1px,transparent 1px 12px),
+    repeating-linear-gradient(98deg,transparent 0 31px,rgba(11,27,17,.13) 32px 34px);
+}
+.univery-airdrop-terrain-road{
+  top:0;left:24%;width:52%;height:154%;
+  clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);
+  background:
+    linear-gradient(90deg,rgba(14,22,22,.72),transparent 8% 92%,rgba(14,22,22,.72)),
+    repeating-linear-gradient(180deg,transparent 0 10.5%,rgba(247,247,242,.88) 10.8% 11.5%,transparent 11.8% 21%),
+    linear-gradient(90deg,#252e30 0%,#515b59 20%,#69716c 50%,#505b57 80%,#252e30 100%);
+  filter:drop-shadow(0 18px 28px rgba(0,0,0,.46));
+}
+.univery-airdrop-terrain-road:before{
+  /* inset runway edge lights and painted shoulder lines */
+  background:
+    repeating-linear-gradient(180deg,transparent 0 3.8%,rgba(200,255,69,.95) 4% 4.35%,transparent 4.6% 8.1%),
+    linear-gradient(90deg,transparent 0 8%,rgba(247,247,242,.86) 8.3% 8.8%,transparent 9.1% 90.9%,rgba(247,247,242,.86) 91.2% 91.7%,transparent 92%);
+  opacity:.82;
+}
+.univery-airdrop-terrain-road:after{
+  background:
+    repeating-linear-gradient(180deg,transparent 0 15.8%,rgba(247,247,242,.96) 16% 17.2%,transparent 17.5% 32%);
+  clip-path:polygon(49.1% 0,50.9% 0,54% 100%,46% 100%);
+  opacity:.72;
+}
+.univery-airdrop-terrain-pad{
+  top:8%;width:35%;height:23%;
+  border:3px solid rgba(247,247,242,.88);
+  border-radius:7px;
+  background:
+    linear-gradient(90deg,transparent 0 5%,rgba(247,247,242,.34) 5.3% 5.8%,transparent 6.1% 93.9%,rgba(247,247,242,.34) 94.2% 94.7%,transparent 95%),
+    repeating-linear-gradient(0deg,rgba(15,25,24,.08) 0 1px,transparent 1px 6px),
+    linear-gradient(145deg,#92998d,#5d6962 70%,#414d47);
+  box-shadow:0 0 0 7px rgba(247,247,242,.09),0 0 0 14px rgba(200,255,69,.11),0 24px 42px rgba(0,0,0,.42),inset 0 2px 15px rgba(255,255,255,.17),inset 0 -12px 22px rgba(0,0,0,.28);
+}
+.univery-airdrop-terrain-pad:before{
+  background:
+    linear-gradient(90deg,transparent 49.6%,rgba(247,247,242,.2) 50%,transparent 50.4%),
+    repeating-linear-gradient(90deg,transparent 0 24.5%,rgba(247,247,242,.14) 24.8% 25.1%,transparent 25.4% 49.8%);
+}
+.univery-airdrop-terrain-pad:after{
+  content:"09";
+  position:absolute;left:50%;top:8%;
+  color:rgba(247,247,242,.82);
+  font:900 clamp(13px,2vw,24px)/1 Arial,sans-serif;
+  letter-spacing:2px;
+  text-shadow:0 2px 4px rgba(0,0,0,.28);
+  transform:translateX(-50%);
+}
+.univery-airdrop-terrain-pad span{
+  width:clamp(32px,4.2vw,58px);height:clamp(32px,4.2vw,58px);
+  border-radius:12px;
+  background:linear-gradient(145deg,#e4ff9e,#c8ff45 62%,#8dbb22);
+  box-shadow:0 8px 18px rgba(0,0,0,.36),inset 0 2px 2px rgba(255,255,255,.86),0 0 24px rgba(200,255,69,.18);
+}
+.univery-airdrop-terrain-grass{
+  opacity:.7;
+  background:
+    repeating-linear-gradient(104deg,transparent 0 14px,rgba(207,224,171,.13) 15px 16px,transparent 17px 28px),
+    radial-gradient(ellipse at 7% 28%,rgba(190,202,143,.3),transparent 25%),
+    radial-gradient(ellipse at 94% 42%,rgba(178,193,132,.22),transparent 24%);
+}
+.univery-airdrop-impact-ring{
+  bottom:15%;width:14%;height:4%;
+  border:2px solid rgba(200,255,69,.96);
+  box-shadow:0 0 25px rgba(200,255,69,.4),inset 0 0 16px rgba(200,255,69,.18);
+}
+.univery-airdrop-impact-dust{
+  bottom:11%;width:36%;height:19%;
+  background:radial-gradient(ellipse,rgba(230,226,205,.7),rgba(183,184,162,.28) 39%,rgba(214,211,184,0) 73%);
+  filter:blur(14px);
+}
+@media(max-width:760px){
+  .univery-airdrop-terrain-skyline{inset:51% -4% 20%;opacity:.42}
+  .univery-airdrop-terrain-ridge{bottom:12%;height:29%}
+  .univery-airdrop-terrain-ground{bottom:-16%;height:49%}
+  .univery-airdrop-terrain-road{top:3%;left:16%;width:68%;height:145%}
+  .univery-airdrop-terrain-pad{top:9%;width:52%;height:20%}
+  .univery-airdrop-terrain-pad:after{font-size:14px}
+  .univery-airdrop-impact-ring{width:25%;height:3.5%}
+  .univery-airdrop-impact-dust{width:54%;height:16%}
+}
+@media(max-width:380px){
+  .univery-airdrop-terrain-road{left:12%;width:76%}
+  .univery-airdrop-terrain-pad{width:57%;height:18%}
+}

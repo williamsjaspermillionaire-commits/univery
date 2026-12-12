@@ -3,7 +3,6 @@ import { clamp, getAirdropSceneState } from "./airdrop-timeline.mjs";
 
 const SKY_IMAGE = "https://images.unsplash.com/photo-1761981532566-81ddefb41639?auto=format&fit=crop&fm=jpg&q=84&w=2400";
 const FALLBACK_AIRCRAFT_IMAGE = "https://images.unsplash.com/photo-1758265861883-0b85a8d6303e?auto=format&fit=crop&fm=jpg&q=82&w=2000";
-const AIRCRAFT_MODEL = "https://cdn.mint.gg/owned-artifacts/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98";
 const PARACHUTE_MODEL = "https://cdn.mint.gg/owned-artifacts/26a4da4f123339113f5f21efd0bfa34d3d1ce42b4175d5d5ea039b499ed09a10";
 const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
 
@@ -20,8 +19,6 @@ function loadModelViewer() {
       script = document.createElement("script");
       script.type = "module";
       script.src = MODEL_VIEWER_SCRIPT;
-      script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
-      script.crossOrigin = "anonymous";
       script.dataset.univeryModelViewer = "true";
       script.onerror = () => {
         script.dataset.failed = "true";
@@ -43,7 +40,7 @@ function markup() {
           <img class="univery-airdrop-sky-photo" src="${SKY_IMAGE}" alt="" fetchpriority="high" decoding="async">
           <div class="univery-airdrop-clouds univery-airdrop-clouds-back"></div>
           <img class="univery-airdrop-fallback-aircraft" src="${FALLBACK_AIRCRAFT_IMAGE}" alt="" decoding="async">
-          <model-viewer class="univery-airdrop-aircraft" src="${AIRCRAFT_MODEL}" alt="Four-engine cargo transport aircraft in flight" camera-orbit="-30deg 74deg 125%" camera-target="0m 0.05m 0m" field-of-view="32deg" environment-image="neutral" exposure="1.12" shadow-intensity="1.1" shadow-softness="0.9" tone-mapping="commerce" interaction-prompt="none" loading="eager" reveal="auto" disable-zoom touch-action="pan-y" aria-label="Interactive 3D cargo aircraft"></model-viewer>
+          <iframe class="univery-airdrop-aircraft" src="https://sketchfab.com/models/809e3e068f324db6b9cfe57611a69726/embed?autostart=1&preload=1&transparent=1&ui_infos=0&ui_controls=0&ui_stop=0&ui_watermark=0&ui_watermark_link=0&ui_help=0&ui_settings=0&ui_vr=0&ui_fullscreen=0" title="Animated C-17 Globemaster III cargo aircraft" allow="autoplay; fullscreen; xr-spatial-tracking" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
           <div class="univery-airdrop-clouds univery-airdrop-clouds-front"></div>
           <div class="univery-airdrop-horizon"></div>
         </div>
@@ -63,6 +60,8 @@ function markup() {
           <i class="univery-airdrop-good good-one"><b>U</b></i>
           <i class="univery-airdrop-good good-two"><b>U</b></i>
           <i class="univery-airdrop-good good-three"><b>U</b></i>
+          <div class="univery-airdrop-secondary-cargo cargo-left" aria-hidden="true"><svg viewBox="0 0 240 150" role="presentation"><path d="M12 76C22 26 62 8 120 8s98 18 108 68c-32 23-65 34-108 34S44 99 12 76Z" fill="#f7f7f2" stroke="#fff" stroke-width="3"/><path d="M12 76c32 23 65 34 108 34V8C62 8 22 26 12 76Z" fill="#d9d8ce"/><path d="M120 8v102M60 18l60 92m60-92-60 92" stroke="#aeb3aa" stroke-width="2"/><path d="M24 69c30 19 62 27 96 27s66-8 96-27" fill="none" stroke="#c8ff45" stroke-width="6"/><path d="M25 76 95 132m-35-33 48 33m12-22v22m12-22-12 22m60-55-70 55" fill="none" stroke="#f7f7f2" stroke-width="2"/></svg><span class="cargo-box"><b>univery</b><small>DELIVERY</small></span></div>
+          <div class="univery-airdrop-secondary-cargo cargo-right" aria-hidden="true"><svg viewBox="0 0 240 150" role="presentation"><path d="M12 76C22 26 62 8 120 8s98 18 108 68c-32 23-65 34-108 34S44 99 12 76Z" fill="#f7f7f2" stroke="#fff" stroke-width="3"/><path d="M12 76c32 23 65 34 108 34V8C62 8 22 26 12 76Z" fill="#d9d8ce"/><path d="M120 8v102M60 18l60 92m60-92-60 92" stroke="#aeb3aa" stroke-width="2"/><path d="M24 69c30 19 62 27 96 27s66-8 96-27" fill="none" stroke="#c8ff45" stroke-width="6"/><path d="M25 76 95 132m-35-33 48 33m12-22v22m12-22-12 22m60-55-70 55" fill="none" stroke="#f7f7f2" stroke-width="2"/></svg><span class="cargo-box"><b>univery</b><small>ESSENTIALS</small></span></div>
         </div>
         <div class="univery-airdrop-vignette" aria-hidden="true"></div>
         <div class="univery-airdrop-copy">
@@ -93,7 +92,7 @@ function markup() {
           </svg>
           <div class="univery-airdrop-box">
             <span class="univery-airdrop-box-tape"></span>
-            <span class="univery-airdrop-box-brand">U</span>
+            <span class="univery-airdrop-box-brand"><img src="/univery-logo.png" alt="" style="display:inline-block;width:clamp(13px,1.7vw,22px);height:clamp(13px,1.7vw,22px);object-fit:contain;vertical-align:middle;margin-right:3px"><b>univery</b></span>
             <span class="univery-airdrop-box-label">CAMPUS<br>ESSENTIALS</span>
           </div>
           <span class="univery-airdrop-package-shadow"></span>
@@ -174,6 +173,7 @@ export function mountAirdropHero(root = document) {
 
     sticky.style.setProperty("--airdrop-progress", state.progress.toFixed(4));
     sticky.style.setProperty("--airdrop-plane-y", state.planeY.toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-cargo-y", state.cargoY.toFixed(2) + "vh");
     sticky.style.setProperty("--airdrop-plane-scale", state.planeScale.toFixed(3));
     sticky.style.setProperty("--airdrop-plane-opacity", state.planeOpacity.toFixed(3));
     sticky.style.setProperty("--airdrop-plane-bank", state.planeBank.toFixed(2) + "deg");
@@ -188,6 +188,7 @@ export function mountAirdropHero(root = document) {
     sticky.style.setProperty("--airdrop-landed", state.landed.toFixed(3));
     sticky.style.setProperty("--airdrop-ramp", state.rampOpen.toFixed(3));
     sticky.style.setProperty("--airdrop-goods", state.goodsDrop.toFixed(3));
+    sticky.style.setProperty("--airdrop-goods-y", (state.goodsDrop * (mobile ? 24 : 32)).toFixed(2) + "vh");
     sticky.style.setProperty("--airdrop-terrain", state.terrain.toFixed(3));
     sticky.style.setProperty("--airdrop-impact", state.impact.toFixed(3));
     sticky.style.setProperty("--airdrop-site-reveal", state.siteReveal.toFixed(3));
@@ -216,16 +217,28 @@ export function mountAirdropHero(root = document) {
     if (!frame) frame = window.requestAnimationFrame(render);
   };
 
-  plane?.addEventListener("load", () => {
+  // Wait for Sketchfab's actual WebGL viewer-ready message; iframe load alone is not proof
+  // that the 3D aircraft rendered successfully.
+  const onAircraftMessage = (event) => {
+    if (event.source !== plane?.contentWindow || event.origin !== "https://sketchfab.com" || event.data?.type !== "viewerready") return;
     sticky.classList.add("airdrop-model-ready");
     fallbackAircraft?.setAttribute("hidden", "");
     schedule();
+    window.removeEventListener("message", onAircraftMessage);
+  };
+  window.addEventListener("message", onAircraftMessage);
+  plane?.addEventListener("load", () => {
+    plane.contentWindow?.postMessage({ type: "subscribe", eventName: "viewerready" }, "https://sketchfab.com");
   }, { once: true });
   plane?.addEventListener("error", () => sticky.classList.add("airdrop-model-fallback"), { once: true });
+  // A stalled third-party model must never leave a blank sky where the aircraft belongs.
+  window.setTimeout(() => {
+    if (!sticky.classList.contains("airdrop-model-ready")) sticky.classList.add("airdrop-model-fallback");
+  }, 12000);
   parachute?.addEventListener("load", () => sticky.classList.add("airdrop-parachute-ready"), { once: true });
   parachute?.addEventListener("error", () => sticky.classList.add("airdrop-parachute-fallback"), { once: true });
   fallbackAircraft?.addEventListener("error", () => sticky.classList.add("airdrop-image-fallback"), { once: true });
-  modelViewerReady.then((ready) => { if (!ready) sticky.classList.add("airdrop-model-fallback", "airdrop-parachute-fallback"); });
+  modelViewerReady.then((ready) => { if (!ready) sticky.classList.add("airdrop-parachute-fallback"); });
 
   if (reduced) {
     section.classList.add("airdrop-reduced-motion");

@@ -6,6 +6,7 @@ import { getAirdropSceneState } from "../src/airdrop-timeline.mjs";
 const moduleSource = await readFile(new URL("../src/airdrop-hero.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/airdrop-hero.css", import.meta.url), "utf8");
 const home = await readFile(new URL("../src/public-home.js", import.meta.url), "utf8");
+const notices = await readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8");
 
 test("airdrop hero is mounted only on the public home page and preserves existing auth actions", () => {
   assert.match(moduleSource, /data-public-page="home"/);
@@ -18,13 +19,24 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /requestAnimationFrame/);
   assert.match(moduleSource, /getAirdropSceneState/);
   assert.match(moduleSource, /airdrop-package-y/);
+  assert.match(moduleSource, /airdrop-cargo-y/);
+  assert.match(moduleSource, /airdrop-goods-y/);
+  assert.match(moduleSource, /12000/);
+  assert.ok(!moduleSource.includes("script.integrity"), "3D viewer must not be blocked by a stale SRI hash");
+  assert.match(moduleSource, /univery-airdrop-secondary-cargo/);
+  assert.match(styles, /univery-airdrop-secondary-cargo/);
+  assert.match(styles, /Premium landing environment/);
   assert.match(moduleSource, /Parachute deployed/);
   assert.match(moduleSource, /univery-airdrop-cargo-ramp/);
   assert.match(moduleSource, /univery-airdrop-goods/);
   assert.match(moduleSource, /univery-airdrop-terrain/);
   assert.match(moduleSource, /model-viewer/);
-  assert.match(moduleSource, /cdn\.mint\.gg\/owned-artifacts/);
-  assert.match(moduleSource, /camera-orbit/);
+  assert.match(moduleSource, /sketchfab\.com\/models\/809e3e068f324db6b9cfe57611a69726\/embed/);
+  assert.match(moduleSource, /Animated C-17 Globemaster III cargo aircraft/);
+  assert.match(moduleSource, /eventName: "viewerready"/);
+  assert.match(moduleSource, /event.data\?\.type !== "viewerready"/);
+  assert.match(notices, /pilotcandle5470/);
+  assert.match(notices, /Creative Commons Attribution 4.0 International/);
   assert.match(moduleSource, /PARACHUTE_MODEL/);
   assert.match(moduleSource, /data-model-src/);
   assert.match(moduleSource, /airdrop-parachute-ready/);
@@ -80,4 +92,14 @@ test("the cargo releases after the plane starts descending and the parachute fol
 test("3D model licence details are not displayed on the website", () => {
   assert.ok(!moduleSource.includes("univery-airdrop-credits"));
   assert.ok(!moduleSource.includes("Mint · CC0 1.0"));
+});
+
+
+test("released cargo stays at the aircraft release point while its parachutes descend", () => {
+  const before = getAirdropSceneState(0.30);
+  const atRelease = getAirdropSceneState(0.43);
+  const afterRelease = getAirdropSceneState(0.60);
+  assert.ok(atRelease.cargoY > before.cargoY, "cargo should leave from the moving aircraft");
+  assert.equal(afterRelease.cargoY, atRelease.cargoY, "released cargo origin should remain fixed as parcels descend");
+  assert.ok(afterRelease.goodsDrop > atRelease.goodsDrop, "multiple parcels should continue descending after release");
 });
