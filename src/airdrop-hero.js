@@ -174,6 +174,7 @@ export function mountAirdropHero(root = document) {
 
     sticky.style.setProperty("--airdrop-progress", state.progress.toFixed(4));
     sticky.style.setProperty("--airdrop-plane-y", state.planeY.toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-cargo-y", state.cargoY.toFixed(2) + "vh");
     sticky.style.setProperty("--airdrop-plane-scale", state.planeScale.toFixed(3));
     sticky.style.setProperty("--airdrop-plane-opacity", state.planeOpacity.toFixed(3));
     sticky.style.setProperty("--airdrop-plane-bank", state.planeBank.toFixed(2) + "deg");
@@ -223,6 +224,10 @@ export function mountAirdropHero(root = document) {
     schedule();
   }, { once: true });
   plane?.addEventListener("error", () => sticky.classList.add("airdrop-model-fallback"), { once: true });
+  // A stalled third-party model must never leave a blank sky where the aircraft belongs.
+  window.setTimeout(() => {
+    if (!sticky.classList.contains("airdrop-model-ready")) sticky.classList.add("airdrop-model-fallback");
+  }, 12000);
   parachute?.addEventListener("load", () => sticky.classList.add("airdrop-parachute-ready"), { once: true });
   parachute?.addEventListener("error", () => sticky.classList.add("airdrop-parachute-fallback"), { once: true });
   fallbackAircraft?.addEventListener("error", () => sticky.classList.add("airdrop-image-fallback"), { once: true });
