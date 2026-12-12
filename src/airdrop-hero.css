@@ -188,13 +188,13 @@
 /* Three independently visible UNIVERY parachute drops. */
 .univery-airdrop-secondary-cargo{
   position:absolute;z-index:3;top:8%;width:26%;height:43%;
-  opacity:calc(var(--airdrop-goods,0)*var(--airdrop-package-opacity,0));
-  transform:translate3d(0,calc(var(--airdrop-goods,0)*42vh),0) rotate(var(--cargo-sway,0deg)) scale(calc(.72 + var(--airdrop-goods,0)*.22));
+  opacity:var(--airdrop-goods,0);
+  transform:translate3d(0,var(--airdrop-goods-y,0vh),0) rotate(var(--cargo-sway,0deg)) scale(calc(.72 + var(--airdrop-goods,0)*.22));
   transform-origin:50% 0;filter:drop-shadow(0 12px 16px rgba(0,0,0,.2));
   will-change:transform,opacity;
 }
 .univery-airdrop-secondary-cargo.cargo-left{left:5%;--cargo-sway:-4deg}
-.univery-airdrop-secondary-cargo.cargo-right{right:5%;--cargo-sway:5deg;transform:translate3d(0,calc(var(--airdrop-goods,0)*48vh),0) rotate(var(--cargo-sway)) scale(calc(.68 + var(--airdrop-goods,0)*.2))}
+.univery-airdrop-secondary-cargo.cargo-right{right:5%;--cargo-sway:5deg;transform:translate3d(0,var(--airdrop-goods-y,0vh),0) rotate(var(--cargo-sway)) scale(calc(.68 + var(--airdrop-goods,0)*.2))}
 .univery-airdrop-secondary-cargo>svg{position:absolute;top:0;left:0;width:100%;height:68%;overflow:visible;filter:drop-shadow(0 5px 8px rgba(0,0,0,.1))}
 .univery-airdrop-secondary-cargo .cargo-box{
   position:absolute;top:65%;left:50%;display:grid;place-content:center;gap:3px;
@@ -216,8 +216,6 @@
   box-shadow:0 3px 8px rgba(0,0,0,.14)
 }
 .univery-airdrop-box:before{left:75%;width:8%;opacity:.9}
-.univery-airdrop-sticky.airdrop-parachute-ready .univery-airdrop-secondary-cargo{opacity:0}
-.univery-airdrop-sticky.airdrop-parachute-fallback .univery-airdrop-secondary-cargo{opacity:calc(var(--airdrop-goods,0)*.96)}
 @media(max-width:760px){
   .univery-airdrop-secondary-cargo{top:12%;width:30%;height:39%}
   .univery-airdrop-secondary-cargo.cargo-left{left:-1%}
