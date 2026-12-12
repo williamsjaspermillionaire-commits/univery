@@ -31,12 +31,11 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /univery-airdrop-goods/);
   assert.match(moduleSource, /univery-airdrop-terrain/);
   assert.match(moduleSource, /model-viewer/);
-  assert.match(moduleSource, /sketchfab\.com\/models\/809e3e068f324db6b9cfe57611a69726\/embed/);
-  assert.match(moduleSource, /Animated C-17 Globemaster III cargo aircraft/);
-  assert.match(moduleSource, /eventName: "viewerready"/);
-  assert.match(moduleSource, /event.data\?\.type !== "viewerready"/);
-  assert.match(notices, /pilotcandle5470/);
-  assert.match(notices, /Creative Commons Attribution 4.0 International/);
+  assert.match(moduleSource, /AIRCRAFT_MODEL = "https:\/\/cdn\.mint\.gg\/owned-artifacts\/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98"/);
+  assert.match(moduleSource, /Four-engine cargo transport aircraft in flight/);
+  assert.match(moduleSource, /airdrop-model-ready/);
+  assert.doesNotMatch(moduleSource, /sketchfab\.com\/models/);
+  assert.match(notices, /historical reference only/);
   assert.match(moduleSource, /PARACHUTE_MODEL/);
   assert.match(moduleSource, /data-model-src/);
   assert.match(moduleSource, /airdrop-parachute-ready/);
