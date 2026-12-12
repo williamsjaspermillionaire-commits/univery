@@ -8,6 +8,8 @@ const smooth = (start, end, value) => {
 export function getAirdropSceneState(progress, isMobile = false) {
   const p = clamp(Number.isFinite(progress) ? progress : 0);
   const planeTravel = smooth(0, 0.62, p);
+  // Cargo door and released parcels remain aligned with the aircraft at the release moment.
+  const cargoOrigin = -30 + smooth(0, 0.62, Math.min(p, 0.43)) * 124;
   const release = smooth(0.34, 0.46, p);
   const rampOpen = smooth(0.27, 0.39, p);
   const goodsDrop = smooth(0.37, 0.57, p);
@@ -21,6 +23,7 @@ export function getAirdropSceneState(progress, isMobile = false) {
   return {
     progress: p,
     planeY: -30 + planeTravel * 124,
+    cargoY: cargoOrigin,
     planeScale: 0.94 + smooth(0.18, 0.62, p) * 0.12,
     planeOpacity: 1 - smooth(0.66, 0.78, p) * 0.96,
     planeBank: Math.sin(p * Math.PI * 2.2) * (1 - smooth(0.52, 0.72, p)) * 2.2,
