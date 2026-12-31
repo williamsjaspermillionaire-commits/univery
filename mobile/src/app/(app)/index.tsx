@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useScreenLoad } from "../../lib/useScreenLoad";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 import {
   Image,
@@ -63,8 +64,9 @@ export default function ExploreScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
+  const userId = session?.user.id;
   const loadCatalog = useCallback(async () => {
-    if (!supabase || !session?.user.id) {
+    if (!supabase || !userId) {
       setError("Sign in to browse your campus.");
       setLoading(false);
       return;
@@ -72,8 +74,8 @@ export default function ExploreScreen() {
     setError("");
     try {
       const [profileResult, rolesResult] = await Promise.all([
-        supabase.from("profiles").select("campus_id,full_name,onboarding_completed_at").eq("id", session.user.id).maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("status", "approved"),
+        supabase.from("profiles").select("campus_id,full_name,onboarding_completed_at").eq("id", userId).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", userId).eq("status", "approved"),
       ]);
       if (profileResult.error) throw profileResult.error;
       if (rolesResult.error) throw rolesResult.error;
@@ -144,9 +146,9 @@ export default function ExploreScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [session?.user.id]);
+  }, [userId]);
 
-  useEffect(() => { void loadCatalog(); }, [loadCatalog]);
+  useScreenLoad(loadCatalog);
 
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();

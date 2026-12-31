@@ -5,8 +5,8 @@ import * as THREE from "three";
 import { getAirdrop3DFrame, getSceneLayout, CARGO_RELEASE, TOUCHDOWN } from "../src/airdrop-scene-state.mjs";
 import { buildAirdropSceneObjects, applyAirdropScenePose, drawAirdropFrame } from "../src/airdrop-three-scene.js";
 
-const viewports = [[1440,840],[1363,866],[1024,768],[820,1100],[390,774],[360,575],[844,325]];
-const phases=[0,.20,.36,.43,.50,.70,.90,.985,1];
+const viewports = [[1440,840],[1363,866],[1024,768],[820,1100],[390,774],[360,575],[844,325],[320,476],[760,645],[1024,1000],[1920,840]];
+const phases=[0,.10,.20,.29,.32,.36,.39,.41,.43,.50,.70,.90,.985,1];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 
 test("scene pose is deterministic and reversible for all five chapters and viewport sizes",()=>{

@@ -18,6 +18,7 @@ STORE={'id':B,'name':'QA Test Kitchen','slug':'qa-kitchen','description':'Synthe
 PRODUCT={'id':P,'business_id':B,'category_id':None,'name':'QA Rice','slug':'qa-rice','description':'Synthetic item','price_kobo':200000,'image_path':None,'is_available':True}
 ORDER={'id':O,'customer_id':U,'business_id':B,'campus_id':C,'status':'pending','payment_status':'pending','subtotal_kobo':200000,'delivery_fee_kobo':100000,'service_fee_kobo':10000,'service_fee_vat_kobo':750,'total_kobo':310750,'created_at':NOW,'order_items':[],'order_events':[]}
 class FakeApi:
+    roles=('customer',)
     def __init__(self): self.calls=[]; self.order_created=False; self.cart={'id':CART,'business_id':B,'created_at':NOW,'updated_at':NOW}; self.item={'id':'99999999-9999-4999-8999-999999999999','cart_id':CART,'business_id':B,'product_id':P,'quantity':1,'note':'','created_at':NOW,'updated_at':NOW}
     def handle(self, route):
         req=route.request; url=urlparse(req.url); path=url.path; method=req.method; q=parse_qs(url.query)
@@ -40,12 +41,21 @@ class FakeApi:
         if path=='/auth/v1/recover': return send({})
         if path.startswith('/rest/v1/rpc/'):
             name=path.rsplit('/',1)[-1]
+            if name=="admin_get_delivery_readiness": return send([])
+            if name=="ambassador_list_my_campaigns": return send([])
+            if name=='get_or_create_ambassador_code': return send("TESTCAMPUS")
+            if name in {"merchant_list_inventory_history","merchant_list_product_reviews","merchant_list_delivery_zones","get_my_payout_history","rider_get_dispatch_offers"}: return send([])
             if name=='quote_delivery_for_cart': return send({'eligible':True,'delivery_fee_kobo':100000,'distance_km':1.1,'service_fee_kobo':10000,'service_fee_vat_kobo':750,'subtotal_kobo':200000,'total_kobo':310750})
             if name=='create_order_from_cart': self.order_created=True; return send(O)
             if name in {'get_my_refund_requests','get_my_order_rider_identities'}: return send([])
             return send({'message':'Unimplemented QA fixture operation','code':'QA_UNIMPLEMENTED'},400)
         if path.startswith('/rest/v1/'):
-            table=path.rsplit('/',1)[-1]; records={'universities':[{'id':UNI,'name':'QA University'}],'campuses':[{'id':C,'university_id':UNI,'name':'QA Campus','campus_type':'main'}],'profiles':[PROFILE],'user_roles':[] if 'role=eq.admin' in url.query else [{'role':'customer','status':'approved'}],'role_applications':[],'merchant_businesses':[STORE],'product_categories':[],'products':[PRODUCT],'customer_addresses':[ADDRESS],'shopping_carts':[self.cart],'shopping_cart_items':[self.item],'orders':[ORDER] if self.order_created else []}.get(table,[])
+            table=path.rsplit('/',1)[-1]; records={'universities':[{'id':UNI,'name':'QA University'}],'campuses':[{'id':C,'university_id':UNI,'name':'QA Campus','campus_type':'main'}],'profiles':[PROFILE],'user_roles':[{'role':'admin','status':'approved'}] if 'role=eq.admin' in url.query and 'admin' in self.roles else [] if 'role=eq.admin' in url.query else [{'role':role,'status':'approved'} for role in self.roles],'role_applications':[],'merchant_businesses':[STORE],'product_categories':[],'products':[PRODUCT],'customer_addresses':[ADDRESS],'shopping_carts':[self.cart],'shopping_cart_items':[self.item],'orders':[ORDER] if self.order_created else []}.get(table,[])
+            if table=="user_notifications": records=[{"id":"qa-event","kind":"delivery_assigned","title":"Synthetic delivery update","body":"QA notification","created_at":NOW,"read_at":NOW}]
+            if table=="admin_staff_permissions": records=[{"permission":"orders"}]
+            if table=="rider_profiles": records=[{"user_id":U,"status":"approved","is_available":False,"vehicle_type":"bike"}]
+            if table=="product_inventory": records=[{"product_id":P,"on_hand":4,"reserved":1}]
+            if table=="ambassador_referral_codes": records=[{"code":"TESTCAMPUS","is_active":True,"created_at":NOW}]
             if method not in ('GET','HEAD'): return send({'message':'Read-only QA fixture','code':'QA_UNIMPLEMENTED'},400)
             if 'application/vnd.pgrst.object+json' in req.headers.get('accept',''): return send(records[0] if records else None)
             return send(records)
@@ -66,6 +76,12 @@ class BrowserRegression(unittest.TestCase):
     def context(self, device=None, engine=None, **extra):
         browser=engine or self.browser; opts=dict(self.pw.devices[device]) if device else {'viewport':{'width':1440,'height':900}}
         opts.pop('default_browser_type',None); opts.update(extra); c=browser.new_context(**opts,service_workers='block'); self.addCleanup(c.close); api=FakeApi(); c.route('**/*',api.handle); p=c.new_page(); p.set_default_timeout(6000); return c,p,api
+    def capture(self,p,name):
+        directory=os.getenv("QA_SCREENSHOTS")
+        if directory:
+            os.makedirs(directory,exist_ok=True)
+            p.wait_for_timeout(850)  # Capture the settled page after Chromium view transitions.
+            p.screenshot(path=os.path.join(directory,name+".jpg"),quality=88)
     def open_home(self,p): p.goto(BASE+'/',wait_until='domcontentloaded'); expect(p.locator('.public-header')).to_be_visible()
     def visible_auth(self,p,mode): p.locator(f'[data-public-auth="{mode}"]:visible').first.click(); expect(p.locator(f'[data-auth-screen="{mode}"]')).to_be_visible()
     def login(self,p):
@@ -96,4 +112,78 @@ class BrowserRegression(unittest.TestCase):
     def test_pwa_manifest(self):
         c,p,api=self.context(); self.open_home(p); m=p.request.get(BASE+'/manifest.webmanifest'); self.assertTrue(m.ok); manifest=m.json(); self.assertEqual(manifest['display'],'standalone'); self.assertEqual(manifest['scope'],'/'); self.assertTrue(p.request.get(BASE+'/service-worker.js').ok)
         for icon in manifest['icons']: self.assertTrue(p.request.get(BASE+icon['src']).ok)
+    def test_staff_access(self):
+        c,p,api=self.context()
+        api.roles=["admin"]
+        p.goto(BASE+"/admin/orders")
+        expect(p.locator("#login")).to_be_visible()
+        p.locator("[name=identity]").fill(USER["email"])
+        p.locator("[name=password]").fill("Synthetic-test-password7!")
+        p.locator("#login button").click()
+        nav=p.locator(".admin-sidebar")
+        expect(nav).to_be_visible(timeout=15000)
+        expect(nav.locator('a[href="/admin/orders"]')).to_be_visible()
+        expect(nav.locator('a[href="/admin/staff"]')).to_have_count(0)
+        self.capture(p,"staff")
+        c.close()
+
+    def test_approved_workspaces(self):
+        c,p,api=self.context(viewport={"width":390,"height":844},color_scheme="dark")
+        api.roles=["customer","merchant","rider","influencer"]
+        self.login(p)
+        for mode,tab,content in [("merchant","Products","QA Rice"),("rider","Earnings","Earnings")]:
+            p.evaluate("(mode)=>App.setMode(mode)",mode)
+            nav=p.locator(".partner-tabs")
+            nav.get_by_role("button",name=tab,exact=True).click(timeout=15000)
+            expect(p.locator(".partner-workspace")).to_contain_text(content)
+            expect(nav.get_by_role("button",name=tab,exact=True)).to_have_attribute("aria-current","page")
+            self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth+2"))
+            self.capture(p,mode)
+        p.evaluate("App.setMode('ambassador')")
+        expect(p.locator(".page-content")).to_contain_text("TESTCAMPUS",timeout=12000)
+        self.capture(p,"ambassador")
+        p.evaluate("App.setPage('campaigns')")
+        expect(p.locator(".page-content h1")).to_contain_text("Campaigns")
+        expect(p.locator(".mobile-search")).to_have_count(0)
+        p.locator(".notification-btn").click()
+        expect(p.locator(".activity-list")).to_contain_text("Synthetic delivery update")
+        self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth+2"))
+        c.close()
+    def test_mobile_drawer_and_theme(self):
+        c,p,api=self.context(viewport={"width":390,"height":844},color_scheme="dark")
+        self.login(p)
+        expect(p.locator("html")).to_have_attribute("data-theme","dark")
+        p.emulate_media(color_scheme="light")
+        expect(p.locator("html")).to_have_attribute("data-theme","light")
+        p.get_by_role("button",name="Open cart").first.click()
+        checkout=p.locator(".checkout-btn").first
+        expect(checkout).to_be_enabled(timeout=15000)
+        expect(p.locator(".bottom-nav")).to_be_hidden()
+        checkout.click(trial=True)
+        self.capture(p,"cart")
+        self.assertFalse(api.order_created)
+        self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        c.close()
+
+    def test_flight_accessibility(self):
+        c,p,api=self.context(viewport={"width":360,"height":640})
+        p.add_init_script("""const original = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(kind,...args) {
+              return kind==='webgl2' ? null : original.call(this,kind,...args);
+            }""")
+        self.open_home(p)
+        stage=p.locator(".univery-airdrop-sticky")
+        expect(stage).to_have_attribute("data-airdrop-renderer","vector")
+        expect(p.locator(".univery-install-prompt")).to_be_hidden()
+        for fraction,chapter in [(0,0),(.36,1),(.53,2),(.75,3),(.96,4),(.36,1),(0,0)]:
+            stage.evaluate("""(el,f)=>window.scrollTo({top:f===0?0:el.parentElement.getBoundingClientRect().top+scrollY+f*(el.parentElement.offsetHeight-innerHeight),behavior:'instant'})""",fraction)
+            expect(stage).to_have_attribute("data-airdrop-stage",str(chapter))
+        self.capture(p,"fallback")
+        p.locator("[data-airdrop-skip]").click()
+        p.wait_for_function("document.activeElement.matches('h1,h2,h3')")
+        self.assertLessEqual(stage.bounding_box()["y"]+stage.bounding_box()["height"],2)
+        p.emulate_media(reduced_motion="reduce")
+        expect(stage).to_have_attribute("data-airdrop-stage","4")
+        self.assertLessEqual(p.locator("[data-airdrop-story]").bounding_box()["height"],640)
+        c.close()
 if __name__=='__main__': unittest.main(verbosity=2)

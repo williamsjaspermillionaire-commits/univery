@@ -374,13 +374,17 @@ export function createCustomerCommerceService(client) {
     return data;
   }
 
-    async function quoteDelivery({ userId, cartId, addressId } = {}) {
+  async function quoteDelivery({ userId, cartId, addressId } = {}) {
     await clientUserId(client, userId);
     const selectedCartId = requireId(cartId, "Bag");
     const selectedAddressId = requireId(addressId, "Delivery location");
     const { data, error } = await client.rpc("quote_delivery_for_cart", { p_cart_id: selectedCartId, p_address_id: selectedAddressId });
     if (error) throw queryError(error, "Could not calculate delivery for this location.");
-    if (!data || data.eligible !== true || !Number.isSafeInteger(Number(data.delivery_fee_kobo))) {
+    const fee = data?.delivery_fee_kobo;
+    // Postgres bigint may arrive as decimal text. Never coerce null, blanks
+    // or booleans into an apparently free delivery.
+    const amount = typeof fee === "string" && /^\d+$/.test(fee) ? Number(fee) : fee;
+    if (data?.eligible !== true || !Number.isSafeInteger(amount) || amount < 0) {
       throw new CustomerCommerceError("Delivery is not available at this location yet.", "DELIVERY_UNAVAILABLE");
     }
     return data;

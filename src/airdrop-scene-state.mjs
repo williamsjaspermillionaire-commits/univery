@@ -13,13 +13,13 @@ const mix = (a, b, t) => a + (b - a) * t;
 export function getSceneLayout(width, height) {
   const aspect = Math.max(.1, width / Math.max(1, height));
   const halfWidth = 5 * aspect;
-  const mobile = aspect < .92 || (width <= 760 && aspect < 1.3);
+  const mobile = aspect < 1.02;
   return {
     aspect, halfWidth, mobile, compact: mobile && height < 640,
-    aircraftScale: Math.min(1, aspect * (mobile ? 1.35 : .71)),
-    cargoScale: Math.min(1, aspect * (mobile ? 1.35 : .71)),
-    centreX: mobile ? 0 : halfWidth * .56,
-    landingTop: mobile ? (height < 640 ? -2.15 : -2.65) : -2.8,
+    aircraftScale: Math.min(1.14, aspect * (mobile ? 1.04 : .51)),
+    cargoScale: Math.min(1.14, aspect * (mobile ? 1.04 : .51)),
+    centreX: mobile ? 0 : halfWidth * .5,
+    landingTop: mobile ? -1.8 : -1.96,
     landingZ: .32,
   };
 }
@@ -29,12 +29,12 @@ export function getAircraftPose(p, layout) {
   const departure = ease(CARGO_RELEASE, .72, p);
   const { aircraftScale: scale, centreX, halfWidth, mobile, compact } = layout;
   return {
-    x: centreX + mix(mobile ? .18 : -.48, 0, approach) * scale + departure * (halfWidth + 5),
-    y: mix(mobile ? (compact ? -1.10 : -.15) : 2.0, mobile ? (compact ? -1.30 : -.45) : 1.25, approach) + departure * 1.7,
+    x: centreX + mix(mobile ? .1 : -.16, 0, approach) * scale + departure * (halfWidth + 5),
+    y: mix(mobile ? (compact ? -1.14 : -.9) : .55, mobile ? -.62 : 1.06, approach) + departure * 1.7,
     z: -.35,
-    rx: .13 + .09 * Math.sin(p * Math.PI),
-    ry: -.43 + .16 * approach,
-    rz: -.06 + .08 * Math.sin(p * Math.PI * 2) + .10 * departure,
+    rx: -.39 + .105 * approach,
+    ry: -.54 + .44 * approach,
+    rz: .12 - .13 * approach + .10 * departure,
     scale,
     ramp: ease(.27, .39, p) * (1 - ease(.50, .62, p)),
     visible: p < .72,
@@ -52,7 +52,7 @@ function worldPoint(point, plane) {
 
 function carryAnchor(p) {
   const slide = ease(.35, CARGO_RELEASE, p);
-  return [-1.42 - 1.65 * slide, -.08 - .30 * slide, .46 + .14 * slide];
+  return [-1.83 - 1.85 * slide, -.029 - .17 * slide, .035];
 }
 
 /** A single crate is carried, slides out of its cargo bay, descends, lands.
@@ -94,7 +94,7 @@ export function getAirdrop3DFrame(progress, width, height, reduced = false) {
     }
   }
   return {
-    p, layout, plane, cargo, canopy, platform, cameraY: 3.2 + 1.1 * ease(.51,.86,p), landed: p >= TOUCHDOWN,
+    p, layout, plane, cargo, canopy, platform, cameraY: 3.2 + 4.9 * ease(.51,.86,p), landed: p >= TOUCHDOWN,
     chapter: p < .29 ? 0 : p < CARGO_RELEASE ? 1 : p < .61 ? 2 : p < TOUCHDOWN ? 3 : 4,
   };
 }

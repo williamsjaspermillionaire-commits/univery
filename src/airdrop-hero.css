@@ -702,3 +702,97 @@
     left:5%; right:auto; max-width:43%; bottom:clamp(12px,6vh,45px);
   }
 }
+
+/* The stage uses the actual space below the header, including in landscape. */
+body:has([data-flight-active], .auth-shell, .drawer, .partner-workspace, .admin-main, .page-content) .univery-install-prompt{display:none}
+.univery-airdrop-story .univery-airdrop-sticky{container-type:size}
+.univery-airdrop-story:not(.airdrop-reduced-motion) .univery-airdrop-sticky{min-height:0}
+.univery-airdrop-sky-photo{opacity:1;object-position:50% 75%}
+.univery-airdrop-sky:after{
+  z-index:2;
+  background:linear-gradient(90deg,#051828ee, #05254693 38%, transparent 72%),
+             linear-gradient(0deg,#081b30bb,transparent 41%);
+}
+.univery-airdrop-clouds{filter:none;opacity:.14}
+.univery-airdrop-copy h1{font-size:min(6.25vw,11cqh);letter-spacing:-.065em;line-height:1.01}
+.univery-airdrop-copy>p{color:#f5f9ff;max-width:390px;line-height:1.55}
+.univery-airdrop-actions .public-button{gap:10px;font-weight:700}
+.univery-airdrop-actions svg{display:block}
+.univery-airdrop-sticky .univery-airdrop-caption{
+  left:5.5%;right:auto;bottom:9%;background:#071e34b8;max-width:min(40%,390px);
+}
+.univery-airdrop-caption-index{flex:none}
+.univery-airdrop-caption-detail{color:#e3edf6;font-size:11px}
+.univery-airdrop-flight-tag{background:#071e34ae}
+.univery-airdrop-scroll-cue{color:white}
+.univery-airdrop-sticky .univery-airdrop-vector-aircraft{
+  top:25%;height:42%;left:52%;width:45%;
+  transform:translateY(calc(var(--airdrop-plane-y) * .16)) rotate(var(--airdrop-plane-bank));
+  opacity:calc(1 - var(--airdrop-goods));
+}
+.univery-airdrop-sticky :is(.univery-airdrop-goods,.univery-airdrop-cargo-ramp){display:none}
+@container (aspect-ratio >= 1.02) {
+  .univery-airdrop-sticky .univery-airdrop-copy{top:44%;left:5.5%;width:44%;transform:translateY(-50%)}
+  .univery-airdrop-copy h1{font-size:min(6.25vw,10cqh)}
+  .univery-airdrop-copy>p{margin:2.6cqh 0 3cqh;font-size:clamp(13px,1.3vw,18px)}
+  .univery-airdrop-scroll-cue{left:auto;right:5%;transform:none;width:auto;bottom:5%}
+}
+@container (aspect-ratio < 1.02) {
+  .univery-airdrop-sky:after{background:linear-gradient(#041931eb, #05254687 36%,transparent 60%,#051828d9)}
+  .univery-airdrop-sticky .univery-airdrop-copy{left:6%;top:4%;width:88%;transform:none}
+  .univery-airdrop-copy h1{font-size:min(11.8vw,6.7cqh)}
+  .univery-airdrop-kicker{margin-bottom:1.4cqh}
+  .univery-airdrop-copy>p{font-size:clamp(12px,1.7cqh,17px);margin:1.45cqh 0 2cqh}
+  .univery-airdrop-sticky .univery-airdrop-caption{bottom:9%;left:5%;right:5%;max-width:none;padding:10px}
+  .univery-airdrop-caption-detail{font-size:10px}
+  .univery-airdrop-flight-tag{display:none}
+  .univery-airdrop-sticky .univery-airdrop-vector-aircraft{left:5%;top:40%;width:90%;height:34%}
+  .univery-airdrop-actions .public-button{padding-inline:3.6vw;gap:6px}
+}
+@container (height < 660px) {
+  .univery-airdrop-caption-detail,.univery-airdrop-flight-tag,.univery-airdrop-copy>p{display:none}
+  .univery-airdrop-actions{margin-top:2.5cqh}
+  .univery-airdrop-sticky .univery-airdrop-caption{bottom:12%;padding:6px 10px}
+  .univery-airdrop-scroll-cue{bottom:1%}
+}
+@container (height < 490px) {
+  .univery-airdrop-sticky .univery-airdrop-caption,.univery-airdrop-kicker,.univery-airdrop-scroll-cue span,.univery-airdrop-scroll-cue i{display:none}
+  .univery-airdrop-actions .public-button{min-height:38px;padding-inline:12px;font-size:11px}
+  .univery-airdrop-scroll-cue{left:auto;right:4%;transform:none;width:auto}
+}
+
+/* The vector path follows the same world coordinates as WebGL. */
+[data-airdrop-renderer="vector"] .univery-airdrop-package{
+  left:var(--parcel-x);top:var(--parcel-y);
+  width:var(--parcel-edge);height:var(--parcel-edge);opacity:1!important;
+  transform:translate(-50%,-50%)!important;
+}
+[data-airdrop-renderer="vector"] .univery-airdrop-box{
+  top:0;width:108%;height:100%;display:grid;place-items:center;
+}
+[data-airdrop-renderer="vector"] .univery-airdrop-box-brand{
+  position:relative;inset:auto;font-size:calc(var(--parcel-edge) * .2);
+  letter-spacing:-.04em;background:#c8ff45;padding:2px 3px;
+}
+[data-airdrop-renderer="vector"] :is(.univery-airdrop-box-brand img,.univery-airdrop-box-label,.univery-airdrop-package-shadow,.univery-airdrop-impact-ring,.univery-airdrop-impact-dust){display:none}
+[data-airdrop-renderer="vector"] .univery-airdrop-canopy{
+  top:auto;bottom:92%;width:340%;height:205%;opacity:var(--silk);
+  transform:translateX(-50%) scale(var(--silk));
+}
+[data-airdrop-renderer="vector"] .univery-airdrop-terrain-ground{
+  top:var(--pad-y);height:54%;bottom:auto;transform:none;left:0;width:100%;
+}
+[data-airdrop-renderer="vector"] .univery-airdrop-terrain-pad{
+  left:var(--pad-x);top:0;width:calc(var(--parcel-edge) * 5);height:var(--parcel-edge);
+  transform:translate(-50%,-50%);border-radius:50%;
+}
+[data-airdrop-renderer="vector"] .univery-airdrop-terrain-road{left:var(--pad-x)}
+/* Keep copy readable as the ground rises through the lower half of the frame. */
+.univery-airdrop-sticky::after{
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+  opacity:var(--airdrop-terrain,0);
+  background:linear-gradient(90deg,#041727da,transparent 53%),linear-gradient(0deg,#061828c9,transparent 20%);
+}
+@container (aspect-ratio < 1.02){
+  .univery-airdrop-sticky::after{background:linear-gradient(0deg,#061828d9,transparent 23%)}
+}

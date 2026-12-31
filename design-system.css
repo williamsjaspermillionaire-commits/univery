@@ -180,7 +180,6 @@ html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u
 
 /* Partner workspaces: shared responsive glass surfaces */
 .partner-workspace{color:var(--u-text)!important;background:transparent!important;max-width:1440px!important;margin-inline:auto!important;padding:clamp(14px,3vw,34px)!important}
-.partner-workspace.merchant .partner-tabs{display:none!important}
 .partner-review-notice,.partner-operation-notice,.partner-overview-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:14px;padding:16px 18px;border:1px solid var(--u-line);border-radius:18px;background:var(--u-surface);color:var(--u-text)}
 .partner-review-notice span,.partner-operation-notice span,.partner-overview-summary p{color:var(--u-text-2);line-height:1.5}
 .partner-review-notice{border-color:color-mix(in srgb,var(--u-lime) 55%,var(--u-line));background:color-mix(in srgb,var(--u-lime) 12%,var(--u-surface))}

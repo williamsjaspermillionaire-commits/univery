@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useScreenLoad } from "../../lib/useScreenLoad";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   RefreshControl,
@@ -33,8 +34,9 @@ export default function OrdersScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
+  const userId = session?.user.id;
   const loadOrders = useCallback(async () => {
-    if (!supabase || !session?.user.id) {
+    if (!supabase || !userId) {
       setError("Sign in to view your orders.");
       setLoading(false);
       return;
@@ -44,7 +46,7 @@ export default function OrdersScreen() {
       const { data, error: queryError } = await supabase
         .from("orders")
         .select("id,status,payment_status,total_kobo,created_at")
-        .eq("customer_id", session.user.id)
+        .eq("customer_id", userId)
         .order("created_at", { ascending: false })
         .limit(50);
       if (queryError) throw queryError;
@@ -55,9 +57,9 @@ export default function OrdersScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [session?.user.id]);
+  }, [userId]);
 
-  useEffect(() => { void loadOrders(); }, [loadOrders]);
+  useScreenLoad(loadOrders);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>

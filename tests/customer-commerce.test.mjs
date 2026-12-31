@@ -126,3 +126,14 @@ test("cart service rejects invalid product quantities and avoids querying other 
     (error) => error instanceof CustomerCommerceError && error.code === "INVALID_INPUT");
   assert.deepEqual(rows.shopping_carts, []);
 });
+
+test("only explicit nonnegative whole kobo can enable delivery", async () => {
+  const { client } = fakeClient();
+  const service = createCustomerCommerceService(client);
+  const quote = () => service.quoteDelivery({userId:"user-1", cartId:"bag", addressId:"location"});
+  for (const fee of [undefined,null,false,true,-1,"-1","", " ",1.3,1e20,"0x12","1e2",0,"0",12500,"12500"]) {
+    client.rpc = async () => ({data:{eligible:true,delivery_fee_kobo:fee}});
+    if ([0,"0",12500,"12500"].includes(fee)) assert.equal((await quote()).delivery_fee_kobo,fee);
+    else await assert.rejects(quote(), {code:"DELIVERY_UNAVAILABLE"});
+  }
+});

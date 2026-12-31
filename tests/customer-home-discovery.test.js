@@ -273,3 +273,36 @@ test("separate store checkouts preserve individual quotes and explain unavailabl
   assert.match(c.host.innerHTML,/Delivery is not available at this pin\./);
   assert.match(c.host.innerHTML,/disabled>Delivery quote required/);
 });
+
+test("a late response for the previous location cannot replace the new bag total", async () => {
+  let release;
+  const commerce=syntheticCommerce({carts:[readyCart],addresses:[
+    {id:"first",label:"Hostel",isDefault:true},{id:"second",label:"Library"}
+  ]});
+  commerce.quoteDelivery = ({addressId}) => addressId === "first"
+    ? new Promise(resolve => {release=resolve;})
+    : Promise.resolve({eligible:true,delivery_fee_kobo:30000});
+  const {app,host}=await startCustomerApp({customerCatalog:pricedCatalog,commerce});
+  app.openCart();
+  await new Promise(setImmediate);
+  app.selectAddress("second");
+  await new Promise(setImmediate);
+  release({eligible:true,delivery_fee_kobo:0});
+  await new Promise(setImmediate);
+  assert.match(host.innerHTML,/Continue to checkout · ₦2,853\.75/);
+});
+
+test("repeated checkout while order creation is in progress submits once", async () => {
+  let calls=0, finish;
+  const commerce=syntheticCommerce({carts:[readyCart],addresses:[{id:"test",label:"Library"}],
+    quote:{eligible:true,delivery_fee_kobo:0}});
+  commerce.createOrderFromCart=()=>new Promise((resolve,reject)=>{
+    calls++;
+    finish=()=>reject(new Error("Synthetic unavailable store"));
+  });
+  const {app}=await startCustomerApp({customerCatalog:pricedCatalog,commerce});
+  const requests=[app.checkoutCart("cart-1"),app.checkoutCart("cart-1")];
+  assert.equal(calls,1);
+  finish();
+  await Promise.all(requests);
+});

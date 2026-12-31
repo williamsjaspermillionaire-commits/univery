@@ -27,24 +27,31 @@ function label(g, texture, width, height, pos, rot=[0,0,0]) {
     new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),pos,rot);
 }
 
-// Curved aluminium skin. A section of the visible rear cargo bay side is
-// intentionally open, so the branded parcel is visible while still onboard.
+// Stations along the longitudinal axis carry radius and keel rise. Omit the
+// near cargo wall and underside of the upswept tail for a continuous exit.
 function fuselageGeometry() {
-  const sections = [[-3.08,.05],[-2.66,.30],[-2.42,.59],[-.75,.67],[-.62,.70],[.9,.70],[1.72,.66],[2.12,.53],[2.64,.22],[2.84,.02]];
-  const verts=[], idx=[], sides=40;
-  for (const [x,r] of sections) for(let j=0;j<=sides;j++){
-    const a=j/sides*Math.PI*2; verts.push(x,Math.sin(a)*r*.87,Math.cos(a)*r);
+  const stations = [
+    [-4,.025,.56],[-3.62,.18,.49],[-2.75,.32,.34],[-2.42,.54,.06],
+    [-1.23,.59,0],[2.44,.59,0],[2.87,.57,0],[3.12,.50,-.03],
+    [3.37,.37,-.10],[3.67,.27,-.14],[3.86,.16,-.16],[3.94,.01,-.17]
+  ];
+  const verts=[], idx=[], sides=64;
+  for (const [x,r,rise] of stations) for(let j=0;j<=sides;j++){
+    const a=j/sides*Math.PI*2;
+    verts.push(x,rise+Math.sin(a)*r,Math.cos(a)*r);
   }
-  for(let i=0;i<sections.length-1;i++) for(let j=0;j<sides;j++){
-    const angle=(j+.5)/sides*Math.PI*2;
-    const visibleBay=i===2 && (angle<1.02 || angle>Math.PI*2-1.02);
-    if(visibleBay) continue;
-    const a=i*(sides+1)+j,b=a+sides+1; idx.push(a,b,a+1,b,b+1,a+1);
+  for(let i=0;i<stations.length-1;i++) for(let j=0;j<sides;j++){
+    if(i===3 && (j<9 || j>=39)) continue;
+    if(i<3 && j>=32) continue;
+    const a=i*(sides+1)+j,b=a+sides+1;
+    idx.push(a,b,a+1,b,b+1,a+1);
   }
-  const geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
-
 // Tapered wing uses a real extruded aerodynamic planform, not flat CSS.
 function wing(g, mat, points, thickness, pos=[0,0,0], rot=[0,0,0]) {
   const shape=new THREE.Shape(); points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y)); shape.closePath();
@@ -52,43 +59,64 @@ function wing(g, mat, points, thickness, pos=[0,0,0], rot=[0,0,0]) {
   geo.translate(0,0,-thickness/2);
   return mesh(g,geo,mat,pos,rot);
 }
-function makeAircraft() {
-  const g=new THREE.Group(), white=standard(C.white,{roughness:.39,metalness:.34,side:THREE.DoubleSide}), silver=standard(C.silver), dark=standard(C.dark), frame=standard(C.frame), lime=standard(C.lime,{metalness:.04});
-  mesh(g,fuselageGeometry(),white);
-  // Black, recessed cargo hold, floor and structural ribs frame the same crate.
-  box(g,[1.8,.085,.91],frame,[-1.62,-.52,-.05]);
-  box(g,[1.8,.70,.055],dark,[-1.62,-.10,-.42]);
-  for(const x of [-2.42,-.75]) {
-    box(g,[.06,.72,.075],silver,[x,-.13,.44]);
+function turbofan(parent, sign, paint, metal, graphite) {
+  const engine = new THREE.Group();
+  parent.add(engine);
+  engine.position.set(.72,-.24,sign*1.52);
+  // Rounded intake lip, fan disk, spinner, tapered exhaust and wing pylon.
+  const profile = [[.26,-.59],[.36,-.32],[.39,.28],[.38,.43],[.35,.49],[.315,.47],[.31,.29]];
+  mesh(engine,new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),48),
+    paint,[0,0,0],[0,0,-Math.PI/2]);
+  mesh(engine,new THREE.TorusGeometry(.337,.025,10,48),metal,[.478,0,0],[0,Math.PI/2,0]);
+  cylinderX(engine,.315,.315,.06,graphite,[.30,0,0]);
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8;
+    box(engine,[.018,.22,.025],metal,[.336,.193*Math.cos(a),.193*Math.sin(a)],[a,.3,0]);
   }
-  box(g,[1.73,.075,.09],silver,[-1.585,.43,.42]);
-  box(g,[1.73,.07,.09],lime,[-1.585,-.47,.43]);
-  // Hinged rear ramp lowers before the crate slides through it.
-  const ramp=new THREE.Group(); ramp.position.set(-2.40,-.51,.04); g.add(ramp);
-  box(ramp,[1.22,.08,.93],silver,[-.60,0,0]);
-  for(let i=0;i<6;i++) box(ramp,[.04,.028,.83],frame,[-.13-.19*i,.058,0]);
-  // Wings in X/Z plane (shape Y maps to Z), tailplanes and swept vertical tail.
+  sphere(engine,.086,metal,[.35,0,0],[1.38,1,1]);
+  cylinderX(engine,.19,.30,.38,graphite,[-.58,0,0]);
+  box(engine,[.66,.37,.095],metal,[-.23,.48,0],[0,0,-.27]);
+}
+
+function makeAircraft() {
+  const g=new THREE.Group();
+  const paint=standard(0xf6f9ff,{roughness:.29,metalness:.22,side:THREE.DoubleSide});
+  const metal=standard(0x92a6bd,{roughness:.31,metalness:.48});
+  const navy=standard(0x112748,{roughness:.35}), lime=standard(C.lime);
+  const glass=standard(0x092036,{roughness:.12,metalness:.55});
+  mesh(g,fuselageGeometry(),paint);
+  box(g,[1.25,.055,.9],metal,[-1.835,-.412,0]);
+  box(g,[1.23,.87,.045],navy,[-1.835,0,-.4]);
+  for(const x of [-2.42,-1.23]) box(g,[.045,.84,.055],metal,[x,0,.33]);
+  box(g,[1.21,.035,.05],lime,[-1.825,-.38,.43]);
+  const ramp=new THREE.Group();
+  ramp.position.set(-2.42,-.405,0);
+  g.add(ramp);
+  box(ramp,[1.19,.05,.86],navy,[-.595,0,0]);
+  for(let i=0;i<8;i++) box(ramp,[.036,.018,.8],metal,[-.09-.14*i,.03,0]);
+
+  const brand=labelTexture("UNIVERY","#102649","transparent","1000 148px system-ui");
   for(const sign of [-1,1]) {
-    wing(g,white,[[.9,.43],[.26,2.80],[-1.10,2.64],[-.7,.52]],.13,[0,.07,0],[sign*Math.PI/2,0,0]);
-    wing(g,silver,[[-2.00,.17],[-2.27,1.46],[-3.05,1.35],[-2.94,.22]],.095,[0,.20,0],[sign*Math.PI/2,0,0]);
-    for(const z of [1.12,2.08]) {
-      const epos=[.15,-.24,sign*z];
-      cylinderX(g,.29,.24,1.10,white,epos);
-      cylinderX(g,.253,.253,.075,dark,[.73,-.24,sign*z]);
-      cylinderX(g,.10,.12,.10,silver,[.785,-.24,sign*z]);
-      cylinderX(g,.19,.19,.08,frame,[-.43,-.24,sign*z]);
-      box(g,[.53,.38,.16],silver,[.12,-.08,sign*z]);
+    const flat=[sign*Math.PI/2,0,0];
+    wing(g,paint,[[.94,.23],[-.69,4.05],[-1.05,4.02],[-.54,.22]],.055,[0,.415,0],flat);
+    wing(g,metal,[[-.62,.69],[-1.08,3.87],[-1.16,3.86],[-.8,.69]],.008,[0,.41,0],flat);
+    wing(g,navy,[[-1.04,.41],[-.72,.41],[-1,.87],[-1.12,.86]],.025,[0,0,sign*4]);
+    box(g,[.16,.065,.09],lime,[-1.055,.84,sign*4]);
+    wing(g,paint,[[-3.13,0],[-3.85,1.55],[-4.17,1.53],[-3.94,0]],.042,[0,1.8,0],flat);
+    turbofan(g,sign,navy,metal,glass);
+    for(const x of [-.97,-.72,-.47,-.22,.03,.28,.53,.78]) {
+      sphere(g,.043,glass,[x,.085,sign*.583],[.76,1.12,.26]);
+    }
+    box(g,[3.94,.038,.028],lime,[.76,-.185,sign*.557]);
+    label(g,brand,1.66,.46,[1.85,.052,sign*.597],[0,sign<0?Math.PI:0,0]);
+    // Wrap the cockpit glazing around the crown.
+    for(const [x,y,z,yaw] of [[2.97,.18,.49,.32],[3.16,.14,.418,.48],[3.32,.11,.294,.9],[3.41,.1,.109,1.32]]){
+      box(g,[.202,.149,.032],glass,[x,y,sign*z],[-sign*.44,sign*yaw,-.14]);
     }
   }
-  wing(g,white,[[-2.95,.10],[-2.72,1.58],[-2.18,1.58],[-1.86,.18]],.12,[0,0,0]);
-  box(g,[.55,.11,.15],lime,[-2.48,1.28,.005],[0,0,-.14]);
-  // Subtle windows, lime stripe, aircraft branding, no exterior photograph.
-  for(const x of [1.86,2.05,2.24]) {
-    box(g,[.15,.145,.032],dark,[x,.22,.52-(x-1.86)*.47],[0,.03,-.16]);
-  }
-  for(const z of [-1,1]) box(g,[1.15,.065,.04],lime,[.88,-.18,z*.69]);
-  const logo=labelTexture("UNIVERY","#172b3b","#c8ff45","900 77px system-ui");
-  label(g,logo,1.13,.27,[.92,.06,.708]); label(g,logo,1.13,.27,[.92,.06,-.708],[0,Math.PI,0]);
+  wing(g,navy,[[-3.92,.53],[-3.94,1.82],[-3.49,1.82],[-2.67,.48]],.084);
+  wing(g,lime,[[-3.94,.79],[-3.94,1],[-3.23,1.43],[-3.13,1.29]],.095);
+  label(g,labelTexture("U","white","transparent","900 198px system-ui"),.82,.41,[-3.683,1.47,.083]);
   return { group:g,ramp };
 }
 function makeCargo() {
@@ -122,7 +150,7 @@ function makeParachute() {
 }
 function makePlatform() {
   const g=new THREE.Group(), dark=standard(0x203833,{roughness:.93}), concrete=standard(0x9fae9a), lime=standard(C.lime,{metalness:0});
-  mesh(g,new THREE.CylinderGeometry(1.76,1.82,.24,64),dark,[0,0,0]);
+  mesh(g,new THREE.CylinderGeometry(1.76,1.82,.18,64),dark,[0,-.03,0]);
   mesh(g,new THREE.CylinderGeometry(1.68,1.68,.06,64),concrete,[0,.09,0]);
   mesh(g,new THREE.RingGeometry(1.38,1.48,64),lime,[0,.123,0],[-Math.PI/2,0,0]);
   for(let i=0;i<16;i++){
@@ -136,12 +164,28 @@ function makePlatform() {
 }
 function makeGround() {
   const g=new THREE.Group(), grass=standard(C.ground,{roughness:1,metalness:0}), road=standard(0x555e55,{roughness:1}), building=standard(0xa4af9d,{roughness:.9}), roof=standard(0x46685a);
-  mesh(g,new THREE.CylinderGeometry(5.8,6.0,.18,72),grass,[0,-.09,-.65],[0,0,0],[1,1,.70]);
-  box(g,[2.35,.035,5.8],road,[0,.016,1.3]);
-  const layout=[[-3.5,.7,-2.1],[3.2,.9,-2.4],[-2.4,.56,-3.0],[2.2,.63,-3.7]];
+  mesh(g,new THREE.BoxGeometry(65,.18,32),grass,[0,-.09,10.7]);
+  box(g,[1.86,.035,20],road,[0,.016,6]);
+  box(g,[50,.03,1.31],road,[0,.016,-1.87]);
+  const lines=standard(0xfff1c4);
+  for (const side of [-1,1]){
+    box(g,[.075,.014,15],lines,[side*.79,.04,7.5]);
+    box(g,[16,.015,.054],lines,[side*9,.04,-1.88]);
+  }
+  for(let i=0;i<6;i++) box(g,[.12,.012,.57],lines,[-.65+i*.26,.04,2.4]);
+  const layout=[[-4.7,1.24,-3.54],[4.4,1.55,-3.5],[-2.8,1.05,-3.45],[2.7,1.25,-3.7],[0,1.6,-4.5]];
   for(const [x,h,z] of layout){
     box(g,[1.1,h,.86],building,[x,h/2,z]); box(g,[1.2,.08,.96],roof,[x,h+.04,z]);
-    for(const xOffset of [-.31,0,.31]) box(g,[.15,.20,.035],roof,[x+xOffset,h*.60,z+.445]);
+    for(const row of [.35,.69]) box(g,[.97,.16,.035],roof,[x,h*row,z+.445]);
+    for(const column of [-.45,-.15,.15,.45]) box(g,[.045,h,.08],building,[x+column,h/2,z+.46]);
+    if (!x) label(g,labelTexture("UNIVERY","#c8ff45","#142332","900 128px system-ui"),1.04,.29,[0,h-.13,z+.51]);
+  }
+  for(const side of [-1,1]) {
+    for(let i=0;i<4;i++){
+      const x=side*(1.94+i*.75), z=-.56+.45*(i%2);
+      box(g,[.08,.52,.08],road,[x,.26,z]);
+      sphere(g,.26,roof,[x,.61,z],[1,1.6,1]);
+    }
   }
   return g;
 }
@@ -159,7 +203,7 @@ export function buildAirdropSceneObjects(scene) {
 export function applyAirdropScenePose({aircraft,cargo,chute,platform,ground,contactShadow}, state) {
       const {plane,cargo:parcel,platform:pad}=state;
       aircraft.group.position.set(plane.x,plane.y,plane.z); aircraft.group.rotation.set(plane.rx,plane.ry,plane.rz); aircraft.group.scale.setScalar(plane.scale); aircraft.group.visible=plane.visible;
-      aircraft.ramp.rotation.z=plane.ramp*.72;
+      aircraft.ramp.rotation.z=-1.52 + 1.66 * plane.ramp;
       cargo.position.set(parcel.x,parcel.y,parcel.z); cargo.rotation.set(parcel.rx,parcel.ry,parcel.rz); cargo.scale.setScalar(parcel.scale);
       chute.group.visible=state.canopy>.005;
       chute.group.position.copy(cargo.position); chute.group.scale.setScalar(parcel.scale);
@@ -219,13 +263,13 @@ export function createAirdropThreeScene(host,{ onReady=()=>{}, onFailure=()=>{} 
     renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
     renderer.setClearColor(0x000000,0);
     renderer.outputColorSpace=THREE.SRGBColorSpace;
-    renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.01;
     scene=new THREE.Scene();
     camera=new THREE.OrthographicCamera(-5,5,5,-5,.1,80);
     camera.position.set(0,3.2,19); camera.lookAt(0,0,0);
-    scene.add(new THREE.HemisphereLight(0xe7f6ff,0x536650,2.7));
-    const key=new THREE.DirectionalLight(0xfff2db,3.1); key.position.set(4,9,10); scene.add(key);
-    const rim=new THREE.DirectionalLight(0xa4d6ff,1.5); rim.position.set(-6,5,-8); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0xe7f6ff,0x354b70,1.85));
+    const key=new THREE.DirectionalLight(0xffe4ba,3.45); key.position.set(6,9,4); scene.add(key);
+    const rim=new THREE.DirectionalLight(0xb6e2ff,3.8); rim.position.set(-6,5,-8); scene.add(rim);
     const objects=buildAirdropSceneObjects(scene);
     ({aircraft,cargo,chute,platform,ground,contactShadow}=objects);
     canvas.addEventListener("webglcontextlost",contextLost);
@@ -238,7 +282,9 @@ export function createAirdropThreeScene(host,{ onReady=()=>{}, onFailure=()=>{} 
       const context=renderer.getContext();
       if(context.isContextLost()) {fail();return false;}
       const state=getAirdrop3DFrame(progress,width,height,reduced), {layout}=state;
-      const dpr=Math.min(window.devicePixelRatio||1,layout.mobile?1.5:2);
+      // Cap fill cost on high-DPI tablets and very wide displays.
+      const dpr=Math.min(window.devicePixelRatio||1,layout.mobile?1.5:2,
+        Math.sqrt(2400000 / Math.max(1,width*height)));
       const nextSize=[width,height,dpr].join(":");
       if(sizeKey!==nextSize){
         sizeKey=nextSize; renderer.setPixelRatio(dpr); renderer.setSize(Math.max(1,width),Math.max(1,height),false);

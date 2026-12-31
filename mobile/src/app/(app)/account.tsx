@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useScreenLoad } from "../../lib/useScreenLoad";
+import { useCallback, useState } from "react";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -27,8 +28,9 @@ export default function AccountScreen() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const userId = session?.user.id;
   const loadAccount = useCallback(async () => {
-    if (!supabase || !session?.user.id) {
+    if (!supabase || !userId) {
       setError("Sign in to view your account.");
       setLoading(false);
       return;
@@ -36,8 +38,8 @@ export default function AccountScreen() {
     setError("");
     try {
       const [profileResult, rolesResult] = await Promise.all([
-        supabase.from("profiles").select("full_name,campus_id").eq("id", session.user.id).maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("status", "approved"),
+        supabase.from("profiles").select("full_name,campus_id").eq("id", userId).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", userId).eq("status", "approved"),
       ]);
       if (profileResult.error) throw profileResult.error;
       if (rolesResult.error) throw rolesResult.error;
@@ -54,9 +56,9 @@ export default function AccountScreen() {
     } finally {
       setLoading(false);
     }
-  }, [session?.user.id]);
+  }, [userId]);
 
-  useEffect(() => { void loadAccount(); }, [loadAccount]);
+  useScreenLoad(loadAccount);
 
   const signOut = async () => {
     if (!supabase) return;

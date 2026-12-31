@@ -1,7 +1,8 @@
 import "./airdrop-hero.css";
+import { getAirdrop3DFrame } from "./airdrop-scene-state.mjs";
 import { supportsAirdropWebGL2, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "./airdrop-timeline.mjs";
 
-const SKY_IMAGE = "https://images.unsplash.com/photo-1761981532566-81ddefb41639?auto=format&fit=crop&fm=jpg&q=84&w=2400";
+const SKY_IMAGE = "/flight-sky.jpg";
 function markup() {
   return `
     <section class="univery-airdrop-story" data-airdrop-story aria-label="UNIVERY delivery story">
@@ -44,16 +45,16 @@ function markup() {
         </div>
         <div class="univery-airdrop-vignette" aria-hidden="true"></div>
         <div class="univery-airdrop-copy">
-          <span class="univery-airdrop-kicker"><i></i> CAMPUS DELIVERY, REIMAGINED</span>
-          <h1>Campus stress?<br><em>Leave it to us.</em></h1>
-          <p>From the sky to your doorstep. Discover food, essentials and campus services with UNIVERY.</p>
+          <span class="univery-airdrop-kicker"><i></i> UNIPORT &nbsp; / &nbsp; CHOBA CAMPUS</span>
+          <h1>Campus life,<br><em>delivered.</em></h1>
+          <p>Order meals, groceries and everyday essentials from shops around campus.</p>
           <div class="univery-airdrop-actions">
-            <button type="button" class="public-button public-button-lime" data-public-auth="register">Get started <span aria-hidden="true">↗</span></button>
-            <a class="public-button public-button-glass" href="/explore">Explore campus <span aria-hidden="true">↗</span></a>
+            <button type="button" class="public-button public-button-lime" data-public-auth="register">Get started <span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8h12M8 2l6 6-6 6"/></svg></span></button>
+            <a class="public-button public-button-glass" href="/explore">Explore campus <span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8h12M8 2l6 6-6 6"/></svg></span></a>
           </div>
-          <div class="univery-airdrop-location"><span aria-hidden="true">⌖</span> STARTING AT UNIPORT · CHOBA</div>
+
         </div>
-        <div class="univery-airdrop-flight-tag" aria-hidden="true"><span class="univery-airdrop-live-dot"></span><span><b>UNIVERY AIR DELIVERY</b><small>THE JOURNEY STARTS ABOVE</small></span><strong>01 — 05</strong></div>
+        <div class="univery-airdrop-flight-tag" aria-hidden="true"><span class="univery-airdrop-live-dot"></span><span><b>UNIVERY CARGO</b><small>UV 01 &nbsp; / &nbsp; CHOBA</small></span><strong>01 / 05</strong></div>
         <div class="univery-airdrop-package" aria-hidden="true">
           <div class="univery-airdrop-fallback-package">
             <svg class="univery-airdrop-canopy" viewBox="0 0 420 250" role="presentation">
@@ -166,7 +167,22 @@ export function mountAirdropHero(root = document) {
     }
     const p = reduced ? 1 : scene.progress;
     const state = getAirdropSceneState(p, mobile);
+    section.toggleAttribute("data-flight-active", rect.bottom > 0 && rect.top < viewportHeight);
+
     const sceneHeight = reduced ? (sticky.clientHeight || scene.height) : scene.height;
+    // Project the same carried parcel onto the illustrated fallback. Keep
+    // its origin at the crate centre as the parachute opens above it.
+    if (!threeScene) {
+      const { cargo, layout, canopy, platform } = getAirdrop3DFrame(p, scene.width, sceneHeight);
+      const setPoint = (name, x, y) => {
+        sticky.style.setProperty("--" + name + "-x", (50 + 50 * x / layout.halfWidth) + "%");
+        sticky.style.setProperty("--" + name + "-y", (50 - 10 * y) + "%");
+      };
+      setPoint("parcel", cargo.x, cargo.y);
+      setPoint("pad", platform.x, platform.y + .12);
+      sticky.style.setProperty("--parcel-edge", (.07 * sceneHeight * cargo.scale) + "px");
+      sticky.style.setProperty("--silk", canopy.toFixed(3));
+    }
     const key = [Math.round(scene.width), Math.round(sceneHeight), mobile, reduced].join(":");
     if (geometryKey !== key) {
       geometryKey = key;
@@ -212,6 +228,7 @@ export function mountAirdropHero(root = document) {
       lastStage = stage;
       const [number, title, detail] = labels[stage];
       captionIndex.textContent = number;
+      sticky.querySelector(".univery-airdrop-flight-tag strong").textContent = number + " / 05";
       captionTitle.textContent = title;
       captionDetail.textContent = detail;
       sticky.dataset.airdropStage = String(stage);
@@ -224,6 +241,7 @@ export function mountAirdropHero(root = document) {
   const fallback = () => {
     sticky.classList.remove("airdrop-scene-ready");
     sticky.dataset.airdropRenderer = "vector";
+    schedule();
   };
   fallback();
   // No WebGL2 means no renderer import, canvas, or GPU initialization.
@@ -293,6 +311,11 @@ export function mountAirdropHero(root = document) {
     const navBottom = site.querySelector(".public-header")?.getBoundingClientRect().bottom || 0;
     const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - Math.max(0, navBottom));
     try { window.scrollTo({ top, behavior: "instant" }); } catch { window.scrollTo(0, top); }
+    // Some shells scroll the header away with the page. In that case the
+    // initial header offset would leave a strip of the pinned scene visible.
+    if (site.querySelector(".public-header")?.getBoundingClientRect().bottom <= 0) {
+      window.scrollTo({top:top + Math.max(0,navBottom),behavior:"instant"});
+    }
     if (heading) {
       const oldTabIndex = heading.getAttribute("tabindex");
       heading.setAttribute("tabindex", "-1");
