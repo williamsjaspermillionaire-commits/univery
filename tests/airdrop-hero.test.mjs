@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { bindAirdropModel, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "../src/airdrop-timeline.mjs";
+import { supportsAirdropWebGL2, bindAirdropModel, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "../src/airdrop-timeline.mjs";
 
 const moduleSource = await readFile(new URL("../src/airdrop-hero.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/airdrop-hero.css", import.meta.url), "utf8");
@@ -30,15 +30,8 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /univery-airdrop-cargo-ramp/);
   assert.match(moduleSource, /univery-airdrop-goods/);
   assert.match(moduleSource, /univery-airdrop-terrain/);
-  assert.match(moduleSource, /model-viewer/);
-  assert.match(moduleSource, /AIRCRAFT_MODEL = "https:\/\/cdn\.mint\.gg\/owned-artifacts\/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98"/);
-  assert.match(moduleSource, /Four-engine cargo transport aircraft in flight/);
-  assert.match(moduleSource, /airdrop-model-ready/);
   assert.doesNotMatch(moduleSource, /sketchfab\.com\/models/);
   assert.match(notices, /historical reference only/);
-  assert.match(moduleSource, /PARACHUTE_MODEL/);
-  assert.match(moduleSource, /data-model-src/);
-  assert.match(moduleSource, /airdrop-parachute-ready/);
   assert.match(moduleSource, /Delivery, made simple/);
   assert.match(styles, /height:360vh/);
   assert.ok(styles.includes("var(--airdrop-plane-y"), "CSS must apply the scroll-driven vertical aircraft position");
@@ -54,7 +47,6 @@ test("airdrop hero adapts to small screens and reduced-motion preferences", () =
   assert.match(styles, /@media \(min-width:761px\) and \(max-width:1100px\)/);
   assert.match(styles, /@media \(max-width:420px\)/);
   assert.match(styles, /@media \(max-height:700px\) and \(min-width:761px\)/);
-  assert.match(moduleSource, /AIRCRAFT_MODEL = "https:\/\/cdn\.mint\.gg\/owned-artifacts\/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98"/);
   assert.doesNotMatch(moduleSource, /setTimeout\(\(\) => \{\s*if \(!sticky\.classList\.contains\("airdrop-model-ready"\)\)/);
 });
 
@@ -108,7 +100,48 @@ test("released cargo stays at the aircraft release point while its parachutes de
   assert.ok(afterRelease.goodsDrop > atRelease.goodsDrop, "multiple parcels should continue descending after release");
 });
 
-test("model poster remains until the first rendered frame and is restored on context loss", () => {
+test("WebGL2 preflight safely reports support and releases the detached probe", () => {
+  let canvasType, contextType, cleanup = 0;
+  const canvas = { getContext(type) {
+    contextType = type;
+    return { isContextLost: () => false, getExtension(name) {
+      assert.equal(name, "WEBGL_lose_context");
+      return { loseContext() { cleanup++; } };
+    } };
+  } };
+  const doc = { createElement(type) { canvasType = type; return canvas; } };
+  assert.equal(supportsAirdropWebGL2(doc), true);
+  assert.equal(canvasType, "canvas");
+  assert.equal(contextType, "webgl2");
+  assert.equal(canvas.width, 1);
+  assert.equal(canvas.height, 1);
+  assert.equal(cleanup, 1);
+});
+
+test("WebGL2 preflight fails safely for absent, unsupported, throwing, or lost contexts", () => {
+  const docFor = (getContext) => ({ createElement: () => ({ getContext }) });
+  assert.equal(supportsAirdropWebGL2(null), false);
+  assert.equal(supportsAirdropWebGL2(docFor(() => null)), false);
+  assert.equal(supportsAirdropWebGL2(docFor(() => { throw new Error("disabled"); })), false);
+  assert.equal(supportsAirdropWebGL2({ createElement() { throw new Error("disabled"); } }), false);
+  assert.equal(supportsAirdropWebGL2(docFor(() => ({ isContextLost: () => true, getExtension: () => null }))), false);
+  assert.equal(supportsAirdropWebGL2(docFor(() => ({ isContextLost: () => false, getExtension() { throw new Error("cleanup unavailable"); } }))), true);
+});
+
+test("the public home does not import the Three.js renderer without WebGL2 and retains transparent SVG fallback", () => {
+  assert.match(moduleSource, /supportsAirdropWebGL2\(root\.ownerDocument \|\| root\)/);
+  assert.match(moduleSource, /markup\(\)/);
+  assert.match(moduleSource, /if \(sceneCapable\) import\("\.\/airdrop-three-scene\.js"\)/);
+  assert.match(moduleSource, /threeScene\.render\(p, scene\.width, sceneHeight/);
+  assert.match(moduleSource, /threeScene\?\.dispose\(\)/);
+  assert.match(moduleSource, /airdrop-scene-ready/);
+  assert.doesNotMatch(moduleSource, /<model-viewer/);
+  assert.match(moduleSource, /<svg class="univery-airdrop-vector-aircraft"/);
+  assert.doesNotMatch(moduleSource, /class="univery-airdrop-fallback-aircraft"|airdrop-photo-ready|FALLBACK_AIRCRAFT_IMAGE/);
+  assert.match(styles, /airdrop-scene-ready :is\(\.univery-airdrop-vector-aircraft/);
+});
+
+test("vector fallback remains until the first rendered frame and is restored on context loss", () => {
   const host = { classList: { values: new Set(), toggle(name, on) { if (on) this.values.add(name); else this.values.delete(name); }, contains(name) { return this.values.has(name); } } };
   const plane = new EventTarget();
   const controller = new AbortController();
@@ -147,7 +180,6 @@ test("first-frame and failure state is independent for the aircraft and parachut
   assert.deepEqual([...classes].sort(), ["chute-fallback", "plane-fallback"]);
   assert.doesNotMatch(moduleSource, /fallbackAircraft.*setAttribute\("hidden"/);
   assert.match(moduleSource, /airdrop-vector-aircraft/);
-  assert.match(moduleSource, /dataset\.failed/);
 });
 
 test("pinning leaves the actual public header clear and fits the short landscape viewport", () => {

@@ -43,6 +43,30 @@ export function getAirdropSceneState(progress, isMobile = false) {
 }
 
 /**
+ * model-viewer 4 requires WebGL2. Probe on a tiny detached canvas before
+ * inserting custom elements or loading the viewer; release the probe context
+ * immediately so it cannot compete with the actual renderers for GPU slots.
+ */
+export function supportsAirdropWebGL2(doc = globalThis.document) {
+  let context;
+  try {
+    const canvas = doc?.createElement?.("canvas");
+    if (!canvas) return false;
+    canvas.width = canvas.height = 1;
+    context = canvas.getContext("webgl2");
+    return !!context && !context.isContextLost?.();
+  } catch {
+    return false;
+  } finally {
+    try {
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      // The probe must never break the SVG fallback, even during cleanup.
+    }
+  }
+}
+
+/**
  * Model-viewer emits "load" only after the first rendered frame. A later
  * "error" (including WebGL context loss) must undo readiness immediately.
  * Do not permanently hide the fallback or rely on a successful download.
