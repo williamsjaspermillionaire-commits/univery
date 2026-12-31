@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { bindAirdropModel, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "../src/airdrop-timeline.mjs";
+import { supportsAirdropWebGL2, bindAirdropModel, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "../src/airdrop-timeline.mjs";
 
 const moduleSource = await readFile(new URL("../src/airdrop-hero.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/airdrop-hero.css", import.meta.url), "utf8");
@@ -108,7 +108,46 @@ test("released cargo stays at the aircraft release point while its parachutes de
   assert.ok(afterRelease.goodsDrop > atRelease.goodsDrop, "multiple parcels should continue descending after release");
 });
 
-test("model poster remains until the first rendered frame and is restored on context loss", () => {
+test("WebGL2 preflight safely reports support and releases the detached probe", () => {
+  let canvasType, contextType, cleanup = 0;
+  const canvas = { getContext(type) {
+    contextType = type;
+    return { isContextLost: () => false, getExtension(name) {
+      assert.equal(name, "WEBGL_lose_context");
+      return { loseContext() { cleanup++; } };
+    } };
+  } };
+  const doc = { createElement(type) { canvasType = type; return canvas; } };
+  assert.equal(supportsAirdropWebGL2(doc), true);
+  assert.equal(canvasType, "canvas");
+  assert.equal(contextType, "webgl2");
+  assert.equal(canvas.width, 1);
+  assert.equal(canvas.height, 1);
+  assert.equal(cleanup, 1);
+});
+
+test("WebGL2 preflight fails safely for absent, unsupported, throwing, or lost contexts", () => {
+  const docFor = (getContext) => ({ createElement: () => ({ getContext }) });
+  assert.equal(supportsAirdropWebGL2(null), false);
+  assert.equal(supportsAirdropWebGL2(docFor(() => null)), false);
+  assert.equal(supportsAirdropWebGL2(docFor(() => { throw new Error("disabled"); })), false);
+  assert.equal(supportsAirdropWebGL2({ createElement() { throw new Error("disabled"); } }), false);
+  assert.equal(supportsAirdropWebGL2(docFor(() => ({ isContextLost: () => true, getExtension: () => null }))), false);
+  assert.equal(supportsAirdropWebGL2(docFor(() => ({ isContextLost: () => false, getExtension() { throw new Error("cleanup unavailable"); } }))), true);
+});
+
+test("the public home does not insert or load model-viewer without WebGL2 and keeps transparent SVG fallback", () => {
+  assert.match(moduleSource, /supportsAirdropWebGL2\(root\.ownerDocument \|\| root\)/);
+  assert.match(moduleSource, /markup\(modelViewerCapable\)/);
+  assert.equal((moduleSource.match(/modelViewerCapable \? `<model-viewer/g) || []).length, 2);
+  assert.match(moduleSource, /modelViewerCapable\s*\? loadModelViewer\(\)/);
+  assert.match(moduleSource, /modelViewerCapable && state\.progress > 0\.30/);
+  assert.match(moduleSource, /<svg class="univery-airdrop-vector-aircraft"/);
+  assert.doesNotMatch(moduleSource, /class="univery-airdrop-fallback-aircraft"|airdrop-photo-ready|FALLBACK_AIRCRAFT_IMAGE/);
+  assert.match(styles, /airdrop-model-ready:not\(\.airdrop-model-fallback\).*univery-airdrop-vector-aircraft/);
+});
+
+test("vector fallback remains until the first rendered frame and is restored on context loss", () => {
   const host = { classList: { values: new Set(), toggle(name, on) { if (on) this.values.add(name); else this.values.delete(name); }, contains(name) { return this.values.has(name); } } };
   const plane = new EventTarget();
   const controller = new AbortController();

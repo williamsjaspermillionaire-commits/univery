@@ -1,8 +1,7 @@
 import "./airdrop-hero.css";
-import { bindAirdropModel, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "./airdrop-timeline.mjs";
+import { supportsAirdropWebGL2, bindAirdropModel, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "./airdrop-timeline.mjs";
 
 const SKY_IMAGE = "https://images.unsplash.com/photo-1761981532566-81ddefb41639?auto=format&fit=crop&fm=jpg&q=84&w=2400";
-const FALLBACK_AIRCRAFT_IMAGE = "https://images.unsplash.com/photo-1758265861883-0b85a8d6303e?auto=format&fit=crop&fm=jpg&q=82&w=2000";
 const AIRCRAFT_MODEL = "https://cdn.mint.gg/owned-artifacts/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98";
 const PARACHUTE_MODEL = "https://cdn.mint.gg/owned-artifacts/26a4da4f123339113f5f21efd0bfa34d3d1ce42b4175d5d5ea039b499ed09a10";
 const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
@@ -43,7 +42,7 @@ function loadModelViewer() {
   return modelViewerPromise;
 }
 
-function markup() {
+function markup(modelViewerCapable) {
   return `
     <section class="univery-airdrop-story" data-airdrop-story aria-label="UNIVERY delivery story">
       <div class="univery-airdrop-sticky">
@@ -61,8 +60,7 @@ function markup() {
             <path d="M162 207 655 213" fill="none" stroke="#c8ff45" stroke-width="6" stroke-linecap="round"/>
             <text x="480" y="196" fill="#172a3a" font-family="system-ui,sans-serif" font-size="25" font-weight="800" letter-spacing="1.5">UNIVERY</text>
           </svg>
-          <img class="univery-airdrop-fallback-aircraft" src="${FALLBACK_AIRCRAFT_IMAGE}" alt="" loading="eager" fetchpriority="high" decoding="async">
-          <model-viewer class="univery-airdrop-aircraft" src="${AIRCRAFT_MODEL}" alt="Four-engine cargo transport aircraft in flight" camera-orbit="-30deg 74deg 125%" camera-target="0m 0.05m 0m" field-of-view="32deg" environment-image="neutral" exposure="1.12" shadow-intensity="1.1" shadow-softness="0.9" tone-mapping="commerce" interaction-prompt="none" loading="eager" fetchpriority="high" reveal="auto" disable-zoom touch-action="pan-y" aria-label="Interactive 3D cargo aircraft"></model-viewer>
+          ${modelViewerCapable ? `<model-viewer class="univery-airdrop-aircraft" src="${AIRCRAFT_MODEL}" alt="Four-engine cargo transport aircraft in flight" camera-orbit="-30deg 74deg 125%" camera-target="0m 0.05m 0m" field-of-view="32deg" environment-image="neutral" exposure="1.12" shadow-intensity="1.1" shadow-softness="0.9" tone-mapping="commerce" interaction-prompt="none" loading="eager" fetchpriority="high" reveal="auto" disable-zoom touch-action="pan-y" aria-label="Interactive 3D cargo aircraft"></model-viewer>` : ""}
           <div class="univery-airdrop-clouds univery-airdrop-clouds-front"></div>
           <div class="univery-airdrop-horizon"></div>
         </div>
@@ -98,7 +96,7 @@ function markup() {
         </div>
         <div class="univery-airdrop-flight-tag" aria-hidden="true"><span class="univery-airdrop-live-dot"></span><span><b>UNIVERY AIR DELIVERY</b><small>THE JOURNEY STARTS ABOVE</small></span><strong>01 — 05</strong></div>
         <div class="univery-airdrop-package" aria-hidden="true">
-          <model-viewer class="univery-airdrop-parachute" data-model-src="${PARACHUTE_MODEL}" alt="Open parachute carrying a delivery crate" camera-orbit="0deg 66deg 145%" camera-target="0m 0.62m 0m" field-of-view="34deg" environment-image="neutral" exposure="1.15" shadow-intensity="1.2" shadow-softness="1" tone-mapping="commerce" interaction-prompt="none" loading="lazy" reveal="auto" disable-zoom touch-action="pan-y"></model-viewer>
+          ${modelViewerCapable ? `<model-viewer class="univery-airdrop-parachute" data-model-src="${PARACHUTE_MODEL}" alt="Open parachute carrying a delivery crate" camera-orbit="0deg 66deg 145%" camera-target="0m 0.62m 0m" field-of-view="34deg" environment-image="neutral" exposure="1.15" shadow-intensity="1.2" shadow-softness="1" tone-mapping="commerce" interaction-prompt="none" loading="lazy" reveal="auto" disable-zoom touch-action="pan-y"></model-viewer>` : ""}
           <div class="univery-airdrop-fallback-package">
             <svg class="univery-airdrop-canopy" viewBox="0 0 420 250" role="presentation">
             <defs>
@@ -142,14 +140,14 @@ export function mountAirdropHero(root = document) {
   oldHero.setAttribute("aria-hidden", "true");
   oldHero.inert = true;
   oldHero.style.display = "none";
-  oldHero.insertAdjacentHTML("beforebegin", markup());
+  const modelViewerCapable = supportsAirdropWebGL2(root.ownerDocument || root);
+  oldHero.insertAdjacentHTML("beforebegin", markup(modelViewerCapable));
 
   const section = main.querySelector("[data-airdrop-story]");
   const sticky = section.querySelector(".univery-airdrop-sticky");
   const plane = section.querySelector(".univery-airdrop-aircraft");
   const packageEl = section.querySelector(".univery-airdrop-package");
   const ramp = section.querySelector(".univery-airdrop-cargo-ramp");
-  const fallbackAircraft = section.querySelector(".univery-airdrop-fallback-aircraft");
   const parachute = section.querySelector(".univery-airdrop-parachute");
   const captionIndex = section.querySelector(".univery-airdrop-caption-index");
   const captionTitle = section.querySelector(".univery-airdrop-caption-title");
@@ -176,7 +174,9 @@ export function mountAirdropHero(root = document) {
   let parachuteRequested = false;
   let geometryKey = "";
   let geometry;
-  const modelViewerReady = loadModelViewer().then(() => true).catch(() => false);
+  const modelViewerReady = modelViewerCapable
+    ? loadModelViewer().then(() => true).catch(() => false)
+    : Promise.resolve(false);
 
   const render = () => {
     frame = 0;
@@ -250,7 +250,7 @@ export function mountAirdropHero(root = document) {
     sticky.style.setProperty("--airdrop-shadow-scale", (1 + state.landed * 1.6).toFixed(3));
     progressBar.style.transform = "scaleX(" + state.progress + ")";
 
-    if (state.progress > 0.30 && !parachuteRequested) {
+    if (modelViewerCapable && state.progress > 0.30 && !parachuteRequested) {
       parachuteRequested = true;
       modelViewerReady.then((ready) => {
         if (ready && !signal.aborted && section.isConnected && parachute && !parachute.hasAttribute("src")) parachute.setAttribute("src", parachute.dataset.modelSrc);
@@ -271,19 +271,14 @@ export function mountAirdropHero(root = document) {
     if (!frame) frame = window.requestAnimationFrame(render);
   };
 
-  // The external poster remains visible until model-viewer confirms a first
-  // render. Every subsequent error, including context loss, restores it.
+  // Keep the transparent SVG aircraft and package visible until each model
+  // confirms a first render; any later error or context loss restores them.
   const aircraftStatus = bindAirdropModel(plane, sticky, {
     readyClass: "airdrop-model-ready", fallbackClass: "airdrop-model-fallback", signal, onChange: schedule,
   });
   const parachuteStatus = bindAirdropModel(parachute, sticky, {
     readyClass: "airdrop-parachute-ready", fallbackClass: "airdrop-parachute-fallback", signal, onChange: schedule,
   });
-  const imageReady = () => sticky.classList.toggle("airdrop-photo-ready", true);
-  const imageFailed = () => sticky.classList.toggle("airdrop-photo-ready", false);
-  fallbackAircraft?.addEventListener("load", imageReady, { signal });
-  fallbackAircraft?.addEventListener("error", imageFailed, { signal });
-  if (fallbackAircraft?.complete && fallbackAircraft.naturalWidth > 0) imageReady();
   modelViewerReady.then((ready) => {
     if (!ready && !signal.aborted) {
       aircraftStatus.fail();
