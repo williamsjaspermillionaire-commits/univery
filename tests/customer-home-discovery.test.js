@@ -43,7 +43,7 @@ const catalog = {
   }))
 };
 
-async function startCustomerApp({ customerCatalog = catalog, commerce = null } = {}) {
+async function startCustomerApp({ customerCatalog = catalog, commerce = null, catalogRequest = null } = {}) {
   const source = await readFile(path.join(__dirname, "..", "app.js"), "utf8");
   const values = new Map();
   const host = { innerHTML: "" };
@@ -62,7 +62,7 @@ async function startCustomerApp({ customerCatalog = catalog, commerce = null } =
       profile: { campus_id: "campus-1", university_id: "university-1" },
       campusLabel: "University of Port Harcourt · Choba"
     },
-    UNIVERY_CATALOG: { async listUniversityCatalog() { return customerCatalog; } },
+    UNIVERY_CATALOG: { async listUniversityCatalog() { return catalogRequest ? catalogRequest() : customerCatalog; } },
     UNIVERY_CUSTOMER_COMMERCE: commerce,
     UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL(url) { return url.startsWith("https://res.cloudinary.com/"); },
     UniveryDomain: domain,
@@ -305,4 +305,21 @@ test("repeated checkout while order creation is in progress submits once", async
   assert.equal(calls,1);
   finish();
   await Promise.all(requests);
+});
+
+
+test("opening a bag before the catalogue arrives recovers its store items", async () => {
+  let deliverCatalog;
+  const pending = new Promise(resolve => { deliverCatalog = resolve; });
+  const commerce = syntheticCommerce({addresses:[{id:"home",label:"Hostel"}],
+    quote:{eligible:true,delivery_fee_kobo:30000}});
+  commerce.listCarts = async ({businessIds}) => businessIds.includes("store-1") ? [readyCart] : [];
+  const {app,host} = await startCustomerApp({catalogRequest:()=>pending,commerce});
+  app.openCart();
+  await new Promise(setImmediate);
+  deliverCatalog(pricedCatalog);
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.match(host.innerHTML,/Continue to checkout · ₦2,853\.75/);
+  assert.doesNotMatch(host.innerHTML,/Your bag is empty/);
 });

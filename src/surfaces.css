@@ -160,3 +160,36 @@ body[data-admin-portal=true] .admin-sidebar .admin-nav-heading{color:#b9bfb5;fon
   .page-content .referral-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .page-content .referral-stats .rider-stat-card:last-child{grid-column:1/-1}
 }
+
+/* Manrope's open counters and compact headings suit campus commerce. The
+   local variable font keeps typography available without a third-party CDN. */
+@font-face{font-family:"UNIVERY Manrope";src:url('/fonts/manrope-variable.ttf') format('truetype');font-weight:200 800;font-style:normal;font-display:swap}
+:root,html[data-theme]{
+  --u-space-7:32px;--u-space-9:48px;--u-space-10:64px;
+  --u-motion-feedback:150ms;--u-motion-reveal:300ms;
+}
+body,.public-site{font-family:var(--sans);font-weight:500}
+:is(.page-content,.public-site,.partner-workspace) p{line-height:1.6}
+.public-site :is(.public-page-intro,.public-home-how) p{max-width:65ch}
+.public-site .public-service-card:not(.public-service-featured){border:0;border-top:1px solid var(--u-line);border-radius:0;box-shadow:none;background:transparent}
+.public-site .public-home-how .public-step{border-radius:0;box-shadow:none;background:transparent}
+.public-site .public-service-card:hover{translate:none;box-shadow:none!important}
+.univery-airdrop-sticky .univery-airdrop-kicker{font-size:12px;letter-spacing:.03em;font-weight:600}
+.univery-airdrop-kicker i,.live-eyebrow i{display:none}
+.univery-airdrop-caption-index{border-radius:6px}
+.partner-workspace .partner-eyebrow{letter-spacing:.04em!important;font-size:12px!important}
+@media(forced-colors:active){
+  :is(button,a,input,select,textarea):focus-visible{outline:3px solid Highlight!important}
+  :is(.public-button,.partner-btn,.btn,.checkout-btn){border:1px solid ButtonText!important}
+}
+@supports not (backdrop-filter:blur(1px)){
+  .public-site .public-header{background:var(--u-surface)}
+}
+/* The hero stylesheet loads on demand. Scope these overrides above its
+   responsive chapter rules so the composition stays consistent on navigation. */
+.univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-flight-tag{display:none}
+.univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-caption{
+  background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;
+}
+.univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-caption-title{font-size:14px}
+.univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-caption-detail{font-size:12px}

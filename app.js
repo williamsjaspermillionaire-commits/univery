@@ -797,7 +797,9 @@
         return left.distanceKm - right.distanceKm;
       });
       liveCatalog = { ...result, businesses, status: "ready", error: "" };
-      void refreshCustomerData();
+      // Rebuild store-scoped bags after catalogue arrival, including when a
+      // visitor opened the bag while the initial catalogue was still loading.
+      void refreshCustomerData(true);
     } catch (error) {
       if (runtime.preview || runtime.user?.id !== userId) return;
       liveCatalog = { ...liveCatalog, status: "error", error: safeCustomerError(error, "We could not load the marketplace.") };
