@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { getAirdrop3DFrame } from "./airdrop-scene-state.mjs";
 
 const C = { white: 0xf2f4ec, silver: 0xb9c5c7, frame: 0x52677b, dark: 0x172b3b, lime: 0xc8ff45, cardboard: 0xc9a779, ground: 0x526b48 };
@@ -80,7 +81,7 @@ function turbofan(parent, sign, paint, metal, graphite) {
 
 function makeAircraft() {
   const g=new THREE.Group();
-  const paint=standard(0xf6f9ff,{roughness:.29,metalness:.22,side:THREE.DoubleSide});
+  const paint=new THREE.MeshPhysicalMaterial({color:0xf6f9ff,roughness:.32,metalness:.18,clearcoat:.36,clearcoatRoughness:.27,side:THREE.DoubleSide});
   const metal=standard(0x92a6bd,{roughness:.31,metalness:.48});
   const navy=standard(0x112748,{roughness:.35}), lime=standard(C.lime);
   const glass=standard(0x092036,{roughness:.12,metalness:.55});
@@ -220,15 +221,45 @@ export function applyAirdropScenePose({aircraft,cargo,chute,platform,ground,cont
       contactShadow.material.opacity=state.landed?.32:.16*pad.reveal; contactShadow.visible=pad.reveal>.1;
 }
 
-function disposeScene(scene, renderer) {
+/** Optional lighting quality is deterministic and independent of scroll direction.
+ * Unknown device limits use the lighter path until capability is established. */
+export function getAirdropRenderQuality(width,height,{dpr=1,cores=2,memory=2,reduced=false,software=false}={}) {
+  const detailed = width >= 900 && height >= 500 && cores >= 4 && memory >= 4 && !reduced && !software;
+  return {
+    reflections:detailed, shadows:detailed,
+    pixelRatio:Math.min(Math.max(1,dpr), width < 900 ? 1.5 : 2,
+      Math.sqrt(2400000/Math.max(1,width*height))),
+  };
+}
+
+export function lightAirdropScene(scene) {
+  // Exponential haze is a lightweight depth cue. It does not simulate
+  // volumetric scattering or introduce a full-screen postprocessing pass.
+  scene.fog=new THREE.FogExp2(0x9eb0c1,.009);
+  scene.add(new THREE.HemisphereLight(0xd7eaff,0x334a51,1.65));
+  const sun=new THREE.DirectionalLight(0xffd4a0,3.1);
+  sun.position.set(6,9,4);sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.5,far:40});
+  sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;
+  scene.add(sun);
+  const rim=new THREE.DirectionalLight(0xb6dfff,2.8);
+  rim.position.set(-6,5,-8);scene.add(rim);
+  return sun;
+}
+
+export function disposeScene(scene, renderer, environmentTarget) {
   const geometries=new Set(),materials=new Set(),textures=new Set();
   scene.traverse(obj=>{
+    if(obj.isLight) obj.shadow?.dispose();
     if(obj.geometry) geometries.add(obj.geometry);
     for(const m of (Array.isArray(obj.material)?obj.material:[obj.material])) if(m){
       materials.add(m); for(const value of Object.values(m)) if(value?.isTexture) textures.add(value);
     }
   });
   textures.forEach(x=>x.dispose()); geometries.forEach(x=>x.dispose()); materials.forEach(x=>x.dispose());
+  scene.environment=null;
+  environmentTarget?.dispose();
   renderer.dispose();
 }
 
@@ -245,15 +276,16 @@ export function drawAirdropFrame(renderer, scene, camera) {
 
 /** One renderer, one world, no external model dependency. Called only after
  * WebGL2 preflight. The caller's scroll rAF supplies every render pose. */
-export function createAirdropThreeScene(host,{ onReady=()=>{}, onFailure=()=>{} }={}) {
+export function createAirdropThreeScene(host,{ onReady=()=>{}, onFailure=()=>{}, allowSoftwareEffects=false }={}) {
   const canvas=document.createElement("canvas");
   canvas.className="univery-airdrop-three-canvas"; canvas.setAttribute("aria-hidden","true");
-  let renderer, scene, disposed=false, ready=false, sizeKey="";
+  let softwareRenderer=true;
+  let renderer, scene, environmentTarget, environmentAttempted=false, disposed=false, ready=false, sizeKey="";
   const contextLost=(event)=>{ event.preventDefault(); fail(); };
   const cleanup=()=>{
     if(disposed) return;
     disposed=true; canvas.removeEventListener("webglcontextlost",contextLost); canvas.remove();
-    if(renderer && scene) disposeScene(scene,renderer);
+    if(renderer && scene) disposeScene(scene,renderer,environmentTarget);
     else renderer?.dispose();
     try{renderer?.forceContextLoss();}catch{/* already lost */}
   };
@@ -261,17 +293,25 @@ export function createAirdropThreeScene(host,{ onReady=()=>{}, onFailure=()=>{} 
   let camera,aircraft,cargo,chute,platform,ground,contactShadow;
   try {
     renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
+    const gl=renderer.getContext();
+    const debug=gl.getExtension("WEBGL_debug_renderer_info");
+    softwareRenderer=!debug || /swiftshader|llvmpipe|softpipe|software/i.test(
+      String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)));
     renderer.setClearColor(0x000000,0);
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.01;
     scene=new THREE.Scene();
     camera=new THREE.OrthographicCamera(-5,5,5,-5,.1,80);
     camera.position.set(0,3.2,19); camera.lookAt(0,0,0);
-    scene.add(new THREE.HemisphereLight(0xe7f6ff,0x354b70,1.85));
-    const key=new THREE.DirectionalLight(0xffe4ba,3.45); key.position.set(6,9,4); scene.add(key);
-    const rim=new THREE.DirectionalLight(0xb6e2ff,3.8); rim.position.set(-6,5,-8); scene.add(rim);
+    lightAirdropScene(scene);
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     const objects=buildAirdropSceneObjects(scene);
     ({aircraft,cargo,chute,platform,ground,contactShadow}=objects);
+    scene.traverse(object=>{
+      if(object.isMesh && object.material?.isMeshStandardMaterial) {
+        object.castShadow=true;object.receiveShadow=true;
+      }
+    });
     canvas.addEventListener("webglcontextlost",contextLost);
     host.append(canvas);
   } catch(error) { cleanup(); throw error; }
@@ -282,9 +322,27 @@ export function createAirdropThreeScene(host,{ onReady=()=>{}, onFailure=()=>{} 
       const context=renderer.getContext();
       if(context.isContextLost()) {fail();return false;}
       const state=getAirdrop3DFrame(progress,width,height,reduced), {layout}=state;
-      // Cap fill cost on high-DPI tablets and very wide displays.
-      const dpr=Math.min(window.devicePixelRatio||1,layout.mobile?1.5:2,
-        Math.sqrt(2400000 / Math.max(1,width*height)));
+      const quality=getAirdropRenderQuality(width,height,{
+        dpr:window.devicePixelRatio||1,cores:navigator.hardwareConcurrency||2,
+        memory:navigator.deviceMemory||2,reduced,software:softwareRenderer && !allowSoftwareEffects,
+      });
+      renderer.shadowMap.enabled=quality.shadows;
+      if(quality.reflections && !environmentAttempted){
+        environmentAttempted=true;
+        let studio,generator;
+        try {
+          studio=new RoomEnvironment();
+          generator=new THREE.PMREMGenerator(renderer);
+          environmentTarget=generator.fromScene(studio,.06,.1,100,{size:128});
+        } catch {
+          // Reflections are optional. Direct lighting keeps the scene usable.
+        } finally { studio?.dispose();generator?.dispose(); }
+      }
+      scene.environment=quality.reflections ? environmentTarget?.texture || null : null;
+      scene.environmentIntensity=.28;
+      canvas.dataset.airdropLighting=scene.environment ? "detailed" : "standard";
+      canvas.dataset.airdropShadows=String(quality.shadows);
+      const dpr=quality.pixelRatio;
       const nextSize=[width,height,dpr].join(":");
       if(sizeKey!==nextSize){
         sizeKey=nextSize; renderer.setPixelRatio(dpr); renderer.setSize(Math.max(1,width),Math.max(1,height),false);

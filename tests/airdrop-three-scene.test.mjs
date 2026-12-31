@@ -149,3 +149,32 @@ test("renderer lifecycle is fail closed: loss, detach and no successful draw ret
   assert.doesNotMatch(renderer,/requestAnimationFrame|setAnimationLoop/);
   assert.doesNotMatch(hero,/addEventListener\("(wheel|touchmove)"/);
 });
+
+test("render quality reserves reflections and shadows for larger capable devices", async () => {
+  const {getAirdropRenderQuality} = await import('../src/airdrop-three-scene.js');
+  for(const [w,h,device] of [[390,844,{cores:8,memory:8}],[1440,900,{}],[1440,900,{cores:8,memory:8,reduced:true}],[1440,900,{cores:8,memory:8,software:true}]]) {
+    const q=getAirdropRenderQuality(w,h,device);
+    assert.equal(q.reflections,false);assert.equal(q.shadows,false);
+  }
+  const desktop=getAirdropRenderQuality(1440,900,{cores:8,memory:8,dpr:3});
+  assert.equal(desktop.reflections,true);assert.equal(desktop.shadows,true);
+  assert.ok(desktop.pixelRatio**2*1440*900<=2400001);
+});
+
+test("lighting resources are released once, including environment and shadow targets", async () => {
+  const {lightAirdropScene,disposeScene} = await import('../src/airdrop-three-scene.js');
+  const scene=new THREE.Scene();
+  const sun=lightAirdropScene(scene);
+  assert.equal(scene.fog.isFogExp2,true);
+  assert.equal(sun.castShadow,true);
+  const geometry=new THREE.BoxGeometry(), material=new THREE.MeshStandardMaterial();
+  scene.add(new THREE.Mesh(geometry,material),new THREE.Mesh(geometry,material));
+  let geometries=0,materials=0,shadows=0,environments=0,renderers=0;
+  geometry.addEventListener('dispose',()=>geometries++);
+  material.addEventListener('dispose',()=>materials++);
+  sun.shadow.map={dispose(){shadows++}};
+  scene.environment=new THREE.Texture();
+  disposeScene(scene,{dispose(){renderers++}},{dispose(){environments++}});
+  assert.deepEqual([geometries,materials,shadows,environments,renderers],[1,1,1,1,1]);
+  assert.equal(scene.environment,null);
+});
