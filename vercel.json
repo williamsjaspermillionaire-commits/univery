@@ -4,10 +4,42 @@
   "outputDirectory": "dist",
   "installCommand": "npm ci",
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ],
   "crons": [
-    { "path": "/api/cron/purge-merchant-identity-documents", "schedule": "17 2 * * *" },
-    { "path": "/api/cron/purge-rider-application-documents", "schedule": "47 2 * * *" }
+    {
+      "path": "/api/cron/purge-merchant-identity-documents",
+      "schedule": "17 2 * * *"
+    },
+    {
+      "path": "/api/cron/purge-rider-application-documents",
+      "schedule": "47 2 * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self), camera=(self), microphone=(self), usb=()"
+        }
+      ]
+    }
   ]
 }

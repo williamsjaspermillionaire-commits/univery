@@ -9,7 +9,7 @@ import { renderPublicHome } from "./public-home.js";
 const host = document.getElementById("app");
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const readRememberPreference = () => {
-  try { return window.localStorage.getItem("univery.auth.remember") !== "false"; } catch { return true; }
+  try { return window.localStorage.getItem("univery.auth.remember") === "true"; } catch { return false; }
 };
 
 const state = {
@@ -36,14 +36,34 @@ let activationPromise = null;
 let authSubscription = null;
 let resendTicker = null;
 let suppressSignOutReload = false;
+const PARTNER_INTENT_KEY = "univery.pending-partner-role";
+const validPartnerRole = (role) => ["merchant", "rider", "influencer"].includes(role) ? role : "";
+function pendingPartnerRole() {
+  try {
+    return validPartnerRole(new URLSearchParams(window.location.search || "").get("partner"))
+      || validPartnerRole(window.sessionStorage.getItem(PARTNER_INTENT_KEY));
+  } catch { return ""; }
+}
+function setPartnerIntent(role) {
+  const pending = validPartnerRole(role);
+  try {
+    if (pending) window.sessionStorage.setItem(PARTNER_INTENT_KEY, pending);
+    else window.sessionStorage.removeItem(PARTNER_INTENT_KEY);
+  } catch {}
+  try {
+    const url = new URL(window.location.href);
+    if (pending) url.searchParams.set("partner", pending);
+    else url.searchParams.delete("partner");
+    window.history.replaceState(null, "", url.href);
+  } catch {}
+}
 
 window.UNIVERY_OPEN_AUTH = (screen = "login", requestedRole = "") => {
-  try {
-    window.sessionStorage.removeItem("univery.pending-partner-role");
-    if (screen === "register" && ["merchant", "rider", "influencer"].includes(requestedRole)) {
-      window.sessionStorage.setItem("univery.pending-partner-role", requestedRole);
-    }
-  } catch {}
+  if (state.busy || state.recoveryFlow) return;
+  setPartnerIntent(requestedRole);
+  clearSensitiveValues();
+  state.visiblePasswords = {};
+  state.errors = {};
   state.screen = screen === "register" ? "register" : "login";
   state.message = supabaseClient ? "" : "Account services are not connected yet. You can still explore the sample campus.";
   state.messageKind = supabaseClient ? "info" : "error";
@@ -61,8 +81,9 @@ function visualPanel() {
 }
 
 function shell(content, screen = state.screen) {
+  const appearance = '<div class="auth-appearance"><label class="univery-theme-control"><span aria-hidden="true">◐</span><select aria-label="Appearance" data-univery-theme-select>' + (window.UNIVERY_THEME?.optionsMarkup() || '<option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>') + '</select></label></div>';
   clearResendTicker();
-  host.innerHTML = '<main class="auth-shell" data-auth-screen="' + escapeHtml(screen) + '"><section class="auth-card"><div class="auth-card-inner">' + content + '</div></section>' + visualPanel() + '</main>';
+  host.innerHTML = '<main class="auth-shell" data-auth-screen="' + escapeHtml(screen) + '"><section class="auth-card"><div class="auth-card-inner">' + appearance + content + '</div></section>' + visualPanel() + '</main>';
 }
 
 function brand() {
@@ -149,13 +170,40 @@ async function uploadAvatarData(userId, dataUrl) {
   if (profileError) throw profileError;
   return path;
 }
-async function uploadPendingAvatar(userId) {
-  let dataUrl = "";
-  try { dataUrl = localStorage.getItem(AVATAR_PENDING_KEY) || ""; } catch {}
-  if (!dataUrl) return null;
-  const path = await uploadAvatarData(userId, dataUrl);
-  try { localStorage.removeItem(AVATAR_PENDING_KEY); } catch {}
+function storePendingAvatar(user) {
+  if (!state.avatarPreview) return;
+  // An existing-email signup can return an obfuscated user with no identities.
+  // Do not keep the selected photo for such a response.
+  if (user?.id && Array.isArray(user.identities) && user.identities.length > 0) {
+    try {
+      localStorage.setItem(AVATAR_PENDING_KEY, JSON.stringify({
+        userId: user.id, dataUrl: state.avatarPreview, expiresAt: Date.now() + 24 * 60 * 60 * 1000
+      }));
+    } catch {}
+  }
   state.avatarPreview = "";
+}
+async function uploadPendingAvatar(userId) {
+  if (!userId) return null;
+  let pending;
+  const key = AVATAR_PENDING_KEY;
+  try {
+    pending = JSON.parse(localStorage.getItem(key) || "null");
+    if (!pending || !pending.userId || !Number.isFinite(pending.expiresAt) || pending.expiresAt < Date.now()
+      || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/u.test(pending.dataUrl || "")) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    if (pending.userId !== userId) return null;
+  } catch {
+    // Discard the old unbound raw data URL.
+    try { localStorage.removeItem(key); } catch {}
+    return null;
+  }
+  const path = await uploadAvatarData(userId, pending.dataUrl);
+  try {
+    if (JSON.parse(localStorage.getItem(key) || "null")?.userId === userId) localStorage.removeItem(key);
+  } catch {}
   return path;
 }
 window.UNIVERY_UPLOAD_AVATAR = async (file) => {
@@ -214,7 +262,7 @@ function renderMainAuth() {
     + '<form id="auth-form" class="auth-form" novalidate>' + fields + statusMessage()
     + (state.campusError ? '<div class="auth-inline-error" role="alert">' + escapeHtml(state.campusError) + '<button type="button" class="auth-link" data-action="retry-campuses">Try again</button></div>' : "")
     + '<button class="btn btn-lime auth-submit" type="submit" ' + (state.busy || authUnavailable ? "disabled" : "") + '>' + submitLabel + '<span aria-hidden="true">→</span></button></form>'
-    + (!recovery && !passwordReset ? '<div class="auth-divider"><span>or</span></div>' + googleButton() : "")
+    + (!recovery && !passwordReset && !authUnavailable ? '<div class="auth-divider"><span>or</span></div>' + googleButton() : "")
     + secondary
     + previewLink
     + '<small class="auth-footnote">' + (register ? 'Your account is protected and your data stays private.' : 'Sign-in sessions stay on this device according to your session preference.') + '</small>'
@@ -257,7 +305,7 @@ function renderRecoverySent() {
 function renderProfileError() {
   shell(brand() + '<span class="auth-eyebrow">ACCOUNT SETUP</span><h1>We could not load<br>your campus profile.</h1><p class="auth-copy">' + escapeHtml(state.message) + '</p><button class="btn btn-secondary auth-submit" type="button" data-action="signout">Return to sign in</button><small class="auth-footnote">If this continues, contact UNIVERY support and we’ll help restore your account access.</small>', "profile-error");
   host.querySelector('[data-action="signout"]').addEventListener("click", async () => {
-    const { error } = await supabaseClient.auth.signOut();
+    const { error } = await supabaseClient.auth.signOut({ scope: "local" });
     if (error) {
       state.message = errorMessage(error);
       renderProfileError();
@@ -321,7 +369,7 @@ function renderOnboarding() {
       + '<div class="auth-field"><label for="onboarding-university">University</label><select id="onboarding-university" name="university_id" required aria-invalid="' + Boolean(errors.university_id) + '"><option value="">Choose your university</option>' + universities.map(([id, name]) => '<option value="' + escapeHtml(id) + '" ' + (selectedUniversityId === id ? "selected" : "") + '>' + escapeHtml(name) + '</option>').join("") + '</select>' + fieldError("university_id", errors) + '</div>'
       + '<div class="auth-field"><label for="onboarding-campus">Campus / location</label><select id="onboarding-campus" name="campus_id" required ' + (selectedUniversityId ? "" : "disabled") + ' aria-invalid="' + Boolean(errors.campus_id) + '><option value="">' + (selectedUniversityId ? "Choose your campus" : "Choose university first") + '</option>' + campusChoices.map((campus) => '<option value="' + escapeHtml(campus.id) + '" ' + (onboarding.campusId === campus.id ? "selected" : "") + '>' + escapeHtml(campus.name) + '</option>').join("") + '</select>' + fieldError("campus_id", errors) + '</div>'
       + '<fieldset class="auth-field auth-student-choice"><legend>Are you a student?</legend><div class="auth-choice-grid" role="radiogroup" aria-label="Student status"><label class="auth-choice-card ' + (onboarding.affiliationType === "student" ? "is-selected" : "") + '"><input type="radio" name="account_type" value="student" ' + (onboarding.affiliationType === "student" ? "checked" : "") + '><span><strong>I’m a student</strong><small>Register with your matric number</small></span></label><label class="auth-choice-card ' + (isNonStudent ? "is-selected" : "") + '"><input type="radio" name="account_type" value="non_student" ' + (isNonStudent ? "checked" : "") + '><span><strong>I’m not a student</strong><small>Continue without a matric number</small></span></label></div></fieldset>' + fieldError("affiliation_type", errors)
-      + (isNonStudent ? '<div class="auth-field"><label for="onboarding-affiliation">How are you connected to the university?</label><select id="onboarding-affiliation" name="nonstudent_affiliation"><option value="visitor" ' + (onboarding.affiliationType === "visitor" ? "selected" : "") + '>Visitor / local community</option><option value="staff" ' + (onboarding.affiliationType === "staff" ? "selected" : "") + '>University staff</option><option value="other" ' + (onboarding.affiliationType === "other" ? "selected" : "") + '>Other</option></select></div>' + (onboarding.affiliationType === "staff" ? '<div class="auth-field"><label for="onboarding-department">Department</label><input id="onboarding-department" name="department" required maxlength="120" value="' + escapeHtml(onboarding.department || "") + '" placeholder="Your department"></div>' : '') : isStudent ? regularField({name:"matric_number",label:"Matriculation number",placeholder:"e.g. U2025/5720076",required:true,maxlength:80,value:onboarding.matricNumber}) + '<div class="auth-field"><label for="onboarding-faculty">Faculty / School</label><select id="onboarding-faculty" name="faculty" required><option value="">Choose your faculty</option>' + UNIPORT_FACULTIES.map((faculty) => '<option value="' + escapeHtml(faculty) + '" ' + (onboarding.faculty === faculty ? "selected" : "") + '>' + escapeHtml(faculty) + '</option>').join("") + '</select>' + fieldError("faculty", errors) + '</div><div class="auth-field"><label for="onboarding-department">Department</label><select id="onboarding-department" name="department" required ' + (onboarding.faculty ? "" : "disabled") + '><option value="">' + (onboarding.faculty ? "Choose your department" : "Choose faculty first") + '</option>' + (UNIPORT_FACULTY_DEPARTMENTS[onboarding.faculty] || []).map((department) => '<option value="' + escapeHtml(department) + '" ' + (onboarding.department === department ? "selected" : "") + '>' + escapeHtml(department) + '</option>').join("") + '</select>' + fieldError("department", errors) + '</div><div class="auth-field"><label for="onboarding-level">Current level / year</label><select id="onboarding-level" name="academic_level" required><option value="">Choose level</option>' + ["100 Level","200 Level","300 Level","400 Level","500 Level","600 Level","700 Level","Postgraduate","Other"].map((level) => '<option value="' + escapeHtml(level) + '" ' + (onboarding.academicLevel === level ? "selected" : "") + '>' + escapeHtml(level) + '</option>').join("") + '</select></div>' : '')
+      + (isNonStudent ? '<div class="auth-field"><label for="onboarding-affiliation">How are you connected to the university?</label><select id="onboarding-affiliation" name="nonstudent_affiliation"><option value="visitor" ' + (onboarding.affiliationType === "visitor" ? "selected" : "") + '>Visitor / local community</option><option value="staff" ' + (onboarding.affiliationType === "staff" ? "selected" : "") + '>University staff</option><option value="other" ' + (onboarding.affiliationType === "other" ? "selected" : "") + '>Other</option></select></div>' + (onboarding.affiliationType === "staff" ? '<div class="auth-field"><label for="onboarding-department">Department</label><input id="onboarding-department" name="department" required maxlength="120" value="' + escapeHtml(onboarding.department || "") + '" placeholder="Your department" aria-invalid="' + Boolean(errors.department) + '" aria-describedby="error-department">' + fieldError("department", errors) + '</div>' : '') : isStudent ? regularField({name:"matric_number",label:"Matriculation number",placeholder:"e.g. U2025/5720076",required:true,maxlength:80,value:onboarding.matricNumber}) + '<div class="auth-field"><label for="onboarding-faculty">Faculty / School</label><select id="onboarding-faculty" name="faculty" required><option value="">Choose your faculty</option>' + UNIPORT_FACULTIES.map((faculty) => '<option value="' + escapeHtml(faculty) + '" ' + (onboarding.faculty === faculty ? "selected" : "") + '>' + escapeHtml(faculty) + '</option>').join("") + '</select>' + fieldError("faculty", errors) + '</div><div class="auth-field"><label for="onboarding-department">Department</label><select id="onboarding-department" name="department" required ' + (onboarding.faculty ? "" : "disabled") + '><option value="">' + (onboarding.faculty ? "Choose your department" : "Choose faculty first") + '</option>' + (UNIPORT_FACULTY_DEPARTMENTS[onboarding.faculty] || []).map((department) => '<option value="' + escapeHtml(department) + '" ' + (onboarding.department === department ? "selected" : "") + '>' + escapeHtml(department) + '</option>').join("") + '</select>' + fieldError("department", errors) + '</div><div class="auth-field"><label for="onboarding-level">Current level / year</label><select id="onboarding-level" name="academic_level" required aria-invalid="' + Boolean(errors.academic_level) + '" aria-describedby="error-academic_level"><option value="">Choose level</option>' + ["100 Level","200 Level","300 Level","400 Level","500 Level","600 Level","700 Level","Postgraduate","Other"].map((level) => '<option value="' + escapeHtml(level) + '" ' + (onboarding.academicLevel === level ? "selected" : "") + '>' + escapeHtml(level) + '</option>').join("") + '</select>' + fieldError("academic_level", errors) + '</div>' : '')
       + statusMessage() + (state.campusError ? '<div class="auth-inline-error" role="alert">' + escapeHtml(state.campusError) + '<button type="button" class="auth-link" data-action="retry-campuses">Try loading campus choices again</button></div>' : '') + '<button class="btn btn-lime auth-submit" type="submit" ' + (state.busy || !state.campuses.length ? "disabled" : "") + '>' + (state.busy ? "Saving…" : "Continue") + '<span aria-hidden="true">→</span></button>'
       + (!state.campuses.length ? '<p class="auth-inline-error" role="alert">Campus choices are temporarily unavailable. Please try again shortly.</p>' : "") + '</form>';
   } else if (step === 2) {
@@ -354,15 +402,18 @@ function clearSensitiveValues() {
 }
 
 function changeScreen(screen) {
+  if (state.busy) return;
   clearResendTicker();
   const retained = {
-    email: state.verification.email || state.values.email || "",
+    email: state.values.email || state.verification.email || "",
     full_name: state.values.full_name || "",
     phone: state.values.phone || "",
     remember_session: Boolean(state.values.remember_session)
   };
   state.values = { ...retained, password: "", confirm_password: "", accept_policies: false };
   state.errors = {};
+  state.visiblePasswords = {};
+  if (screen !== "register") state.avatarPreview = "";
   state.message = "";
   state.messageKind = "info";
   state.screen = screen;
@@ -389,7 +440,27 @@ function wirePolicyDialog() {
 }
 
 function wireAuthForm() {
-  host.querySelectorAll("[data-screen]").forEach((button) => button.addEventListener("click", () => changeScreen(button.dataset.screen)));
+  host.querySelectorAll("[data-screen]").forEach((button) => button.addEventListener("click", async () => {
+    if (state.busy) return;
+    if (state.recoveryFlow && button.dataset.screen === "login") {
+      state.busy = true;
+      suppressSignOutReload = true;
+      try {
+        const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+        if (error) throw error;
+        state.recoveryFlow = false;
+        state.busy = false;
+        changeScreen("login");
+      } catch (error) {
+        state.busy = false;
+        state.message = mapAuthError(error);
+        state.messageKind = "error";
+        renderAuth();
+      } finally { suppressSignOutReload = false; }
+      return;
+    }
+    changeScreen(button.dataset.screen);
+  }));
   host.querySelectorAll('[data-action="toggle-password"]').forEach((button) => button.addEventListener("click", () => {
     const input = host.querySelector('[name="' + button.dataset.field + '"]');
     if (!input) return;
@@ -452,10 +523,12 @@ function updatePasswordPresentation(form) {
 }
 
 async function handleAvatarSelection(event) {
-  const file = event.target.files?.[0]; if (!file) return;
+  const input = event.target;
+  const file = input.files?.[0]; if (!file) return;
   try {
-    const dataUrl = await prepareAvatarData(file); state.avatarPreview = dataUrl;
-    try { localStorage.setItem(AVATAR_PENDING_KEY, dataUrl); } catch {}
+    const dataUrl = await prepareAvatarData(file);
+    if (!input.isConnected || state.screen !== "register" || state.busy || input.files?.[0] !== file) return;
+    state.avatarPreview = dataUrl;
     const preview = host.querySelector("#auth-avatar-preview");
     if (preview) preview.innerHTML = '<img src="' + dataUrl + '" alt="Selected profile photo">';
     const error = host.querySelector("#error-avatar"); if (error) error.hidden = true;
@@ -476,14 +549,16 @@ function handleAuthInput(event) {
     if (error) { error.textContent = ""; error.hidden = true; }
     target.setAttribute("aria-invalid", "false");
   }
-  if (target.name === "password" || target.name === "confirm_password") updatePasswordPresentation(target.form);
+  if (["password", "confirm_password", "full_name", "email"].includes(target.name)) updatePasswordPresentation(target.form);
 }
 
 function validateAuth(values) {
   const errors = {};
   const email = String(values.email || "").trim();
-  if (!email) errors.email = "Enter your email address.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u.test(email)) errors.email = "Enter a valid email address.";
+  if (state.screen !== "password") {
+    if (!email) errors.email = "Enter your email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u.test(email)) errors.email = "Enter a valid email address.";
+  }
 
   if (state.screen === "login" && !values.password) errors.password = "Enter your password.";
   if (state.screen === "register") {
@@ -525,6 +600,8 @@ function redirectUrl() {
   const callback = new URL(window.location.pathname, window.location.origin);
   const target = intendedRedirectTarget();
   if (target) callback.searchParams.set("next", target);
+  const partner = pendingPartnerRole();
+  if (partner) callback.searchParams.set("partner", partner);
   const referral = signupReferralFromUrl();
   if (referral.code) {
     callback.searchParams.set("ref", referral.code);
@@ -551,18 +628,22 @@ async function handleSubmit(event) {
   const values = Object.fromEntries(new FormData(event.currentTarget).entries());
   values.remember_session = event.currentTarget.querySelector('[name="remember_session"]')?.checked ?? state.values.remember_session;
   values.accept_policies = Boolean(event.currentTarget.querySelector('[name="accept_policies"]')?.checked);
-  state.values = { ...state.values, ...values, email: String(values.email || "").trim() };
+  delete values.avatar_file;
+  state.values = { ...state.values, ...values, email: String(values.email ?? state.values.email ?? "").trim() };
   if (state.screen === "register") state.values.phone = normalizeNigerianPhone(state.values.phone) || String(state.values.phone || "").trim();
   const errors = validateAuth(state.values);
   if (Object.keys(errors).length) return validateAuthErrors(errors);
 
+  const submittedPassword = state.values.password;
+  clearSensitiveValues();
+  state.visiblePasswords = {};
   state.busy = true;
   state.message = "";
   renderAuth();
   try {
     if (state.screen === "login") {
       setRememberSession(authStorage, state.values.remember_session);
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email: state.values.email, password: state.values.password });
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email: state.values.email, password: submittedPassword });
       if (error) throw error;
       clearSensitiveValues();
       await activate(data.user);
@@ -572,7 +653,7 @@ async function handleSubmit(event) {
       setRememberSession(authStorage, state.values.remember_session);
       const { data, error } = await supabaseClient.auth.signUp({
         email: state.values.email,
-        password: state.values.password,
+        password: submittedPassword,
         options: {
           emailRedirectTo: redirectUrl(),
           data: {
@@ -585,6 +666,7 @@ async function handleSubmit(event) {
       });
       if (error) throw error;
       clearSensitiveValues();
+      storePendingAvatar(data.user);
       if (data.session && data.user) {
         await activate(data.user);
         return;
@@ -593,6 +675,7 @@ async function handleSubmit(event) {
         email: state.values.email,
         resendAt: Date.now() + 60000
       };
+      state.busy = false;
       state.screen = "verification";
       state.message = "If this address is eligible for a new account, a verification link should arrive shortly.";
       state.messageKind = "success";
@@ -609,7 +692,7 @@ async function handleSubmit(event) {
       return;
     }
     if (state.screen === "password") {
-      const { data, error } = await supabaseClient.auth.updateUser({ password: state.values.password });
+      const { data, error } = await supabaseClient.auth.updateUser({ password: submittedPassword });
       if (error) throw error;
       clearSensitiveValues();
       state.recoveryFlow = false;
@@ -617,6 +700,7 @@ async function handleSubmit(event) {
         state.message = "Your password was updated.";
         await activate(data.user);
       } else {
+        state.busy = false;
         changeScreen("login");
         state.message = "Your password was updated. Sign in with your new password.";
         state.messageKind = "success";
@@ -637,6 +721,8 @@ async function handleSubmit(event) {
       return;
     }
     state.busy = false;
+    clearSensitiveValues();
+    state.visiblePasswords = {};
     state.message = mapAuthError(error);
     state.messageKind = "error";
     renderAuth();
@@ -718,6 +804,8 @@ async function activate(user) {
     try {
       const { data, error } = await supabaseClient.auth.getUser();
       if (error) throw error;
+      if (state.recoveryFlow) return;
+      if (!data.user?.id || data.user.id !== user.id) throw new Error("Sign in again to continue.");
       if (data.user?.email && !data.user.email_confirmed_at) {
         state.verification = { email: data.user.email, resendAt: 0 };
         state.screen = "verification";
@@ -726,8 +814,8 @@ async function activate(user) {
         renderAuth();
         return;
       }
-      try { await uploadPendingAvatar(data.user.id); } catch (avatarError) { console.warn("UNIVERY avatar upload deferred:", avatarError?.message || avatarError); }
       const identity = await getIdentity(supabaseClient, data.user);
+      if (state.recoveryFlow) return;
       const profile = identity.profile || {};
       const affiliation = profile.affiliation_type || "student";
       const missingCampusIdentity = !profile.university_id || !profile.campus_id || !profile.affiliation_type || (affiliation === "student" && (!profile.matric_number || !profile.faculty || !profile.department || !profile.academic_level)) || (affiliation === "staff" && !profile.department);
@@ -750,8 +838,9 @@ async function activate(user) {
         return;
       }
       if (!identity.roles.length) throw new Error("No approved role is attached to this account. Contact UNIVERY operations.");
+      try { const uploaded = await uploadPendingAvatar(data.user.id); if (uploaded) identity.profile.avatar_path = uploaded; } catch (avatarError) { console.warn("UNIVERY avatar upload deferred:", avatarError?.message || avatarError); }
       state.identity = identity;
-      if (!identity.onboarding.completed || !identity.onboarding.policiesAccepted) {
+      if (missingCampusIdentity || !identity.onboarding.completed || !identity.onboarding.policiesAccepted) {
         const selected = state.campuses.find((campus) => campus.id === identity.profile.campus_id);
         state.onboarding = {
           step: missingCampusIdentity ? 1 : identity.onboarding.completed ? 3 : Math.min(3, Math.max(1, identity.onboarding.step || 1)),
@@ -776,6 +865,7 @@ async function activate(user) {
       }
       enterApplication(identity);
     } catch (error) {
+      if (state.recoveryFlow) return;
       state.screen = "profile-error";
       state.message = mapAuthError(error);
       renderAuth();
@@ -816,6 +906,8 @@ function enterApplication(identity) {
   const target = intendedRedirectTarget();
   const current = window.location.pathname + window.location.search + window.location.hash;
   if (target && target !== current) {
+    const role = pendingPartnerRole();
+    if (role) { try { window.sessionStorage.setItem(PARTNER_INTENT_KEY, role); } catch {} }
     window.location.replace(target);
     return;
   }
@@ -828,12 +920,10 @@ function enterApplication(identity) {
 }
 
 function openPendingPartnerProfile(identity) {
-  let role = "";
-  try {
-    role = window.sessionStorage.getItem("univery.pending-partner-role") || "";
-    window.sessionStorage.removeItem("univery.pending-partner-role");
-  } catch {}
-  if (!["merchant", "rider", "influencer"].includes(role) || identity.roles.includes(role)) return;
+  const role = pendingPartnerRole();
+  if (!role) return;
+  setPartnerIntent("");
+  if (identity.roles.includes(role)) return;
   window.App?.setPage("profile");
   window.App?.showToast("Your account is ready. Continue your " + (role === "influencer" ? "ambassador" : role) + " request from Profile → Partner access. Applications require review.");
 }
@@ -898,6 +988,7 @@ function wireOnboardingForm() {
     }
   });
   host.querySelector('[data-onboarding-action="back"]')?.addEventListener("click", () => {
+    if (state.busy) return;
     state.onboarding.step = Math.max(1, state.onboarding.step - 1);
     state.message = "";
     state.onboardingErrors = {};
@@ -995,8 +1086,7 @@ function wireOnboardingBackButton() {
 
 async function loadCampuses({ render = true } = {}) {
   state.campusError = "";
-  state.message = "";
-  if (render) renderAuth();
+  if (render) { state.message = ""; renderAuth(); }
   try {
     state.campuses = await getCampusOptions(supabaseClient);
   } catch (error) {
@@ -1006,6 +1096,12 @@ async function loadCampuses({ render = true } = {}) {
 }
 
 function startPreview() {
+  if (state.busy || state.recoveryFlow) return;
+  clearSensitiveValues();
+  state.visiblePasswords = {};
+  state.avatarPreview = "";
+  state.screen = "preview";
+  setPartnerIntent("");
   renderPublicHome();
 }
 
@@ -1013,8 +1109,11 @@ export async function startAuthentication(supabase) {
   supabaseClient = supabase;
   window.UNIVERY_SUPABASE = supabase;
   window.UNIVERY_SIGN_OUT = async () => {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) throw error;
+    clearSensitiveValues();
+    state.visiblePasswords = {};
+    setPartnerIntent("");
   };
 
   const callbackMessage = callbackErrorMessage();
@@ -1024,6 +1123,7 @@ export async function startAuthentication(supabase) {
   }
   renderLoading("Welcome to your campus", "Loading the UNIVERY homepage.");
   const campusPromise = loadCampuses({ render: false });
+  let initializing = true;
   if (authSubscription?.unsubscribe) authSubscription.unsubscribe();
   const subscription = supabase.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") {
@@ -1031,13 +1131,16 @@ export async function startAuthentication(supabase) {
       state.screen = "password";
       state.message = "Choose a new password for your account.";
       state.messageKind = "info";
-      state.values.password = "";
-      state.values.confirm_password = "";
+      clearSensitiveValues();
+      state.visiblePasswords = {};
+      state.values.email = session?.user?.email || "";
       renderAuth();
     } else if (event === "SIGNED_OUT" && !suppressSignOutReload && window.UNIVERY_CONTEXT?.preview !== true) {
       window.location.reload();
-    } else if (event === "SIGNED_IN" && session?.user) {
-      queueMicrotask(() => { void activate(session.user); });
+    } else if (event === "SIGNED_IN" && session?.user && !initializing && !state.busy && !state.recoveryFlow
+      && !(state.identity?.user?.id === session.user.id && ["app", "onboarding"].includes(state.screen))) {
+      // Leave the auth SDK callback before invoking further SDK methods.
+      window.setTimeout(() => { void campusPromise.then(() => activate(session.user)); }, 0);
     }
   });
   authSubscription = subscription.data?.subscription || subscription.subscription || null;
@@ -1046,6 +1149,8 @@ export async function startAuthentication(supabase) {
   try {
     sessionResult = await supabase.auth.getSession();
   } catch (error) {
+    initializing = false;
+    state.screen = "login";
     state.message = mapAuthError(error);
     state.messageKind = "error";
     renderAuth();
@@ -1054,18 +1159,29 @@ export async function startAuthentication(supabase) {
   const { data, error } = sessionResult;
 
   if (error) {
+    initializing = false;
+    state.screen = "login";
     state.message = mapAuthError(error);
     state.messageKind = "error";
     renderAuth();
     return () => authSubscription?.unsubscribe?.();
   }
+  initializing = false;
   if (data.session?.user && !state.recoveryFlow) {
     await campusPromise;
     await activate(data.session.user);
   }
+  else if (state.recoveryFlow) return () => authSubscription?.unsubscribe?.();
   else if (callbackMessage) {
+    state.screen = "login";
     state.message = callbackMessage;
     state.messageKind = "error";
+    renderAuth();
+  }
+  else if (pendingPartnerRole()) {
+    state.screen = "login";
+    state.message = "Sign in to continue your partner application.";
+    state.messageKind = "info";
     renderAuth();
   }
   else startPreview();

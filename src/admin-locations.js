@@ -60,7 +60,7 @@ function renderLocationRow(location) {
   const active = location.verification_status === "verified"
     ? '<button class="btn ' + (location.is_active ? "danger" : "primary") + '" type="button" data-location-active="' + esc(location.id) + '" data-active="' + String(location.is_active) + '">' + (location.is_active ? "Deactivate" : "Activate") + "</button>"
     : "";
-  return '<tr data-location-row="' + esc(location.id) + '">'
+  return '<tr data-location-row="' + esc(location.id) + '" data-verification-status="' + esc(location.verification_status) + '">'
     + '<td><label class="admin-location-select"><input type="checkbox" data-location-merge="' + esc(location.id) + '" aria-label="Select ' + esc(location.canonical_name) + ' for a reviewed merge"><span>' + esc(location.canonical_name) + "</span></label></td>"
     + "<td>" + esc(CATEGORY_LABELS[location.category] || location.category) + "</td>"
     + "<td>" + esc(location.locality) + " · " + esc(location.location_scope === "on_campus" ? "Inside campus" : "Off campus") + "</td>"
@@ -71,13 +71,17 @@ function renderLocationRow(location) {
     + "</tr>";
 }
 
-function drawPin(map, marker, latitude, longitude) {
+function drawPin(map, marker, latitude, longitude, onDrag) {
+  if (String(latitude ?? "").trim() === "" || String(longitude ?? "").trim() === "") return marker;
   const lat = Number(latitude);
   const lon = Number(longitude);
   if (!map || !window.L || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return marker;
   const point = [lat, lon];
   if (marker) marker.setLatLng(point);
-  else marker = window.L.marker(point, { draggable: true }).addTo(map);
+  else {
+    marker = window.L.marker(point, { draggable: true }).addTo(map);
+    if (onDrag) marker.on("dragend", () => onDrag(marker.getLatLng()));
+  }
   return marker;
 }
 
@@ -88,6 +92,11 @@ function renderZones(zones) {
       + "</td><td>" + esc((zone.boundary_geojson?.coordinates?.[0] || []).length) + " points</td><td>"
       + '<button class="btn" type="button" data-zone-edit="' + esc(zone.id) + '">Edit</button></td></tr>').join("")
     + "</tbody></table></div>";
+}
+
+function matchesLocationFilter(row, query, status) {
+  return (!query || row.textContent.toLocaleLowerCase().includes(query))
+    && (!status || row.dataset.verificationStatus === status);
 }
 
 function operationErrorMessage(error) {
@@ -158,6 +167,10 @@ export async function renderAdminLocations({ supabase, root, mapService, onRefre
   const mapNode = root.querySelector("#admin-location-pin-map");
   let pinMap = null;
   let pinMarker = null;
+  const updateCoordinates = ({ lat, lng }) => {
+    form.elements.latitude.value = lat.toFixed(7);
+    form.elements.longitude.value = lng.toFixed(7);
+  };
   if (window.L && mapNode) {
     pinMap = window.L.map(mapNode, { scrollWheelZoom: false }).setView([4.90, 6.93], 13);
     pinMap.setMaxBounds(window.L.latLngBounds([4.85, 6.86], [4.96, 6.99]).pad(0.35));
@@ -166,15 +179,14 @@ export async function renderAdminLocations({ supabase, root, mapService, onRefre
       attribution: "© OpenStreetMap contributors"
     }).addTo(pinMap);
     pinMap.on("click", (event) => {
-      pinMarker = drawPin(pinMap, pinMarker, event.latlng.lat, event.latlng.lng);
-      form.elements.latitude.value = event.latlng.lat.toFixed(7);
-      form.elements.longitude.value = event.latlng.lng.toFixed(7);
+      pinMarker = drawPin(pinMap, pinMarker, event.latlng.lat, event.latlng.lng, updateCoordinates);
+      updateCoordinates(event.latlng);
     });
     form.elements.latitude.addEventListener("change", () => {
-      pinMarker = drawPin(pinMap, pinMarker, form.elements.latitude.value, form.elements.longitude.value);
+      pinMarker = drawPin(pinMap, pinMarker, form.elements.latitude.value, form.elements.longitude.value, updateCoordinates);
     });
     form.elements.longitude.addEventListener("change", () => {
-      pinMarker = drawPin(pinMap, pinMarker, form.elements.latitude.value, form.elements.longitude.value);
+      pinMarker = drawPin(pinMap, pinMarker, form.elements.latitude.value, form.elements.longitude.value, updateCoordinates);
     });
     window.requestAnimationFrame(() => pinMap.invalidateSize());
   }
@@ -210,7 +222,7 @@ export async function renderAdminLocations({ supabase, root, mapService, onRefre
         google_maps_place_id: location.google_maps_place_id || "",
         source_references: JSON.stringify(location.source_references || [], null, 2)
       }).forEach(([name, value]) => { form.elements[name].value = value; });
-      pinMarker = drawPin(pinMap, pinMarker, location.latitude, location.longitude);
+      pinMarker = drawPin(pinMap, pinMarker, location.latitude, location.longitude, updateCoordinates);
       pinMap?.setView([location.latitude, location.longitude], 17);
       root.querySelector("#admin-location-form-status").textContent = "Editing this record will return it to unverified review.";
     };
@@ -311,8 +323,7 @@ export async function renderAdminLocations({ supabase, root, mapService, onRefre
   const applyFilter = () => {
     const query = search.value.trim().toLocaleLowerCase();
     locationRows.forEach((row) => {
-      row.hidden = (query && !row.textContent.toLocaleLowerCase().includes(query))
-        || (status.value && !row.cells[4]?.textContent.includes(status.value));
+      row.hidden = !matchesLocationFilter(row, query, status.value);
     });
   };
   search.addEventListener("input", applyFilter);
@@ -430,7 +441,7 @@ export async function renderAdminLocations({ supabase, root, mapService, onRefre
           form.elements.source_references.value = JSON.stringify(candidate.sourceReferences || [], null, 2);
           form.elements.osm_type.value = candidate.osmType || "";
           form.elements.osm_id.value = candidate.osmId || "";
-          pinMarker = drawPin(pinMap, pinMarker, candidate.lat, candidate.lon);
+          pinMarker = drawPin(pinMap, pinMarker, candidate.lat, candidate.lon, updateCoordinates);
           pinMap?.setView([candidate.lat, candidate.lon], 17);
           root.querySelector("#admin-location-form-status").textContent = "Confirm locality, campus scope and source before saving.";
           form.scrollIntoView({ behavior: "smooth", block: "start" });

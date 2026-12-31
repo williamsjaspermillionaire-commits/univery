@@ -11,12 +11,9 @@
 
   const isSafeCloudinaryImageUrl = window.UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL;
   const STORAGE_KEY = "univery.mvp.v1";
-  const THEME_KEY = "univery.appearance.v1";
-  function getThemePreference() { try { return localStorage.getItem(THEME_KEY) || "light"; } catch (_) { return "system"; } }
-  function applyThemePreference(preference = getThemePreference()) { const chosen = ["system", "light", "dark"].includes(preference) ? preference : "light"; document.documentElement.dataset.theme = chosen; document.documentElement.style.colorScheme = chosen === "system" ? "" : chosen; const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", chosen === "dark" || (chosen === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "#171816" : "#F2F2EC"); try { localStorage.setItem(THEME_KEY, chosen); } catch (_) {} return chosen; }
-  function appearanceSetting() { const choice = getThemePreference(); return '<div class="appearance-setting"><span class="appearance-icon">◐</span><span><strong>Appearance</strong><small>Match your device or choose a theme</small></span><select aria-label="Appearance theme" onchange="App.setTheme(this.value)"><option value="system" ' + (choice === "system" ? "selected" : "") + '>System</option><option value="light" ' + (choice === "light" ? "selected" : "") + '>Light</option><option value="dark" ' + (choice === "dark" ? "selected" : "") + '>Dark</option></select></div>'; }
-  applyThemePreference();
-  if (window.matchMedia) { const media = window.matchMedia("(prefers-color-scheme: dark)"); media.addEventListener?.("change", () => { if (getThemePreference() === "system") applyThemePreference("system"); }); }
+  function getThemePreference() { return window.UNIVERY_THEME?.getPreference() || "system"; }
+  function applyThemePreference(preference = getThemePreference()) { return window.UNIVERY_THEME?.setPreference(preference) || preference; }
+  function appearanceSetting() { return '<div class="appearance-setting"><span class="appearance-icon">◐</span><span><strong>Appearance</strong><small>Match your device or choose a theme</small></span><select aria-label="Appearance theme" data-univery-theme-select>' + (window.UNIVERY_THEME?.optionsMarkup() || '<option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>') + '</select></div>'; }
 
   let runtime = window.UNIVERY_CONTEXT || { preview: false, roles: [] }; // Never launch demo data implicitly; preview must be explicitly selected.
   let accountStorageKey = runtime.preview || !runtime.user?.id ? STORAGE_KEY : STORAGE_KEY + ".account." + runtime.user.id;

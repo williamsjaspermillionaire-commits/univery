@@ -3,7 +3,8 @@ import { normalizeNigerianPhone } from "./services/identity.js";
 import { submitRiderApplication } from "./services/roles/rider-application.mjs";
 
 const supabase=()=>window.UNIVERY_SUPABASE, ctx=()=>window.UNIVERY_CONTEXT||{}, esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])), money=n=>"₦"+(Number(n||0)/100).toLocaleString("en-NG",{maximumFractionDigits:0}), date=s=>s?new Date(s).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"—";
-let state={loading:false,error:"",loadedForUserId:null,business:null,orders:[],products:[],inventory:[],payoutHistory:[],payoutError:"",reviews:[],reviewError:"",inventoryHistory:[],inventoryHistoryError:"",deliveryZones:[],zoneError:"",riderProfile:null,applications:[],merchantApplications:[],dispatchOffers:[],page:"overview",online:false,channel:null};
+const newWorkspaceState=(mode=null,userId=null)=>({mode,userId,loading:false,error:"",loadedForUserId:null,business:null,orders:[],products:[],inventory:[],payoutHistory:[],payoutError:"",reviews:[],reviewError:"",inventoryHistory:[],inventoryHistoryError:"",deliveryZones:[],zoneError:"",riderProfile:null,applications:[],merchantApplications:[],dispatchOffers:[],page:"overview",online:false,channel:null});
+let state=newWorkspaceState();
 let orderRealtimeChannel=null,orderRealtimeUser=null,orderRefreshTimer=null,dispatchPollTimer=null,productPreviewObjectUrl=null;
 const statusLabel=s=>({placed:"New order",merchant_accepted:"Accepted",preparing:"Preparing",ready_for_pickup:"Ready for pickup",rider_assigned:"Rider assigned",picked_up:"Picked up",in_transit:"On the way",arriving:"Arriving",delivered:"Delivered",delivery_pending_confirmation:"Awaiting customer confirmation",completed:"Completed",cancelled:"Cancelled",rejected:"Rejected"})[s]||s;
 const riderApplicationSteps=["About you","Your ID","Your vehicle","Photos","Check & send"];
@@ -45,7 +46,7 @@ function merchantApplicationWizard(bindInlineSubmit=true){
   ].join("");
   return '<div class="merchant-application-shell"><aside class="merchant-verification-card"><span class="merchant-verification-mark" aria-hidden="true">✓</span><div><strong>Store review</strong><p>Operations verifies one government-issued ID and reviews your business details, campus pickup point, opening hours and optional images. ID files remain private; the daily cleanup job deletes them after 30 days (within 24 hours of that mark).</p></div></aside><form class="partner-form merchant-application-wizard" data-merchant-wizard data-current-step="1" data-max-step="1" data-draft-id="'+crypto.randomUUID()+'" '+(bindInlineSubmit?'onsubmit="Partner.submitApplication(event,\'merchant\')"':"")+' novalidate><nav class="merchant-step-navigation" aria-label="Merchant application steps"><ol>'+nav+'</ol></nav><div class="merchant-step-progress" role="progressbar" aria-label="Application progress" aria-valuemin="1" aria-valuemax="'+merchantApplicationSteps.length+'" aria-valuenow="1"><span></span></div>'+panels+'<div class="merchant-step-controls"><button type="button" class="partner-btn merchant-step-back" data-merchant-back onclick="Partner.setApplicationStep(event,Number(this.form.dataset.currentStep)-1)" hidden>Back</button><button type="button" class="partner-btn primary merchant-step-next" data-merchant-next onclick="Partner.setApplicationStep(event,Number(this.form.dataset.currentStep)+1)">Continue</button><button type="submit" class="partner-btn primary merchant-step-submit" data-merchant-submit hidden>Submit application</button></div></form></div>';
 }
-function shell(mode,heading,sub,body){const isM=mode==="merchant",links=isM?[["overview","Overview"],["orders","Orders"],["products","Products"],["reviews","Reviews"],["zones","Delivery zones"],["earnings","Earnings"],["store","Store"],["messages","Messages"],["help","Help"]]:[["overview","Home"],["deliveries","Deliveries"],["earnings","Earnings"],["messages","Messages"],["profile","My profile"],["help","Help"]];return '<main class="partner-workspace '+mode+'"><header class="partner-hero"><div class="partner-hero-copy"><span class="partner-eyebrow">'+(isM?"MERCHANT STUDIO":"RIDER HUB")+' · UNIVERY</span><h1>'+heading+'</h1><p>'+sub+'</p></div><div class="partner-hero-actions">'+(isM?'<button class="partner-status" onclick="Partner.toggleStore()"><span class="pulse"></span>'+(state.business?.is_open?"Store open":"Store closed")+'</button>':'<button class="partner-status '+(state.online?"online":"")+'" onclick="Partner.toggleOnline()"><span class="pulse"></span>'+(state.online?"Available for dispatch":"Go online")+'</button>')+'</div></header><nav class="partner-tabs">'+links.map(([p,l])=>'<button class="'+(state.page===p?"active":"")+'" onclick="Partner.go(\''+p+'\')">'+l+'</button>').join("")+'</nav>'+body+'</main>'}
+function shell(mode,heading,sub,body){const isM=mode==="merchant",links=isM?[["overview","Overview"],["orders","Orders"],["products","Products"],["reviews","Reviews"],["zones","Delivery zones"],["earnings","Earnings"],["store","Store"],["messages","Messages"],["help","Help"]]:[["overview","Home"],["deliveries","Deliveries"],["earnings","Earnings"],["messages","Messages"],["profile","My profile"],["help","Help"]];return '<main class="partner-workspace '+mode+'"><header class="partner-hero"><div class="partner-hero-copy"><span class="partner-eyebrow">'+(isM?"MERCHANT STUDIO":"RIDER HUB")+' · UNIVERY</span><h1>'+esc(heading)+'</h1><p>'+sub+'</p></div><div class="partner-hero-actions">'+(isM?'<button class="partner-status" onclick="Partner.toggleStore()"><span class="pulse"></span>'+(state.business?.is_open?"Store open":"Store closed")+'</button>':'<button class="partner-status '+(state.online?"online":"")+'" type="button" aria-label="'+(state.online?"Go offline":"Go online")+'" onclick="Partner.toggleOnline()"><span class="pulse"></span>'+(state.online?(window.App?.isRiderLocationSharing?.()?"Available for dispatch":"Online · GPS off"):"Go online")+'</button><button class="partner-btn" type="button" onclick="Partner.action(\'location\')">'+(window.App?.isRiderLocationSharing?.()?"Stop live GPS sharing":"Start live GPS sharing")+'</button>')+'</div></header><nav class="partner-tabs">'+links.map(([p,l])=>'<button class="'+(state.page===p?"active":"")+'" onclick="Partner.go(\''+p+'\')">'+l+'</button>').join("")+'</nav>'+body+'</main>'}
 function stopRealtime(){
   if(orderRefreshTimer!==null)window.clearTimeout(orderRefreshTimer);
   if(dispatchPollTimer!==null)window.clearInterval(dispatchPollTimer);
@@ -56,8 +57,8 @@ function stopRealtime(){
   orderRealtimeUser=null;
 }
 function syncRealtime(){
-  const userId=ctx().user?.id,roles=ctx().roles||[],client=supabase();
-  if(!client||!userId||!roles.some(r=>r==="merchant"||r==="rider")){stopRealtime();return}
+  const userId=ctx().user?.id,roles=ctx().roles||[],client=supabase(),mode=state.mode;
+  if(!client||!userId||state.userId!==userId||!roles.includes(mode)){stopRealtime();return}
   if(orderRealtimeChannel&&orderRealtimeUser===userId)return;
   stopRealtime();
   orderRealtimeUser=userId;
@@ -75,7 +76,7 @@ function syncRealtime(){
         if(ctx().user?.id===userId)void load();
       },400);
     }).subscribe();
-  if(roles.includes("rider")){
+  if(mode==="rider"){
     dispatchPollTimer=window.setInterval(()=>{
       if(ctx().user?.id===userId&&ctx().roles?.includes("rider"))void pollDispatchOffers();
     },5000);
@@ -84,95 +85,112 @@ function syncRealtime(){
 function metric(label,value,caption,icon){return '<article class="partner-metric"><span class="partner-metric-icon">'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong><p>'+caption+'</p></article>'}
 function actionBtn(label,action,cls=""){if(["accept","preparing","ready","reject"].includes(action.split(":")[0])&&state.business?.status!=="approved")return '<span class="partner-payment-lock">Storefront approval required</span>';return '<button class="partner-btn univery-ui-button '+cls+'" onclick="Partner.action(\''+action+'\')">'+label+'</button>'}
 function orderCard(o,merchant=false){const rows=(o.order_items||[]).map(i=>'<li>'+esc(i.product_name)+' × '+i.quantity+'</li>').join("");let buttons="";if(o.payment_status!=="paid"){buttons='<span class="partner-payment-lock">Payment pending · fulfilment locked</span>';}else if(merchant){if(o.status==="placed")buttons=actionBtn("Accept order","accept:"+o.id,"primary");else if(o.status==="merchant_accepted")buttons=actionBtn("Start preparing","preparing:"+o.id,"primary");else if(o.status==="preparing")buttons=actionBtn("Mark ready","ready:"+o.id,"primary");else if(o.status==="ready_for_pickup")buttons=actionBtn("Show pickup PIN","pickup_code:"+o.id);}else{if(o.dispatch_offer)buttons=actionBtn("Accept offer","offer_accept:"+o.id,"primary")+actionBtn("Decline","offer_decline:"+o.id);else if(o.status==="ready_for_pickup"&&!o.assigned_rider_id)buttons='<span class="partner-payment-lock">Waiting for dispatch offer</span>';if(o.assigned_rider_id===ctx().user?.id&&o.status==="rider_assigned")buttons=actionBtn("Verify pickup PIN","pickup_pin:"+o.id,"primary");if(o.assigned_rider_id===ctx().user?.id&&["picked_up","in_transit","arriving"].includes(o.status))buttons=actionBtn("Verify delivery PIN","delivery_pin:"+o.id,"primary");if(o.assigned_rider_id===ctx().user?.id&&o.status==="delivery_pending_confirmation")buttons="<span class=\"partner-payment-lock\">Awaiting customer confirmation</span>";}const address=o.delivery_address_snapshot||{},destination=[address.label,address.address_line1,address.address_line2].filter(Boolean).join(" · "),instructions=address.delivery_instructions,pickupAddress=String(o.merchant_businesses?.public_address||"").trim(),identity=o.rider_public_identity,identityPhoto=identity?.avatar_path?supabase().storage.from("avatars").getPublicUrl(identity.avatar_path).data.publicUrl:"",riderIdentity=merchant&&identity?'<div class="partner-rider-identity" style="display:flex;align-items:center;gap:12px;padding:12px;margin:10px 0;border:1px solid var(--border-subtle,#e7e7df);border-radius:14px"><div style="width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;background:#f0f0e8;display:grid;place-items:center">'+(identityPhoto?'<img src="'+esc(identityPhoto)+'" alt="'+esc(identity.first_name||"Assigned rider")+' profile photo" style="width:100%;height:100%;object-fit:cover">':'<strong>'+esc((identity.first_name||"U").charAt(0).toUpperCase())+'</strong>')+'</div><div style="display:grid;gap:3px"><small>ASSIGNED RIDER</small><strong>'+esc(identity.first_name||"UNIVERY rider")+'</strong><span>'+esc([identity.vehicle_color,identity.vehicle_make_model,identity.vehicle_type].filter(Boolean).join(" · ")||"Verified rider")+'</span></div></div>':"",travelMode=state.riderProfile?.vehicle_type==="foot"?"walking":state.riderProfile?.vehicle_type==="bicycle"?"bicycling":"driving",directionsUrl=pickupAddress&&destination?"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pickupAddress+", Port Harcourt, Nigeria")+"&destination="+encodeURIComponent(destination+", Port Harcourt, Nigeria")+"&travelmode="+travelMode:null;const reportButton=!merchant&&o.assigned_rider_id===ctx().user?.id&&!["delivered","completed","cancelled"].includes(o.status)?'<button class="partner-btn" type="button" onclick="Partner.openSupport(&quot;'+esc(o.id)+'&quot;)">Report issue</button>':"";const riderRoute=!merchant?'<div class="partner-order-route"><div><small>PICKUP</small><strong>'+esc(o.merchant_businesses?.name||"Campus store")+'</strong><span>'+esc(pickupAddress||"Pickup location not provided")+'</span></div><div><small>DROP-OFF</small><strong>'+esc(destination||"Delivery address unavailable")+'</strong>'+(instructions?'<span>Note: '+esc(instructions)+'</span>':'')+'</div>'+(directionsUrl?'<a class="partner-btn partner-route-link" target="_blank" rel="noopener" href="'+directionsUrl+'">Open route in Maps ↗</a>':'<small class="partner-route-missing">Add both pickup and delivery addresses to get directions.</small>')+'</div>':"";return '<article class="partner-order-card"><div class="partner-order-head"><div><small>ORDER · '+esc(o.id.slice(0,8).toUpperCase())+'</small><h3>'+esc(merchant?o.delivery_address_snapshot?.label||"Campus order":o.merchant_businesses?.name||"Campus store")+'</h3><span>'+date(o.created_at)+'</span></div><span class="partner-status-chip">'+esc(statusLabel(o.status))+'</span></div>'+riderIdentity+riderRoute+'<ul class="partner-order-items">'+rows+'</ul><div class="partner-order-foot"><strong>'+money(o.total_kobo)+'</strong><div>'+buttons+reportButton+'</div></div></article>'}
+function isCurrentWorkspace(workspace){return state===workspace&&ctx().user?.id===workspace.userId&&ctx().roles?.includes(workspace.mode)}
 async function load(){
-  if(state.loading)return;
-  state.loading=true;
-  state.error="";
-  state.payoutError="";
-  state.payoutHistory=[];
+  const workspace=state;
+  if(workspace.loading||!isCurrentWorkspace(workspace))return;
+  workspace.loading=true;
+  workspace.error="";
+  workspace.payoutError="";
+  workspace.payoutHistory=[];
   render();
   try{
-    const client=supabase(),user=ctx().user?.id;
+    const client=supabase(),user=workspace.userId;
     if(!client||!user)throw Error("Please sign in to continue.");
-    state.loadedForUserId=user;
-    if(ctx().roles?.includes("merchant")){
+    workspace.loadedForUserId=user;
+    if(workspace.mode==="merchant"){
       const {data,error}=await client.from("merchant_businesses").select("*").eq("owner_id",user).order("created_at",{ascending:false}).limit(1);
+      if(!isCurrentWorkspace(workspace))return;
       if(error)throw error;
-      state.business=data?.[0]||null;
+      workspace.business=data?.[0]||null;
       const {data:merchantApps,error:applicationError}=await client.from("role_applications").select("*").eq("user_id",user).eq("role","merchant").order("created_at",{ascending:false});
+      if(!isCurrentWorkspace(workspace))return;
       if(applicationError)throw applicationError;
-      state.merchantApplications=merchantApps||[];
-      if(state.business){
+      workspace.merchantApplications=merchantApps||[];
+      if(workspace.business){
         const [orders,products]=await Promise.all([
-          client.from("orders").select("*,order_items(*)").eq("business_id",state.business.id).order("created_at",{ascending:false}).limit(60),
-          client.from("products").select("*").eq("business_id",state.business.id).order("created_at",{ascending:false})
+          client.from("orders").select("*,order_items(*)").eq("business_id",workspace.business.id).order("created_at",{ascending:false}).limit(60),
+          client.from("products").select("*").eq("business_id",workspace.business.id).order("created_at",{ascending:false})
         ]);
+        if(!isCurrentWorkspace(workspace))return;
         if(orders.error)throw orders.error;
         if(products.error)throw products.error;
-        state.orders=orders.data||[];
+        workspace.orders=orders.data||[];
         const riderIdentityResult=await client.rpc("get_my_order_rider_identities");
+        if(!isCurrentWorkspace(workspace))return;
         if(!riderIdentityResult.error){
           const identitiesByOrder=new Map((riderIdentityResult.data||[]).map(identity=>[identity.order_id,identity]));
-          state.orders=state.orders.map(order=>({...order,rider_public_identity:identitiesByOrder.get(order.id)||null}));
+          workspace.orders=workspace.orders.map(order=>({...order,rider_public_identity:identitiesByOrder.get(order.id)||null}));
         }
-        state.products=products.data||[];
-        const inventory=state.products.length
-          ?await client.from("product_inventory").select("product_id,on_hand,reserved").eq("business_id",state.business.id).in("product_id",state.products.map(product=>product.id))
+        workspace.products=products.data||[];
+        const inventory=workspace.products.length
+          ?await client.from("product_inventory").select("product_id,on_hand,reserved").eq("business_id",workspace.business.id).in("product_id",workspace.products.map(product=>product.id))
           :{data:[],error:null};
+        if(!isCurrentWorkspace(workspace))return;
         if(inventory.error)throw inventory.error;
-        state.inventory=inventory.data||[];
-        const inventoryHistory=await client.rpc("merchant_list_inventory_history",{p_business_id:state.business.id});
-        if(inventoryHistory.error)state.inventoryHistoryError=inventoryHistory.error.message||"Stock history is temporarily unavailable.";
-        else {state.inventoryHistory=inventoryHistory.data||[];state.inventoryHistoryError="";}
+        workspace.inventory=inventory.data||[];
+        const inventoryHistory=await client.rpc("merchant_list_inventory_history",{p_business_id:workspace.business.id});
+        if(!isCurrentWorkspace(workspace))return;
+        if(inventoryHistory.error)workspace.inventoryHistoryError=inventoryHistory.error.message||"Stock history is temporarily unavailable.";
+        else {workspace.inventoryHistory=inventoryHistory.data||[];workspace.inventoryHistoryError="";}
         const payout=await client.rpc("get_my_payout_history");
-        if(payout.error)state.payoutError=payout.error.message||"Payout history is temporarily unavailable.";
-        else state.payoutHistory=payout.data||[];
-        const reviews=await client.rpc("merchant_list_product_reviews",{p_business_id:state.business.id});
-        if(reviews.error)state.reviewError=reviews.error.message||"Reviews are temporarily unavailable.";
-        else {state.reviews=reviews.data||[];state.reviewError="";}
-        const zones=await client.rpc("merchant_list_delivery_zones",{p_business_id:state.business.id});
-        if(zones.error)state.zoneError=zones.error.message||"Delivery zones are temporarily unavailable.";
-        else {state.deliveryZones=zones.data||[];state.zoneError="";}
+        if(!isCurrentWorkspace(workspace))return;
+        if(payout.error)workspace.payoutError=payout.error.message||"Payout history is temporarily unavailable.";
+        else workspace.payoutHistory=payout.data||[];
+        const reviews=await client.rpc("merchant_list_product_reviews",{p_business_id:workspace.business.id});
+        if(!isCurrentWorkspace(workspace))return;
+        if(reviews.error)workspace.reviewError=reviews.error.message||"Reviews are temporarily unavailable.";
+        else {workspace.reviews=reviews.data||[];workspace.reviewError="";}
+        const zones=await client.rpc("merchant_list_delivery_zones",{p_business_id:workspace.business.id});
+        if(!isCurrentWorkspace(workspace))return;
+        if(zones.error)workspace.zoneError=zones.error.message||"Delivery zones are temporarily unavailable.";
+        else {workspace.deliveryZones=zones.data||[];workspace.zoneError="";}
       }
     }
-    if(ctx().roles?.includes("rider")){
+    if(workspace.mode==="rider"){
       const [profile,applications]=await Promise.all([
         client.from("rider_profiles").select("*").eq("user_id",user).maybeSingle(),
         client.from("role_applications").select("*").eq("user_id",user).eq("role","rider").order("created_at",{ascending:false})
       ]);
+      if(!isCurrentWorkspace(workspace))return;
       if(profile.error)throw profile.error;
       if(applications.error)throw applications.error;
-      state.riderProfile=profile.data;
-      state.online=profile.data?.is_available===true;
-      state.applications=applications.data||[];
+      workspace.riderProfile=profile.data;
+      workspace.online=profile.data?.is_available===true;
+      workspace.applications=applications.data||[];
       if(profile.data?.status==="approved"){
         const [assigned,offers]=await Promise.all([
           client.from("orders").select("*,order_items(*),merchant_businesses(name,public_address)").eq("assigned_rider_id",user).order("created_at",{ascending:false}).limit(60),
           client.rpc("rider_get_dispatch_offers")
         ]);
+        if(!isCurrentWorkspace(workspace))return;
         if(assigned.error)throw assigned.error;
         if(offers.error)throw offers.error;
-        state.dispatchOffers=offers.data||[];
-        state.orders=[...(assigned.data||[]),...state.dispatchOffers.map(order=>({...order,dispatch_offer:true}))];
+        workspace.dispatchOffers=offers.data||[];
+        workspace.orders=[...(assigned.data||[]),...workspace.dispatchOffers.map(order=>({...order,dispatch_offer:true}))];
         const payout=await client.rpc("get_my_payout_history");
-        if(payout.error)state.payoutError=payout.error.message||"Payout history is temporarily unavailable.";
-        else state.payoutHistory=payout.data||[];
+        if(!isCurrentWorkspace(workspace))return;
+        if(payout.error)workspace.payoutError=payout.error.message||"Payout history is temporarily unavailable.";
+        else workspace.payoutHistory=payout.data||[];
       }
     }
   }catch(error){
-    state.error=error.message||"Could not load your workspace.";
+    workspace.error=error.message||"Could not load your workspace.";
   }finally{
-    state.loading=false;
-    render();
-    window.App?.refreshPartnerWorkspace?.();
+    workspace.loading=false;
+    if(isCurrentWorkspace(workspace)){
+      render();
+      window.App?.refreshPartnerWorkspace?.();
+    }
   }
 }
 async function pollDispatchOffers(){
-  if(state.loading)return;
+  const workspace=state;
+  if(state.loading||workspace.mode!=="rider"||!isCurrentWorkspace(workspace))return;
   const client=supabase(),user=ctx().user?.id;
   if(!client||!user||!ctx().roles?.includes("rider")||state.riderProfile?.status!=="approved")return;
   const {data,error}=await client.rpc("rider_get_dispatch_offers");
-  if(error)return;
+  if(error||!isCurrentWorkspace(workspace)||state.loading)return;
   const offers=data||[];
   const previous=state.dispatchOffers.map(order=>order.id).sort().join("|");
   const next=offers.map(order=>order.id).sort().join("|");
@@ -215,7 +233,7 @@ const published=state.products.filter(p=>p.is_available).length;
 const availableUnits=state.inventory.reduce((sum,item)=>sum+Math.max(0,Number(item.on_hand||0)-Number(item.reserved||0)),0);
 const catalogSummary=state.business.status==="approved"?state.products.length+' products · '+published+' published · '+availableUnits+' units available':state.products.length+' products · stock details available after storefront approval';
 html+='</div><section class="partner-section partner-overview-summary"><div><span class="partner-eyebrow">YOUR STOREFRONT</span><h2>'+esc(state.business.name)+'</h2><p>'+esc(state.business.business_type||"Business")+' · '+esc(state.business.public_address||"Pickup address not set")+'</p></div><div class="partner-overview-status"><span>Storefront review</span><strong>'+esc(state.business.status.replaceAll("_"," "))+'</strong><span>Availability</span><strong>'+(state.business.is_open?"Open":"Closed")+'</strong><span>Catalog</span><strong>'+catalogSummary+'</strong></div></section>';
-if(state.business.status==="approved"&&active.some(o=>o.status==="placed"))html+='<aside class="partner-operation-notice" role="status"><strong>New orders need attention</strong><span>'+active.filter(o=>o.status==="placed").length+' paid order(s) are waiting for your response.</span><button class="partner-btn" onclick="Partner.go(&quot;orders&quot;)">Review orders</button></aside>';
+if(state.business.status==="approved"&&active.some(o=>o.status==="placed"&&o.payment_status==="paid"))html+='<aside class="partner-operation-notice" role="status"><strong>New orders need attention</strong><span>'+active.filter(o=>o.status==="placed"&&o.payment_status==="paid").length+' paid order(s) are waiting for your response.</span><button class="partner-btn" onclick="Partner.go(&quot;orders&quot;)">Review orders</button></aside>';
 html+='<section class="partner-section"><div class="partner-section-head"><h2>Recent orders</h2><button class="partner-btn" onclick="Partner.go(&quot;orders&quot;)">View all orders</button></div>';
 html+=orders.slice(0,5).map(o=>orderCard(o,true)).join("");
 if(!orders.length)html+='<div class="partner-empty"><h3>No orders yet</h3><p>Your store has no recorded orders. New eligible orders will appear here when customers order.</p></div>';
@@ -227,7 +245,7 @@ const lowStock=state.products.map(product=>({product,inventory:state.inventory.f
  html+='<section class="partner-section partner-insights"><div class="partner-section-head"><h2>Store insights</h2><span>Based on recorded orders</span></div><div class="partner-insight-columns"><div><h3>Low-stock watch</h3>'+(lowStock.length?lowStock.map(({product,inventory})=>'<div class="partner-insight-row"><span><strong>'+esc(product.name)+'</strong><small>'+(inventory.missing?"Stock record missing · add stock":"Reserved "+Number(inventory.reserved||0)+" · On hand "+Number(inventory.on_hand||0))+'</small></span><b>'+Math.max(0,Number(inventory.on_hand||0)-Number(inventory.reserved||0))+' left</b></div>').join(""):'<p class="partner-insight-empty">No products are at or below five available units.</p>')+'</div><div><h3>Top sellers</h3>'+(bestSellers.length?bestSellers.map(item=>'<div class="partner-insight-row"><span><strong>'+esc(item.name)+'</strong><small>'+item.quantity+' units sold</small></span><b>'+money(item.revenue)+'</b></div>').join(""):'<p class="partner-insight-empty">Completed sales will appear here as customers order.</p>')+'</div></div></section>';
  return html;
 }
-function riderPage(){if(!state.riderProfile)return onboarding("rider");const rp=state.riderProfile;if(rp.status!=="approved")return '<section class="partner-pending"><span class="partner-pending-icon">⌛</span><h2>Application in review</h2><p>Your rider details are saved. Operations will verify your account before you can accept deliveries.</p><span class="partner-status-chip">'+esc(rp.status.replaceAll("_"," "))+'</span></section>';const active=state.orders.filter(o=>o.assigned_rider_id===ctx().user?.id&&!["delivered","completed","cancelled"].includes(o.status));const available=state.orders.filter(o=>o.dispatch_offer);if(state.page==="deliveries")return '<section class="partner-section"><div class="partner-section-head"><h2>Delivery board</h2><span>'+available.length+' open · '+active.length+' assigned</span></div><h3>My active runs</h3>'+active.map(o=>orderCard(o,false)).join("")+(active.length?"":'<div class="partner-empty"><p>No active deliveries assigned to you.</p></div>')+'<h3>Available jobs</h3>'+available.map(o=>orderCard(o,false)).join("")+(available.length?"":'<div class="partner-empty"><p>No pickup-ready jobs are available right now.</p></div>')+'</section>';if(state.page==="earnings")return riderEarnings();if(state.page==="help")return partnerHelpPage("rider");if(state.page==="profile")return '<section class="partner-section partner-profile"><h2>Rider profile</h2><p>Vehicle: '+esc(rp.vehicle_type)+'</p><p>Emergency contact: '+esc(rp.emergency_contact_name||"Not added")+' · '+esc(rp.emergency_contact_phone||"")+'</p><p>Go online only when you are ready to accept campus deliveries and can share a fresh GPS location.</p>'+actionBtn(state.online?"Go offline":"Go online","availability")+'<button class="partner-btn" type="button" onclick="Partner.openSupport()">Report a problem or safety concern</button></section>';const riderId=ctx().user?.id,completed=state.orders.filter(o=>o.assigned_rider_id===riderId&&["delivered","completed"].includes(o.status)),weekAgo=Date.now()-7*24*60*60*1000,weekly=completed.filter(o=>new Date(o.updated_at||o.created_at).getTime()>=weekAgo),weeklyFees=weekly.reduce((sum,o)=>sum+Number(o.delivery_fee_kobo||0),0);return '<div class="partner-metric-grid">'+metric("Active deliveries",active.length,"Your current runs","🛵")+metric("Open jobs",available.length,"Ready to claim","＋")+metric("Completed today",completed.filter(o=>new Date(o.updated_at).toDateString()===new Date().toDateString()).length,"Successful handoffs","✓")+metric("7-day deliveries",weekly.length,"Completed in the last seven days","↗")+metric("7-day delivery fees",money(weeklyFees),"Gross fees · not payout","₦")+metric("Availability",state.online?"ONLINE":"OFFLINE","Dispatch availability","●")+'</div><section class="partner-section"><div class="partner-section-head"><h2>Next up</h2><button onclick="Partner.go(\'deliveries\')">View delivery board →</button></div>'+active.map(o=>orderCard(o,false)).join("")+(active.length?"":'<div class="partner-empty"><span>🛵</span><h3>Ready for your next delivery?</h3><p>Go online to receive delivery offers for your campus. You can turn availability off anytime.</p><button class="partner-btn primary" onclick="Partner.toggleOnline()">Go online</button></div>')+'</section><section class="partner-section partner-safety-panel"><div><h2>Need help on a delivery?</h2><p>Report a safety concern, customer issue, route problem or dispatch difficulty to UNIVERY support.</p></div><button class="partner-btn primary" type="button" onclick="Partner.openSupport()">Report an issue</button></section>'}
+function riderPage(){if(!state.riderProfile)return onboarding("rider");const rp=state.riderProfile;if(rp.status!=="approved")return '<section class="partner-pending"><span class="partner-pending-icon">⌛</span><h2>Application in review</h2><p>Your rider details are saved. Operations will verify your account before you can accept deliveries.</p><span class="partner-status-chip">'+esc(rp.status.replaceAll("_"," "))+'</span></section>';const active=state.orders.filter(o=>o.assigned_rider_id===ctx().user?.id&&!["delivered","completed","cancelled"].includes(o.status));const available=state.orders.filter(o=>o.dispatch_offer);if(state.page==="deliveries")return '<section class="partner-section"><div class="partner-section-head"><h2>Delivery board</h2><span>'+available.length+' open · '+active.length+' assigned</span></div><h3>My active runs</h3>'+active.map(o=>orderCard(o,false)).join("")+(active.length?"":'<div class="partner-empty"><p>No active deliveries assigned to you.</p></div>')+'<h3>Available jobs</h3>'+available.map(o=>orderCard(o,false)).join("")+(available.length?"":'<div class="partner-empty"><p>No pickup-ready jobs are available right now.</p></div>')+'</section>';if(state.page==="earnings")return riderEarnings();if(state.page==="help")return partnerHelpPage("rider");if(state.page==="profile")return '<section class="partner-section partner-profile"><h2>Rider profile</h2><p>Vehicle: '+esc(rp.vehicle_type)+'</p><p>Emergency contact: '+esc(rp.emergency_contact_name||"Not added")+' · '+esc(rp.emergency_contact_phone||"")+'</p><p>Go online only when you are ready to accept campus deliveries and can share a fresh GPS location. Location sharing and dispatch availability are separate.</p><p>Live GPS sharing: '+(window.App?.isRiderLocationSharing?.()?"Requested / active":"Off")+'</p><button class="partner-btn" type="button" onclick="Partner.action(\'location\')">'+(window.App?.isRiderLocationSharing?.()?"Stop live GPS sharing":"Start live GPS sharing")+'</button>'+actionBtn(state.online?"Go offline":"Go online","availability")+'<button class="partner-btn" type="button" onclick="Partner.openSupport()">Report a problem or safety concern</button></section>';const riderId=ctx().user?.id,completed=state.orders.filter(o=>o.assigned_rider_id===riderId&&["delivered","completed"].includes(o.status)),weekAgo=Date.now()-7*24*60*60*1000,weekly=completed.filter(o=>new Date(o.updated_at||o.created_at).getTime()>=weekAgo),weeklyFees=weekly.reduce((sum,o)=>sum+Number(o.delivery_fee_kobo||0),0);return '<div class="partner-metric-grid">'+metric("Active deliveries",active.length,"Your current runs","🛵")+metric("Open jobs",available.length,"Ready to claim","＋")+metric("Completed today",completed.filter(o=>new Date(o.updated_at).toDateString()===new Date().toDateString()).length,"Successful handoffs","✓")+metric("7-day deliveries",weekly.length,"Completed in the last seven days","↗")+metric("7-day delivery fees",money(weeklyFees),"Gross fees · not payout","₦")+metric("Availability",state.online?"ONLINE":"OFFLINE","Dispatch availability","●")+'</div><section class="partner-section"><div class="partner-section-head"><h2>Next up</h2><button onclick="Partner.go(\'deliveries\')">View delivery board →</button></div>'+active.map(o=>orderCard(o,false)).join("")+(active.length?"":'<div class="partner-empty"><span>🛵</span><h3>Ready for your next delivery?</h3><p>Go online to receive delivery offers for your campus. You can turn availability off anytime.</p><button class="partner-btn primary" onclick="Partner.toggleOnline()">'+(state.online?"Go offline":"Go online")+'</button></div>')+'</section><section class="partner-section partner-safety-panel"><div><h2>Need help on a delivery?</h2><p>Report a safety concern, customer issue, route problem or dispatch difficulty to UNIVERY support.</p></div><button class="partner-btn primary" type="button" onclick="Partner.openSupport()">Report an issue</button></section>'}
 function onboarding(role){
   const apps=role==="merchant"?state.merchantApplications:state.applications,latest=apps[0];
   if(latest?.status==="pending"){
@@ -236,7 +254,10 @@ function onboarding(role){
   }
   const intro='<div class="partner-onboard-intro"><span class="partner-eyebrow">JOIN UNIVERY · PARTNER</span><h2>Build your campus business with us.</h2><p>One onboarding. Your partner workspace, orders and earnings in one place.</p></div>';
   if(role==="merchant")return '<section class="partner-onboard">'+intro+merchantApplicationWizard()+'</section>';
-  return '<section class="partner-onboard">'+intro+'<form class="partner-form" onsubmit="Partner.submitApplication(event,\''+role+'\')"><label>Vehicle type<select name="vehicle_type" required><option value="">Choose vehicle</option><option value="foot">Walking</option><option value="bicycle">Bicycle</option><option value="motorcycle">Motorcycle</option></select></label><label>Emergency contact name<input name="emergency_name" required></label><label>Emergency contact phone<input name="emergency_phone" type="tel" required></label><label>Anything we should know<textarea name="verification_note" maxlength="500" placeholder="Your experience, availability, etc."></textarea></label><button class="partner-btn primary" type="submit">Submit for review ↗</button></form></section>';
+  const riderApplication=ctx().riderApplicationAvailable===false
+    ?'<p class="partner-error" role="alert">Secure rider verification is not available yet. Contact campus operations before sending an application.</p>'
+    :'<button class="partner-btn primary" type="button" onclick="Partner.applicationForm(&quot;rider&quot;)">Start secure rider application</button>';
+  return '<section class="partner-onboard">'+intro+riderApplication+'</section>';
 }
 function productsPage(){if(state.business?.status!=="approved")return '<section class="partner-section"><div class="partner-section-head"><h2>Products & menu</h2></div><p class="partner-review-notice">Product management becomes available after storefront approval.</p><div class="partner-product-list">'+state.products.map(p=>'<article class="partner-product"><div><strong>'+esc(p.name)+'</strong><small>'+money(p.price_kobo)+' · '+(p.is_available?"Published":"Hidden")+'</small></div></article>').join("")+(state.products.length?"":'<div class="partner-empty"><h3>No products yet</h3><p>Your catalog is empty. Product management will be available after storefront approval.</p></div>')+'</div></section>';return '<section class="partner-section"><div class="partner-section-head"><h2>Products & menu</h2><button class="partner-btn primary" onclick="Partner.showProductForm()">＋ Add product</button></div><div class="partner-product-list">'+state.products.map(p=>{const inv=state.inventory.find(x=>x.product_id===p.id),stock=Math.max(0,Number(inv?.on_hand||0)-Number(inv?.reserved||0));return '<article class="partner-product"><div class="partner-product-thumb">'+(p.image_path?'<img src="'+esc(p.image_path)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async">':'<span>✦</span>')+'</div><div><strong>'+esc(p.name)+'</strong><small>'+esc(p.description||"")+'</small><strong>'+money(p.price_kobo)+'</strong><small>'+stock+' available · '+(p.is_available?"Published":"Hidden")+'</small></div><div class="partner-product-actions"><button class="partner-btn" onclick="Partner.editProduct(&quot;'+p.id+'&quot;)">Edit</button><button class="partner-btn" onclick="Partner.setStock(&quot;'+p.id+'&quot;)">Stock</button>'+ (stock>0?'<button class="partner-btn" onclick="Partner.setSoldOut(&quot;'+p.id+'&quot;)">Mark sold out</button>':'')+'<button class="partner-btn" onclick="Partner.toggleProduct(&quot;'+p.id+'&quot;, '+(!p.is_available)+')">'+(p.is_available?"Hide":"Publish")+'</button></div></article>'}).join("")+(state.products.length?"":'<div class="partner-empty"><h3>No products yet</h3><p>Add your first menu item or product. It stays hidden until you publish it.</p></div>')+'<div id="partner-product-form"></div></section>'}
 function storePage(){
@@ -316,24 +337,44 @@ async function replyReview(event,id){
 function merchantEarnings(){const done=state.orders.filter(o=>["delivered","completed"].includes(o.status)&&o.payment_status==="paid");const gross=done.reduce((s,o)=>s+Number(o.subtotal_kobo||0),0);const commission=done.reduce((s,o)=>s+Number(o.merchant_commission_kobo||0),0);const net=gross-commission;return '<section class="partner-section"><div class="partner-metric-grid">'+metric("Completed orders",done.length,"Paid and fulfilled","✓")+metric("Gross sales",money(gross),"Goods subtotal","₦")+metric("UNIVERY commission",money(commission),"10% of completed goods sales","%")+metric("Merchant net",money(net),"Before any other agreed adjustments","₦")+metric("Payout records",state.payoutHistory.length,"Admin-created payout entries","↗")+'</div><h2>Sales ledger</h2>'+done.map(o=>'<article class="partner-order-card"><div class="partner-order-head"><div><small>ORDER · '+esc(o.id.slice(0,8))+'</small><h3>'+date(o.updated_at)+'</h3></div><span class="partner-status-chip">FULFILLED</span></div><div class="partner-order-foot"><strong>'+money(o.merchant_net_kobo)+'</strong><span>Merchant net · gross '+money(o.subtotal_kobo)+' less 10% UNIVERY commission '+money(o.merchant_commission_kobo)+'</span></div></article>').join("")+'</section>'+payoutHistoryMarkup()}
 function riderEarnings(){const done=state.orders.filter(o=>o.assigned_rider_id===ctx().user?.id&&["delivered","completed"].includes(o.status));const fees=done.reduce((s,o)=>s+Number(o.delivery_fee_kobo||0),0);return '<section class="partner-section"><div class="partner-metric-grid">'+metric("Completed",done.length,"Successful deliveries","✓")+metric("Delivery fees",money(fees),"Gross fees shown; not verified payouts","₦")+metric("Open runs",state.orders.filter(o=>o.assigned_rider_id===ctx().user?.id&&!["delivered","completed","cancelled"].includes(o.status)).length,"Currently assigned","🛵")+metric("Payout records",state.payoutHistory.length,"Admin-created payout entries","↗")+'</div><h2>Delivery history</h2>'+done.map(o=>'<article class="partner-order-card"><div class="partner-order-head"><div><small>DELIVERY · '+esc(o.id.slice(0,8))+'</small><h3>'+date(o.updated_at)+'</h3></div><span class="partner-status-chip">DELIVERED</span></div><div class="partner-order-foot"><strong>'+money(o.delivery_fee_kobo)+'</strong><span>Delivery fee · gross amount</span></div></article>').join("")+'</section>'+payoutHistoryMarkup()}
 function render(mode,page){
-  if(page)state.page=page;
+  mode=mode||state.mode;
   const userId=ctx().user?.id;
+  if(!userId||!ctx().roles?.includes(mode)){stopRealtime();state=newWorkspaceState();return ""}
+  if(state.mode!==mode||state.userId!==userId){stopRealtime();clearProductImagePreviewUrl();state=newWorkspaceState(mode,userId)}
+  if(page)state.page=page;
   if((mode==="merchant"||mode==="rider")&&ctx().roles?.includes(mode)&&userId&&supabase()&&!state.loading&&state.loadedForUserId!==userId){
     void load();
   }
   syncRealtime();
-  state.online=window.App?.isRiderLocationSharing?.()===true;
   if(!ctx().roles?.includes(mode))return "";
   if(state.loading)return '<main class="partner-workspace"><div class="partner-skeleton"><span></span><span></span><span></span></div></main>';
   if(state.error)return '<main class="partner-workspace"><section class="partner-error"><h2>Workspace could not load</h2><p>'+esc(state.error)+'</p><button class="partner-btn primary" onclick="Partner.refresh()">Try again</button></section></main>';
   return mode==="merchant"
     ?shell("merchant",state.business?.name||"Merchant workspace","Your business, customers and orders.",merchantPage())
     :mode==="rider"
-      ?shell("rider","Welcome, "+esc(ctx().profile?.full_name?.split(" ")[0]||"rider"),"Your campus deliveries, on your schedule.",riderPage())
+      ?shell("rider","Welcome, "+(ctx().profile?.full_name?.split(" ")[0]||"rider"),"Your campus deliveries, on your schedule.",riderPage())
       :"";
 }
-async function action(action){let [verb,id]=action.split(":");if(verb==="location"){window.App?.toggleRiderLocationSharing();return}if(verb==="availability"){await toggleOnline();return}if(verb==="pickup_code"){const {data,error}=await supabase().rpc("merchant_get_order_pickup_code",{p_order_id:id});if(error){alert(error.message);return}alert("Merchant pickup PIN: "+data+"\nShow this only to the assigned rider for this order.");return}if(verb==="pickup_pin"||verb==="delivery_pin"){const code=prompt(verb==="pickup_pin"?"Enter the merchant pickup PIN":"Enter the customer delivery PIN");if(!code)return;const {data,error}=await supabase().rpc(verb==="pickup_pin"?"rider_verify_pickup":"rider_submit_delivery",{p_order_id:id,p_code:code.trim()});if(error){alert(error.message);return}if(!data){alert("Incorrect PIN. Check with the customer or merchant and try again.");return}await refresh();return}if(verb==="offer_accept"||verb==="offer_decline"){const {error}=await supabase().rpc("rider_respond_dispatch_offer",{p_order_id:id,p_accept:verb==="offer_accept"});if(error){alert(error.message);return}await refresh();return}const rpc="partner_order_action";const args={p_order_id:id,p_action:verb};const {error}=await supabase().rpc(rpc,args);if(error){alert(error.message);return}await refresh()}
-async function captureStoreLocation(){const status=document.getElementById("merchant-location-status"),form=status?.closest("form");if(!form)return;if(!navigator.geolocation){if(status)status.textContent="Your browser does not support GPS location.";return}if(status)status.textContent="Requesting location permission…";navigator.geolocation.getCurrentPosition(pos=>{const fd=new FormData(form);fd.set("latitude",String(pos.coords.latitude));fd.set("longitude",String(pos.coords.longitude));fd.set("location_accuracy",String(pos.coords.accuracy||0));fd.set("location_captured_at",new Date().toISOString());for(const [k,v] of fd.entries()){const input=form.elements.namedItem(k);if(input)input.value=v}const confirm=document.getElementById("merchant-location-confirm");if(confirm)confirm.hidden=false;if(status)status.textContent="Pin captured ("+Math.round(pos.coords.accuracy)+" m accuracy). Confirm the pin below before submitting.";},err=>{if(status)status.textContent=err.code===1?"Location permission denied. Enable it in browser settings and try again.":"Unable to capture location. Move outdoors and retry.";},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+async function action(action){let [verb,id]=action.split(":");if(verb==="location"){if(state.mode!=="rider"||state.riderProfile?.status!=="approved")return;window.App?.toggleRiderLocationSharing();window.App?.refreshPartnerWorkspace?.();return}if(verb==="availability"){await toggleOnline();return}if(verb==="pickup_code"){const {data,error}=await supabase().rpc("merchant_get_order_pickup_code",{p_order_id:id});if(error){alert(error.message);return}alert("Merchant pickup PIN: "+data+"\nShow this only to the assigned rider for this order.");return}if(verb==="pickup_pin"||verb==="delivery_pin"){const code=prompt(verb==="pickup_pin"?"Enter the merchant pickup PIN":"Enter the customer delivery PIN");if(!code)return;const {data,error}=await supabase().rpc(verb==="pickup_pin"?"rider_verify_pickup":"rider_submit_delivery",{p_order_id:id,p_code:code.trim()});if(error){alert(error.message);return}if(!data){alert("Incorrect PIN. Check with the customer or merchant and try again.");return}await refresh();return}if(verb==="offer_accept"||verb==="offer_decline"){const {error}=await supabase().rpc("rider_respond_dispatch_offer",{p_order_id:id,p_accept:verb==="offer_accept"});if(error){alert(error.message);return}await refresh();return}const rpc="partner_order_action";const args={p_order_id:id,p_action:verb};const {error}=await supabase().rpc(rpc,args);if(error){alert(error.message);return}await refresh()}
+async function captureStoreLocation(){
+  const status=document.getElementById("merchant-location-status"),form=status?.closest("form");
+  if(!form)return;
+  if(!navigator.geolocation){status.textContent="Your browser does not support GPS location.";return}
+  status.textContent="Requesting location permission…";
+  navigator.geolocation.getCurrentPosition(pos=>{
+    if(form.isConnected===false)return;
+    const fields={latitude:String(pos.coords.latitude),longitude:String(pos.coords.longitude),location_accuracy:String(pos.coords.accuracy||0),location_captured_at:new Date().toISOString()};
+    for(const [name,value] of Object.entries(fields)){
+      const input=form.elements.namedItem(name);
+      if(input)input.value=value;
+    }
+    const confirmation=form.elements.namedItem("location_confirmed");
+    if(confirmation)confirmation.checked=false;
+    const confirm=document.getElementById("merchant-location-confirm");
+    if(confirm)confirm.hidden=false;
+    status.textContent="Pin captured ("+Math.round(pos.coords.accuracy)+" m accuracy). Confirm the pin below before submitting.";
+  },err=>{status.textContent=err.code===1?"Location permission denied. Enable it in browser settings and try again.":"Unable to capture location. Move outdoors and retry.";},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
 function validateRiderFile(input, kind){
  const file=input?.files?.[0],status=input?.form?.querySelector('[data-rider-file-status="'+kind+'"]');
  let message="";
@@ -803,7 +844,19 @@ async function updateProduct(e,id){e.preventDefault();const f=new FormData(e.cur
 async function addProduct(e){e.preventDefault();const f=new FormData(e.currentTarget),name=String(f.get("name")||"").trim(),slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(name.length<2||name.length>160)return alert("Product name must be 2–160 characters.");const description=String(f.get("description")||"").trim();if(description.length>3000)return alert("Description must be 3,000 characters or fewer.");const price=Number(f.get("price")),file=f.get("product_image");if(!Number.isSafeInteger(price)||price<1||price>10000000000)return alert("Enter a valid product price in whole naira.");if(file?.size&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024))return alert("Choose a JPG, PNG or WebP image up to 5MB.");const uniqueSuffix=crypto.randomUUID().replace(/-/g,"").slice(0,8);try{const {data,error}=await supabase().from("products").insert({business_id:state.business.id,name,slug:(slug||"product")+"-"+uniqueSuffix,description:description||null,price_kobo:price*100,is_available:false}).select("id").single();if(error)throw error;if(file?.size){const imageUrl=await uploadProductImage(file);const imageRes=await supabase().rpc("merchant_update_product_image",{p_product_id:data.id,p_image_url:imageUrl});if(imageRes.error)throw imageRes.error}await refresh()}catch(error){alert(error.message||"Product could not be saved.")}
 }
 async function setStock(id){const current=state.inventory.find(x=>x.product_id===id);if(!current)return alert("Inventory record unavailable. Refresh and try again.");const availableNow=Math.max(0,Number(current.on_hand||0)-Number(current.reserved||0)),raw=prompt("Available units (reserved stock is protected):",String(availableNow));if(raw===null)return;const qty=Number(raw);if(!Number.isInteger(qty)||qty<0)return alert("Enter a whole number of zero or more.");const reserved=Number(current.reserved||0),on_hand=qty+reserved;const {error}=await supabase().rpc("merchant_set_product_stock",{p_product_id:id,p_on_hand:on_hand});if(error)alert(error.message);else await refresh()}async function setSoldOut(id){const current=state.inventory.find(x=>x.product_id===id);if(!current)return alert("Inventory record unavailable. Refresh and try again.");const reserved=Number(current.reserved||0);if(!confirm("Mark this product sold out? Reserved orders remain protected."))return;const {error}=await supabase().rpc("merchant_set_product_stock",{p_product_id:id,p_on_hand:reserved});if(error)alert(error.message);else await refresh()}async function toggleProduct(id,available){if(available){const raw=prompt("How many units are available to customers?","1");if(raw===null)return;const qty=Number(raw);if(!Number.isInteger(qty)||qty<1)return alert("Enter a whole number of at least 1.");const inventory=state.inventory.find(x=>x.product_id===id);if(!inventory)return alert("Inventory record unavailable. Refresh and try again.");const {error:stockError}=await supabase().rpc("merchant_set_product_stock",{p_product_id:id,p_on_hand:qty+Number(inventory.reserved||0)});if(stockError){alert(stockError.message);return}}const {error}=await supabase().rpc("merchant_set_product_availability",{p_product_id:id,p_is_available:available});if(error)alert(error.message);else await refresh()}
-async function toggleOnline(){const next=!state.online;const {error}=await supabase().rpc("rider_set_availability",{p_is_available:next});if(error){alert(error.message);return}state.online=next;await refresh()}
+async function toggleOnline(){
+  const workspace=state;
+  if(workspace.mode!=="rider"||workspace.riderProfile?.status!=="approved"||!isCurrentWorkspace(workspace))return;
+  const next=!workspace.online;
+  if(next&&!window.App?.isRiderLocationSharing?.()){
+    return alert("Start live GPS sharing and allow browser location access before going online. You control when sharing starts.");
+  }
+  const {error}=await supabase().rpc("rider_set_availability",{p_is_available:next});
+  if(!isCurrentWorkspace(workspace))return;
+  if(error){alert(error.message);return}
+  workspace.online=next;
+  await refresh();
+}
 async function refresh(){if(state.loading)return;clearProductImagePreviewUrl();await load()}
 function go(page){state.page=page;if(window.App?.setPage){window.App.setPage(page);return}render();window.scrollTo({top:0,behavior:"smooth"})}
 function applicationForm(role){
@@ -834,7 +887,7 @@ function applicationForm(role){
   modal.querySelector(".partner-modal-close").addEventListener("click",()=>modal.remove());
   const form=modal.querySelector("form");
   if(pendingMerchant)form.addEventListener("submit",event=>attachIdentityDocument(event,pendingMerchant.id));
-  else form.addEventListener("submit",event=>submitApplication(event,role));
+  else form?.addEventListener("submit",event=>submitApplication(event,role));
   if(role==="merchant"&&!pendingMerchant)form.dataset.modalWizard="true";
   document.body.append(modal);
   modal.querySelector(".partner-modal-close").focus();

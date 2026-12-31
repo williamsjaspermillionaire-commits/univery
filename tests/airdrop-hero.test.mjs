@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { getAirdropSceneState } from "../src/airdrop-timeline.mjs";
+import { bindAirdropModel, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "../src/airdrop-timeline.mjs";
 
 const moduleSource = await readFile(new URL("../src/airdrop-hero.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/airdrop-hero.css", import.meta.url), "utf8");
@@ -106,4 +106,78 @@ test("released cargo stays at the aircraft release point while its parachutes de
   assert.ok(atRelease.cargoY > before.cargoY, "cargo should leave from the moving aircraft");
   assert.equal(afterRelease.cargoY, atRelease.cargoY, "released cargo origin should remain fixed as parcels descend");
   assert.ok(afterRelease.goodsDrop > atRelease.goodsDrop, "multiple parcels should continue descending after release");
+});
+
+test("model poster remains until the first rendered frame and is restored on context loss", () => {
+  const host = { classList: { values: new Set(), toggle(name, on) { if (on) this.values.add(name); else this.values.delete(name); }, contains(name) { return this.values.has(name); } } };
+  const plane = new EventTarget();
+  const controller = new AbortController();
+  const status = bindAirdropModel(plane, host, { readyClass: "ready", fallbackClass: "fallback", signal: controller.signal });
+  assert.equal(host.classList.contains("ready"), false, "model download alone cannot remove the poster");
+  plane.dispatchEvent(new Event("before-render"));
+  plane.dispatchEvent(new Event("progress"));
+  assert.equal(host.classList.contains("ready"), false);
+  plane.dispatchEvent(new Event("load"));
+  assert.equal(host.classList.contains("ready"), true);
+  plane.dispatchEvent(new CustomEvent("error", { detail: { type: "webglcontextlost" } }));
+  assert.equal(host.classList.contains("ready"), false);
+  assert.equal(host.classList.contains("fallback"), true);
+  plane.dispatchEvent(new Event("load"));
+  assert.equal(host.classList.contains("ready"), true, "a newly rendered frame can replace the poster again");
+  assert.equal(host.classList.contains("fallback"), false);
+  plane.dispatchEvent(new Event("webglcontextlost"));
+  assert.equal(host.classList.contains("fallback"), true);
+  status.fail();
+  controller.abort();
+  plane.dispatchEvent(new Event("load"));
+  assert.equal(host.classList.contains("ready"), false, "detached hero must not be resurrected");
+});
+
+test("first-frame and failure state is independent for the aircraft and parachute", () => {
+  const classes = new Set();
+  const host = { classList: { toggle(name, on) { if (on) classes.add(name); else classes.delete(name); } } };
+  const plane = new EventTarget(), parachute = new EventTarget();
+  const controller = new AbortController();
+  const a = bindAirdropModel(plane, host, { readyClass: "plane-ready", fallbackClass: "plane-fallback", signal: controller.signal });
+  const b = bindAirdropModel(parachute, host, { readyClass: "chute-ready", fallbackClass: "chute-fallback", signal: controller.signal });
+  a.fail();
+  parachute.dispatchEvent(new Event("load"));
+  assert.deepEqual([...classes].sort(), ["chute-ready", "plane-fallback"]);
+  b.fail();
+  assert.deepEqual([...classes].sort(), ["chute-fallback", "plane-fallback"]);
+  assert.doesNotMatch(moduleSource, /fallbackAircraft.*setAttribute\("hidden"/);
+  assert.match(moduleSource, /airdrop-vector-aircraft/);
+  assert.match(moduleSource, /dataset\.failed/);
+});
+
+test("pinning leaves the actual public header clear and fits the short landscape viewport", () => {
+  const base = { width: 390, left: 4, sectionHeight: 2100, viewportHeight: 844, headerBottom: 70 };
+  const start = getAirdropViewport({ ...base, top: 80, bottom: 2180 });
+  assert.deepEqual(start, { pinned: false, top: 0, left: 0, width: 390, height: 774, progress: 0 });
+  const pinned = getAirdropViewport({ ...base, top: -300, bottom: 1800 });
+  assert.equal(pinned.pinned, true); assert.equal(pinned.top, 70); assert.equal(pinned.left, 4);
+  assert.ok(pinned.progress > 0 && pinned.progress < 1);
+  const end = getAirdropViewport({ ...base, top: -1400, bottom: 700 });
+  assert.equal(end.pinned, false); assert.equal(end.top, 1326); assert.equal(end.progress, 1);
+  const landscape = getAirdropViewport({ ...base, width: 844, viewportHeight: 390, headerBottom: 65, top: -100, bottom: 1000 });
+  assert.equal(landscape.height, 325); assert.equal(landscape.top, 65);
+  assert.match(moduleSource, /querySelector\("\.public-header"\)/);
+  assert.match(moduleSource, /visualViewport\?\.addEventListener\("resize"/);
+  assert.match(moduleSource, /airdrop-reduced-motion/);
+});
+
+test("cargo centre starts by the moving ramp and ends on the scene-relative landing point", () => {
+  for (const mobile of [false, true]) {
+    const geometry = { sceneHeight: mobile ? 750 : 850, rampTop: mobile ? 315 : 230, rampHeight: 26, packageTop: mobile ? 210 : 140, packageHeight: mobile ? 310 : 510 };
+    const release = getAirdropSceneState(.43, mobile);
+    const late = getAirdropSceneState(1, mobile);
+    const releaseOffset = getAirdropPackageOffset(release, geometry, mobile);
+    const landOffset = getAirdropPackageOffset(late, geometry, mobile);
+    const center = (s, offset) => offset + geometry.packageTop + geometry.packageHeight * .64 * s.packageScale;
+    assert.ok(Math.abs(center(release, releaseOffset) - (geometry.rampTop + release.cargoY * geometry.sceneHeight / 100 + geometry.rampHeight)) < 1);
+    assert.ok(Math.abs(center(late, landOffset) - geometry.sceneHeight * (mobile ? .77 : .74)) < 1);
+    assert.ok(center(late, landOffset) > center(release, releaseOffset));
+  }
+  assert.match(moduleSource, /data-airdrop-skip/);
+  assert.match(styles, /min-height:44px/);
 });

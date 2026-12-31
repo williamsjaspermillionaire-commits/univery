@@ -244,7 +244,7 @@ export function renderPublicHome() {
         <nav class="public-nav" aria-label="Main navigation">${pages.map((item) => `<a href="${item === "home" ? "/" : `/${item}`}"${page === item ? ' class="is-current" aria-current="page"' : ""}>${item === "home" ? "Home" : item[0].toUpperCase() + item.slice(1)}</a>`).join("")}
           <div class="public-mobile-auth"><button type="button" data-public-auth="login">Sign in</button><button type="button" class="public-mobile-start" data-public-auth="register">Get started ${icon("arrow")}</button></div>
         </nav>
-        <div class="public-header-actions"><button type="button" class="public-signin" data-public-auth="login">Sign in</button><button type="button" class="public-button public-button-lime" data-public-auth="register">Get started ${icon("arrow")}</button></div>
+        <div class="public-header-actions"><label class="univery-theme-control public-theme-control"><span aria-hidden="true">◐</span><select aria-label="Appearance" data-univery-theme-select>${(window.UNIVERY_THEME?.optionsMarkup() || '<option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>')}</select></label><button type="button" class="public-signin" data-public-auth="login">Sign in</button><button type="button" class="public-button public-button-lime" data-public-auth="register">Get started ${icon("arrow")}</button></div>
       </div></header>
       <main>${pageContent(page)}</main>
       <footer class="public-footer"><div class="public-wrap">

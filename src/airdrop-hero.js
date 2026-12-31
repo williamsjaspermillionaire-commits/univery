@@ -1,5 +1,5 @@
 import "./airdrop-hero.css";
-import { clamp, getAirdropSceneState } from "./airdrop-timeline.mjs";
+import { bindAirdropModel, getAirdropSceneState, getAirdropViewport, getAirdropPackageOffset } from "./airdrop-timeline.mjs";
 
 const SKY_IMAGE = "https://images.unsplash.com/photo-1761981532566-81ddefb41639?auto=format&fit=crop&fm=jpg&q=84&w=2400";
 const FALLBACK_AIRCRAFT_IMAGE = "https://images.unsplash.com/photo-1758265861883-0b85a8d6303e?auto=format&fit=crop&fm=jpg&q=82&w=2000";
@@ -7,30 +7,40 @@ const AIRCRAFT_MODEL = "https://cdn.mint.gg/owned-artifacts/e2220dc267ffa54926bd
 const PARACHUTE_MODEL = "https://cdn.mint.gg/owned-artifacts/26a4da4f123339113f5f21efd0bfa34d3d1ce42b4175d5d5ea039b499ed09a10";
 const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
 
+let modelViewerPromise;
 function loadModelViewer() {
   if (!("customElements" in window)) return Promise.reject(new Error("Custom elements are not supported"));
   if (customElements.get("model-viewer")) return Promise.resolve();
-  return new Promise((resolve, reject) => {
+  if (modelViewerPromise) return modelViewerPromise;
+
+  modelViewerPromise = new Promise((resolve, reject) => {
     let script = document.querySelector('script[data-univery-model-viewer]');
-    if (script?.dataset.failed === "true") {
+    const fail = () => {
+      if (script) script.dataset.failed = "true";
       reject(new Error("3D viewer could not be loaded"));
-      return;
-    }
+    };
+    const verifyRegistration = () => {
+      // Module execution has finished: if registration failed (for example
+      // because WebGL was unavailable), do not hang waiting for whenDefined.
+      if (customElements.get("model-viewer")) resolve();
+      else fail();
+    };
+    if (script?.dataset.failed === "true") return fail();
     if (!script) {
       script = document.createElement("script");
       script.type = "module";
       script.src = MODEL_VIEWER_SCRIPT;
       script.dataset.univeryModelViewer = "true";
-      script.onerror = () => {
-        script.dataset.failed = "true";
-        reject(new Error("3D viewer could not be loaded"));
-      };
+      script.addEventListener("error", fail, { once: true });
+      script.addEventListener("load", verifyRegistration, { once: true });
       document.head.append(script);
     } else {
-      script.addEventListener("error", () => reject(new Error("3D viewer could not be loaded")), { once: true });
+      script.addEventListener("error", fail, { once: true });
+      script.addEventListener("load", verifyRegistration, { once: true });
     }
     customElements.whenDefined("model-viewer").then(resolve);
   });
+  return modelViewerPromise;
 }
 
 function markup() {
@@ -40,6 +50,17 @@ function markup() {
         <div class="univery-airdrop-sky" aria-hidden="true">
           <img class="univery-airdrop-sky-photo" src="${SKY_IMAGE}" alt="" fetchpriority="high" decoding="async">
           <div class="univery-airdrop-clouds univery-airdrop-clouds-back"></div>
+          <svg class="univery-airdrop-vector-aircraft" viewBox="0 0 780 380" aria-hidden="true" focusable="false">
+            <defs><linearGradient id="airdrop-airframe" x1=".18" y1="0" x2=".83" y2="1"><stop stop-color="#f2f4ec"/><stop offset=".45" stop-color="#a1adb0"/><stop offset="1" stop-color="#526b80"/></linearGradient><linearGradient id="airdrop-wing" x2=".4" y2="1"><stop stop-color="#ebf0e9"/><stop offset="1" stop-color="#658092"/></linearGradient></defs>
+            <path d="M300 167 165 35 215 35 459 148 509 160 485 193Z" fill="url(#airdrop-wing)" stroke="#b9c6cb" stroke-width="3"/>
+            <path d="M139 165 93 77 123 77 217 163Z" fill="url(#airdrop-airframe)" stroke="#b9c6cb" stroke-width="3"/>
+            <path d="M630 147Q706 150 757 183Q770 198 744 207L667 220 161 216Q103 215 51 192L19 169 122 169Q164 157 219 155Z" fill="url(#airdrop-airframe)" stroke="#d4dbd8" stroke-width="3"/>
+            <path d="M377 178 236 330 305 333 565 207 580 183Z" fill="url(#airdrop-wing)" stroke="#b9c6cb" stroke-width="3"/>
+            <g fill="#aab8bf" stroke="#425b70" stroke-width="5"><ellipse cx="342" cy="143" rx="39" ry="15"/><ellipse cx="408" cy="155" rx="42" ry="15"/><ellipse cx="357" cy="250" rx="39" ry="15"/><ellipse cx="452" cy="226" rx="42" ry="15"/></g>
+            <g fill="#253e50"><path d="M681 162 719 169 730 179 679 177Z"/><path d="m641 156 34 5-3 15-31-3Z"/></g>
+            <path d="M162 207 655 213" fill="none" stroke="#c8ff45" stroke-width="6" stroke-linecap="round"/>
+            <text x="480" y="196" fill="#172a3a" font-family="system-ui,sans-serif" font-size="25" font-weight="800" letter-spacing="1.5">UNIVERY</text>
+          </svg>
           <img class="univery-airdrop-fallback-aircraft" src="${FALLBACK_AIRCRAFT_IMAGE}" alt="" loading="eager" fetchpriority="high" decoding="async">
           <model-viewer class="univery-airdrop-aircraft" src="${AIRCRAFT_MODEL}" alt="Four-engine cargo transport aircraft in flight" camera-orbit="-30deg 74deg 125%" camera-target="0m 0.05m 0m" field-of-view="32deg" environment-image="neutral" exposure="1.12" shadow-intensity="1.1" shadow-softness="0.9" tone-mapping="commerce" interaction-prompt="none" loading="eager" fetchpriority="high" reveal="auto" disable-zoom touch-action="pan-y" aria-label="Interactive 3D cargo aircraft"></model-viewer>
           <div class="univery-airdrop-clouds univery-airdrop-clouds-front"></div>
@@ -104,7 +125,7 @@ function markup() {
           <span class="univery-airdrop-caption-index">01</span>
           <span><b class="univery-airdrop-caption-title">A better kind of delivery.</b><small class="univery-airdrop-caption-detail">Your campus essentials are on their way.</small></span>
         </div>
-        <div class="univery-airdrop-scroll-cue"><span>SCROLL TO FOLLOW THE DELIVERY</span><i></i></div>
+        <div class="univery-airdrop-scroll-cue"><span>SCROLL TO FOLLOW THE DELIVERY</span><i aria-hidden="true"></i><button type="button" data-airdrop-skip>Skip animation ↓</button></div>
         <div class="univery-airdrop-progress" aria-hidden="true"><span></span></div>
         
       </div>
@@ -134,47 +155,79 @@ export function mountAirdropHero(root = document) {
   const captionTitle = section.querySelector(".univery-airdrop-caption-title");
   const captionDetail = section.querySelector(".univery-airdrop-caption-detail");
   const progressBar = section.querySelector(".univery-airdrop-progress span");
-  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-  const mobile = window.matchMedia?.("(max-width: 760px)")?.matches === true;
+  const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const mobileQuery = window.matchMedia?.("(max-width: 760px)");
+  const pointerQuery = window.matchMedia?.("(hover: hover) and (pointer: fine)");
+  const lifecycle = new AbortController();
+  const { signal } = lifecycle;
+  let observer;
+  let visibility;
   const labels = [
-    ["01", "A better kind of delivery.", "Your campus essentials are on their way."],
-    ["02", "The cargo is released.", "A UNIVERY package begins its descent."],
-    ["03", "Parachute deployed.", "A gentle descent, guided all the way down."],
-    ["04", "Almost at your doorstep.", "Your delivery is getting closer."],
-    ["05", "Delivery, made simple.", "Discover what you need on your campus."]
+    ["01", "A better kind of delivery.", "From campus stores to the things you need."],
+    ["02", "The cargo is released.", "Your essentials leave the aircraft, ready for delivery."],
+    ["03", "Parachute deployed.", "The cargo slows to a controlled descent."],
+    ["04", "Approaching campus.", "Follow the parcel all the way to the landing point."],
+    ["05", "Delivery, made simple.", "From here, discover your campus stores and services."]
   ];
   let frame = 0;
   let lastStage = -1;
   let pointerFrame = 0;
   let pointer = null;
   let parachuteRequested = false;
+  let geometryKey = "";
+  let geometry;
   const modelViewerReady = loadModelViewer().then(() => true).catch(() => false);
 
   const render = () => {
     frame = 0;
+    if (!section.isConnected || signal.aborted) return;
+    const reduced = motionQuery?.matches === true;
+    const mobile = mobileQuery?.matches === true;
+    section.classList.toggle("airdrop-reduced-motion", reduced);
     const rect = section.getBoundingClientRect();
-    const nav = site.querySelector(".topbar");
-    const navBottom = Math.max(0, nav?.getBoundingClientRect().bottom || 0);
-    const sceneHeight = Math.max(1, window.innerHeight - navBottom);
-    const sceneActive = rect.top <= navBottom && rect.bottom >= window.innerHeight;
-
-    // Some mobile browser/layout ancestors disable position:sticky. Pin the scene
-    // explicitly while its story section crosses the viewport, then release it.
-    sticky.style.position = sceneActive ? "fixed" : "absolute";
-    sticky.style.top = sceneActive ? navBottom + "px" : (rect.top > navBottom ? "0px" : Math.max(0, section.offsetHeight - sceneHeight) + "px");
-    sticky.style.left = "0";
-    sticky.style.width = "100%";
-    sticky.style.height = sceneHeight + "px";
-    sticky.style.maxHeight = "none";
-    sticky.style.zIndex = "1";
-
-    const scrollable = Math.max(1, section.offsetHeight - sceneHeight);
-    const p = reduced ? 0.52 : clamp((navBottom - rect.top) / scrollable);
-    const state = getAirdropSceneState(p, window.matchMedia?.("(max-width: 760px)")?.matches === true);
+    // Public pages use .public-header, not the authenticated app's .topbar.
+    const nav = site.querySelector(".public-header");
+    const visualViewport = window.visualViewport;
+    const viewportHeight = visualViewport && Math.abs(visualViewport.scale - 1) < .01
+      ? Math.min(window.innerHeight, visualViewport.height) : window.innerHeight;
+    const scene = getAirdropViewport({
+      top: rect.top, bottom: rect.bottom, width: rect.width, left: rect.left,
+      sectionHeight: section.offsetHeight, viewportHeight,
+      headerBottom: nav?.getBoundingClientRect().bottom || 0,
+    });
+    if (reduced) {
+      // Keep the scene in normal document flow: an absolute/fixed child inside
+      // a height:auto section collapses the whole story in reduced-motion mode.
+      ["position", "top", "left", "width", "height", "max-height", "z-index"].forEach((property) => sticky.style.removeProperty(property));
+    } else {
+      // Explicit pinning keeps all five chapters working on browsers where an
+      // ancestor's overflow breaks sticky positioning. Recalculate on rotation
+      // and on dynamic iOS/Android browser chrome changes.
+      sticky.style.position = scene.pinned ? "fixed" : "absolute";
+      sticky.style.top = scene.top + "px";
+      sticky.style.left = scene.left + "px";
+      sticky.style.width = scene.width + "px";
+      sticky.style.height = scene.height + "px";
+      sticky.style.maxHeight = "none";
+      sticky.style.zIndex = "1";
+    }
+    const p = reduced ? 0.58 : scene.progress;
+    const state = getAirdropSceneState(p, mobile);
+    const sceneHeight = reduced ? (sticky.clientHeight || scene.height) : scene.height;
+    const key = [Math.round(scene.width), Math.round(sceneHeight), mobile, reduced].join(":");
+    if (geometryKey !== key) {
+      geometryKey = key;
+      geometry = {
+        sceneHeight,
+        rampTop: ramp.offsetTop, rampHeight: ramp.offsetHeight,
+        packageTop: packageEl.offsetTop, packageHeight: packageEl.offsetHeight,
+      };
+    }
+    const sceneUnit = (value) => (value * sceneHeight / 100).toFixed(2) + "px";
 
     sticky.style.setProperty("--airdrop-progress", state.progress.toFixed(4));
-    sticky.style.setProperty("--airdrop-plane-y", state.planeY.toFixed(2) + "vh");
-    sticky.style.setProperty("--airdrop-cargo-y", state.cargoY.toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-plane-y", sceneUnit(state.planeY));
+    sticky.style.setProperty("--airdrop-cargo-y", sceneUnit(state.cargoY));
     sticky.style.setProperty("--airdrop-plane-scale", state.planeScale.toFixed(3));
     sticky.style.setProperty("--airdrop-plane-opacity", state.planeOpacity.toFixed(3));
     sticky.style.setProperty("--airdrop-plane-bank", state.planeBank.toFixed(2) + "deg");
@@ -182,14 +235,14 @@ export function mountAirdropHero(root = document) {
     sticky.style.setProperty("--airdrop-canopy", state.canopyOpen.toFixed(3));
     sticky.style.setProperty("--airdrop-canopy-scale", (0.12 + state.canopyOpen * 0.88).toFixed(3));
     sticky.style.setProperty("--airdrop-parachute-scale", (0.42 + state.canopyOpen * 0.58).toFixed(3));
-    sticky.style.setProperty("--airdrop-package-y", state.packageY.toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-package-y", getAirdropPackageOffset(state, geometry, mobile).toFixed(2) + "px");
     sticky.style.setProperty("--airdrop-package-scale", state.packageScale.toFixed(3));
     sticky.style.setProperty("--airdrop-package-tilt", state.packageTilt.toFixed(2) + "deg");
     sticky.style.setProperty("--airdrop-package-opacity", state.packageOpacity.toFixed(3));
     sticky.style.setProperty("--airdrop-landed", state.landed.toFixed(3));
     sticky.style.setProperty("--airdrop-ramp", state.rampOpen.toFixed(3));
     sticky.style.setProperty("--airdrop-goods", state.goodsDrop.toFixed(3));
-    sticky.style.setProperty("--airdrop-goods-y", (state.goodsDrop * (mobile ? 24 : 32)).toFixed(2) + "vh");
+    sticky.style.setProperty("--airdrop-goods-y", sceneUnit(state.goodsDrop * (mobile ? 24 : 32)));
     sticky.style.setProperty("--airdrop-terrain", state.terrain.toFixed(3));
     sticky.style.setProperty("--airdrop-impact", state.impact.toFixed(3));
     sticky.style.setProperty("--airdrop-site-reveal", state.siteReveal.toFixed(3));
@@ -200,7 +253,7 @@ export function mountAirdropHero(root = document) {
     if (state.progress > 0.30 && !parachuteRequested) {
       parachuteRequested = true;
       modelViewerReady.then((ready) => {
-        if (ready && parachute && !parachute.hasAttribute("src")) parachute.setAttribute("src", parachute.dataset.modelSrc);
+        if (ready && !signal.aborted && section.isConnected && parachute && !parachute.hasAttribute("src")) parachute.setAttribute("src", parachute.dataset.modelSrc);
       });
     }
 
@@ -218,63 +271,105 @@ export function mountAirdropHero(root = document) {
     if (!frame) frame = window.requestAnimationFrame(render);
   };
 
-  // Use the original in-page model-viewer aircraft, positioned by the existing scroll timeline.
-  plane?.addEventListener("load", () => {
-    sticky.classList.add("airdrop-model-ready");
-    fallbackAircraft?.setAttribute("hidden", "");
-    schedule();
-  }, { once: true });
-  plane?.addEventListener("error", () => sticky.classList.add("airdrop-model-fallback"), { once: true });
-  // Do not time out the original 3D aircraft: slower mobile connections can take
-  // longer than 12 seconds. The photo remains underneath until the model fires load,
-  // and the error handler is the only path that switches to the fallback.
-  parachute?.addEventListener("load", () => sticky.classList.add("airdrop-parachute-ready"), { once: true });
-  parachute?.addEventListener("error", () => sticky.classList.add("airdrop-parachute-fallback"), { once: true });
-  fallbackAircraft?.addEventListener("error", () => sticky.classList.add("airdrop-image-fallback"), { once: true });
-  modelViewerReady.then((ready) => { if (!ready) sticky.classList.add("airdrop-parachute-fallback"); });
-
-  if (reduced) {
-    section.classList.add("airdrop-reduced-motion");
-    sticky.dataset.airdropStage = "0";
-    packageEl.style.setProperty("--airdrop-package-opacity", "1");
-    packageEl.style.setProperty("--airdrop-canopy", "1");
-    packageEl.style.setProperty("--airdrop-canopy-scale", "1");
-    packageEl.style.setProperty("--airdrop-parachute-scale", "1");
-    packageEl.style.setProperty("--airdrop-package-y", "12vh");
-    sticky.style.setProperty("--airdrop-plane-y", "0vh");
-    sticky.style.setProperty("--airdrop-plane-opacity", "1");
-  } else {
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
-    if ("IntersectionObserver" in window) {
-      const visibility = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) schedule();
-      }, { rootMargin: "120px 0px" });
-      visibility.observe(section);
+  // The external poster remains visible until model-viewer confirms a first
+  // render. Every subsequent error, including context loss, restores it.
+  const aircraftStatus = bindAirdropModel(plane, sticky, {
+    readyClass: "airdrop-model-ready", fallbackClass: "airdrop-model-fallback", signal, onChange: schedule,
+  });
+  const parachuteStatus = bindAirdropModel(parachute, sticky, {
+    readyClass: "airdrop-parachute-ready", fallbackClass: "airdrop-parachute-fallback", signal, onChange: schedule,
+  });
+  const imageReady = () => sticky.classList.toggle("airdrop-photo-ready", true);
+  const imageFailed = () => sticky.classList.toggle("airdrop-photo-ready", false);
+  fallbackAircraft?.addEventListener("load", imageReady, { signal });
+  fallbackAircraft?.addEventListener("error", imageFailed, { signal });
+  if (fallbackAircraft?.complete && fallbackAircraft.naturalWidth > 0) imageReady();
+  modelViewerReady.then((ready) => {
+    if (!ready && !signal.aborted) {
+      aircraftStatus.fail();
+      parachuteStatus.fail();
     }
+  });
+
+  window.addEventListener("scroll", schedule, { passive: true, signal });
+  window.addEventListener("resize", schedule, { passive: true, signal });
+  window.addEventListener("pageshow", schedule, { signal });
+  window.visualViewport?.addEventListener("resize", schedule, { passive: true, signal });
+  const queryChanged = () => {
+    sticky.style.setProperty("--airdrop-pointer-x", "0px");
+    sticky.style.setProperty("--airdrop-pointer-y", "0px");
+    schedule();
+  };
+  for (const query of [motionQuery, mobileQuery, pointerQuery].filter(Boolean)) {
+    if (query.addEventListener) query.addEventListener("change", queryChanged);
+    else query.addListener?.(queryChanged);
+  }
+  if ("IntersectionObserver" in window) {
+    visibility = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) schedule();
+    }, { rootMargin: "120px 0px" });
+    visibility.observe(section);
   }
 
-  if (!reduced && !mobile && window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches) {
-    sticky.addEventListener("pointermove", (event) => {
-      const bounds = sticky.getBoundingClientRect();
-      pointer = {
-        x: (event.clientX - bounds.left) / Math.max(1, bounds.width) - 0.5,
-        y: (event.clientY - bounds.top) / Math.max(1, bounds.height) - 0.5
-      };
-      if (pointerFrame) return;
-      pointerFrame = window.requestAnimationFrame(() => {
-        if (pointer) {
-          sticky.style.setProperty("--airdrop-pointer-x", (pointer.x * 12).toFixed(2) + "px");
-          sticky.style.setProperty("--airdrop-pointer-y", (pointer.y * 10).toFixed(2) + "px");
-        }
-        pointerFrame = 0;
-      });
-    }, { passive: true });
-    sticky.addEventListener("pointerleave", () => {
-      pointer = null;
-      sticky.style.setProperty("--airdrop-pointer-x", "0px");
-      sticky.style.setProperty("--airdrop-pointer-y", "0px");
-    }, { passive: true });
+  // Decorative pointer parallax never captures touch scrolling. The media
+  // query is evaluated at event time because tablet orientation/input changes.
+  sticky.addEventListener("pointermove", (event) => {
+    if (motionQuery?.matches || mobileQuery?.matches || !pointerQuery?.matches) return;
+    const bounds = sticky.getBoundingClientRect();
+    pointer = {
+      x: (event.clientX - bounds.left) / Math.max(1, bounds.width) - 0.5,
+      y: (event.clientY - bounds.top) / Math.max(1, bounds.height) - 0.5,
+    };
+    if (pointerFrame) return;
+    pointerFrame = window.requestAnimationFrame(() => {
+      if (pointer && !signal.aborted) {
+        sticky.style.setProperty("--airdrop-pointer-x", (pointer.x * 12).toFixed(2) + "px");
+        sticky.style.setProperty("--airdrop-pointer-y", (pointer.y * 10).toFixed(2) + "px");
+      }
+      pointerFrame = 0;
+    });
+  }, { passive: true, signal });
+  sticky.addEventListener("pointerleave", () => {
+    pointer = null;
+    sticky.style.setProperty("--airdrop-pointer-x", "0px");
+    sticky.style.setProperty("--airdrop-pointer-y", "0px");
+  }, { passive: true, signal });
+
+  section.querySelector("[data-airdrop-skip]")?.addEventListener("click", () => {
+    const target = [...main.children].find((child) => child !== section && !child.inert
+      && child.getBoundingClientRect().height > 0 && child.querySelector("h2, h3, h1"));
+    if (!target) return;
+    const heading = target.querySelector("h2, h3, h1");
+    const navBottom = site.querySelector(".public-header")?.getBoundingClientRect().bottom || 0;
+    const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - Math.max(0, navBottom));
+    try { window.scrollTo({ top, behavior: "instant" }); } catch { window.scrollTo(0, top); }
+    if (heading) {
+      const oldTabIndex = heading.getAttribute("tabindex");
+      heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+      heading.addEventListener("blur", () => {
+        if (oldTabIndex === null) heading.removeAttribute("tabindex");
+        else heading.setAttribute("tabindex", oldTabIndex);
+      }, { once: true });
+    }
+  }, { signal });
+
+  // renderPublicHome replaces the page during navigation. Release global
+  // listeners, pending frames and observers rather than retaining old 3D scenes.
+  if ("MutationObserver" in window) {
+    observer = new MutationObserver(() => {
+      if (section.isConnected) return;
+      lifecycle.abort();
+      observer.disconnect();
+      visibility?.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+      if (pointerFrame) window.cancelAnimationFrame(pointerFrame);
+      for (const query of [motionQuery, mobileQuery, pointerQuery].filter(Boolean)) {
+        if (query.removeEventListener) query.removeEventListener("change", queryChanged);
+        else query.removeListener?.(queryChanged);
+      }
+    });
+    observer.observe(root, { childList: true, subtree: true });
   }
   render();
   return section;

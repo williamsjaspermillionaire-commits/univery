@@ -19,7 +19,11 @@ function remove(store, key) {
 
 export function createAuthStorage({ localStorage, sessionStorage, storageKey = "univery-auth-v1" }) {
   const memory = new Map();
-  const shouldRemember = () => read(localStorage, REMEMBER_PREFERENCE_KEY) !== "false";
+  let transientRemember = false;
+  const shouldRemember = () => {
+    const saved = read(localStorage, REMEMBER_PREFERENCE_KEY);
+    return saved === null ? transientRemember : saved === "true";
+  };
   // Supabase's PKCE verifier must survive an email link opened in another tab.
   // The actual access/refresh session still follows the user's remember choice.
   const isPkceVerifier = (key) => /-code-verifier$/u.test(key);
@@ -43,6 +47,7 @@ export function createAuthStorage({ localStorage, sessionStorage, storageKey = "
       memory.delete(key);
     },
     setRemember(remember) {
+      transientRemember = Boolean(remember);
       write(localStorage, REMEMBER_PREFERENCE_KEY, remember ? "true" : "false");
       if (!remember) {
         remove(localStorage, storageKey);
