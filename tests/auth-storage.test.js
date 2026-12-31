@@ -47,3 +47,13 @@ test("removing an auth item clears both browser stores", () => {
   assert.equal(local.getItem("univery-auth-v1"), null);
   assert.equal(session.getItem("univery-auth-v1"), null);
 });
+
+test("new devices default to session-only authentication and still retain PKCE verifier", () => {
+  const local = mockStorage(), session = mockStorage();
+  const storage = createAuthStorage({ localStorage: local, sessionStorage: session });
+  storage.setItem("univery-auth-v1", "session");
+  storage.setItem("univery-auth-v1-code-verifier", "pkce");
+  assert.equal(local.getItem("univery-auth-v1"), null);
+  assert.equal(session.getItem("univery-auth-v1"), "session");
+  assert.equal(local.getItem("univery-auth-v1-code-verifier"), "pkce");
+});

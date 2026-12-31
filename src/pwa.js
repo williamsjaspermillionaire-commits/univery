@@ -4,6 +4,8 @@ const isStandalone = () =>
 
 let deferredInstallPrompt = null;
 let installUi = null;
+let dismissedForSession = false;
+try { dismissedForSession = sessionStorage.getItem("univery.install.dismissed") === "true"; } catch (_) {}
 
 function installInstructions() {
   const ua = navigator.userAgent || "";
@@ -45,14 +47,18 @@ function removeInstallUi() {
 }
 
 function showInstallUi() {
-  if (installUi || isStandalone()) return;
+  if (installUi || isStandalone() || dismissedForSession) return;
   installUi = document.createElement("aside");
   installUi.className = "univery-install-prompt";
   installUi.setAttribute("aria-label", "Install UNIVERY");
   installUi.innerHTML =
     '<div class="univery-install-copy"><strong>Get the UNIVERY app</strong><span>Install UNIVERY on your home screen for quicker access.</span></div><button type="button" class="univery-install-action">Install</button><button type="button" class="univery-install-close" aria-label="Dismiss install prompt">×</button>';
   document.body.append(installUi);
-  installUi.querySelector(".univery-install-close").addEventListener("click", removeInstallUi);
+  installUi.querySelector(".univery-install-close").addEventListener("click", () => {
+    dismissedForSession = true;
+    try { sessionStorage.setItem("univery.install.dismissed", "true"); } catch (_) {}
+    removeInstallUi();
+  });
   installUi.querySelector(".univery-install-action").addEventListener("click", async () => {
     const installButton = installUi?.querySelector(".univery-install-action");
     if (installButton) installButton.disabled = true;

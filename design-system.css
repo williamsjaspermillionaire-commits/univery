@@ -1284,3 +1284,70 @@ html[data-theme="dark"] .univery-map-directions-close{background:rgba(255,255,25
 html[data-theme="dark"] .univery-map-directions-overlay select{background:rgba(255,255,255,.1)!important;color:#f7f7f2!important;border-color:rgba(255,255,255,.18)!important}
 html[data-theme="dark"] .univery-map-directions-overlay select option{background:#191b16!important;color:#f7f7f2!important}
 @media(max-width:600px){.univery-map-directions-overlay{top:10px!important;left:10px!important;right:10px!important;bottom:auto!important;width:auto!important;max-height:min(68%,480px)!important;padding:10px!important;border-radius:20px!important}.univery-map-directions-overlay .univery-directions-steps{max-height:145px!important}}
+
+/* Shared appearance controls, available before login and within all roles. */
+.univery-theme-control{
+  display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:2px 8px;
+  border:1px solid var(--u-line-strong);border-radius:999px;background:var(--u-surface);
+  color:var(--u-text);font-size:13px;font-weight:700;white-space:nowrap;
+}
+.univery-theme-control select{
+  min-width:72px;width:auto;max-width:120px;min-height:40px;
+  border:0!important;background:transparent!important;color:inherit!important;
+  border-radius:8px;padding:6px;font-size:14px;font-weight:700;cursor:pointer;
+}
+.univery-theme-control select option{background:var(--u-surface);color:var(--u-text)}
+.auth-appearance{display:flex;justify-content:flex-end;margin-bottom:8px}
+.auth-appearance .univery-theme-control{max-width:100%}
+@media(hover:none), (pointer:coarse){
+  .univery-theme-control select,.auth-card-inner .auth-field input,.auth-card-inner .auth-field select,.auth-card-inner textarea{font-size:16px!important}
+}
+
+/* The old auth-specific hardcoded colours predated themed design-system inputs.
+   Match the resolved palette while keeping Google's branded button legible. */
+html[data-theme="dark"] .auth-shell{background:var(--u-bg)!important}
+html[data-theme="dark"] .auth-shell .auth-card{background:var(--u-surface)!important;color:var(--u-text)!important}
+html[data-theme="dark"] .auth-card-inner{background:var(--u-surface);border-color:var(--u-line-strong);box-shadow:var(--u-shadow)}
+html[data-theme="dark"] .auth-card-inner h1,
+html[data-theme="dark"] .auth-card-inner h2,
+html[data-theme="dark"] .auth-card-inner strong,
+html[data-theme="dark"] .auth-card-inner label,
+html[data-theme="dark"] .auth-card-inner .auth-field{color:var(--u-text)!important}
+html[data-theme="dark"] .auth-card-inner p,
+html[data-theme="dark"] .auth-card-inner .auth-copy,
+html[data-theme="dark"] .auth-card-inner .auth-footnote,
+html[data-theme="dark"] .auth-card-inner .auth-check,
+html[data-theme="dark"] .auth-card-inner .auth-reveal,
+html[data-theme="dark"] .auth-card-inner .auth-divider,
+html[data-theme="dark"] .auth-card-inner .password-strength,
+html[data-theme="dark"] .auth-card-inner .password-rules li{color:var(--u-text-2)!important}
+html[data-theme="dark"] .auth-card-inner input,
+html[data-theme="dark"] .auth-card-inner select,
+html[data-theme="dark"] .auth-card-inner textarea{background:var(--u-surface-2)!important;color:var(--u-text)!important;border-color:var(--u-line-strong)!important}
+html[data-theme="dark"] .auth-card-inner input::placeholder,
+html[data-theme="dark"] .auth-card-inner textarea::placeholder{color:var(--u-text-3)!important}
+html[data-theme="dark"] .auth-card-inner select option{background:var(--u-surface-2);color:var(--u-text)}
+html[data-theme="dark"] .auth-card-inner .univery-theme-control select{background:transparent!important}
+html[data-theme="dark"] .auth-card-inner .auth-input-wrap,
+html[data-theme="dark"] .auth-card-inner .auth-checkmark,
+html[data-theme="dark"] .auth-card-inner .password-strength-track{background:var(--u-surface-2)!important;border-color:var(--u-line-strong)!important}
+html[data-theme="dark"] .auth-card-inner .auth-check input:checked + .auth-checkmark{background:var(--u-lime)!important;color:var(--u-ink)!important}
+html[data-theme="dark"] .auth-card-inner .auth-tabs button{color:var(--u-text-2)!important}
+html[data-theme="dark"] .auth-card-inner .auth-tabs button[aria-selected=true]{color:var(--u-text)!important;background:var(--u-surface)!important}
+html[data-theme="dark"] .auth-card-inner .auth-field-error,
+html[data-theme="dark"] .auth-card-inner .auth-message[data-kind="error"],
+html[data-theme="dark"] .auth-card-inner .auth-inline-error{color:#ffb9a9!important}
+html[data-theme="dark"] .auth-card-inner .auth-message[data-kind="error"],
+html[data-theme="dark"] .auth-card-inner .auth-inline-error{background:#492925;border-color:#8f5044}
+html[data-theme="dark"] .auth-card-inner .auth-inline-link,
+html[data-theme="dark"] .auth-card-inner .auth-link,
+html[data-theme="dark"] .auth-card-inner .password-rules li.is-met{color:#c8ff45!important}
+html[data-theme="dark"] .auth-card-inner .auth-brand{background-color:#f7f7f2;border-radius:8px;padding:4px}
+html[data-theme="dark"] .auth-card-inner .preference-card,
+html[data-theme="dark"] .auth-card-inner .onboarding-summary{background:var(--u-surface-2);border-color:var(--u-line-strong)}
+html[data-theme="dark"] .auth-card-inner .preference-card.is-selected{background:#354125;border-color:#8fb43d}
+html[data-theme="dark"] .auth-card-inner .preference-card small{color:var(--u-text-2)}
+html[data-theme="dark"] .auth-card-inner .policy-dialog{background:var(--u-surface);color:var(--u-text);border-color:var(--u-line-strong)}
+html[data-theme="dark"] .auth-card-inner .policy-dialog-close,
+html[data-theme="dark"] .auth-card-inner .policy-launch-note{background:var(--u-surface-2);color:var(--u-text)}
+@media(max-width:760px){html[data-theme="dark"] .auth-card-inner{background:transparent;box-shadow:none;border:0}}

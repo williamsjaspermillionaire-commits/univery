@@ -541,3 +541,126 @@
   .univery-airdrop-copy>p{margin:14px 0 16px;line-height:1.5}
   .univery-airdrop-location{margin-top:16px}
 }
+
+/* The real models are still the default. Keep a scene-aligned visual under
+   them until their first frame has rendered, and restore it on context loss. */
+.univery-airdrop-sticky{min-height:0;max-height:none}
+.univery-airdrop-aircraft{
+  opacity:0;
+  pointer-events:none;
+  touch-action:pan-y;
+  /* Opacity, not display:none, lets the viewer render a first frame. */
+  transition:none;
+}
+.univery-airdrop-sticky.airdrop-model-ready:not(.airdrop-model-fallback) .univery-airdrop-aircraft{opacity:var(--airdrop-plane-opacity,1)}
+.univery-airdrop-sticky.airdrop-model-fallback .univery-airdrop-aircraft{display:block;opacity:0}
+.univery-airdrop-vector-aircraft,.univery-airdrop-fallback-aircraft{
+  position:absolute;z-index:3;inset:auto;top:2%;left:32%;width:78%;height:92%;
+  object-fit:contain;object-position:center center;
+  transform:translate3d(var(--airdrop-pointer-x),calc(var(--airdrop-plane-y,-30vh) + var(--airdrop-pointer-y)),0) rotate(var(--airdrop-plane-bank,0deg)) scale(var(--airdrop-plane-scale,.94));
+  transform-origin:52% 48%;
+  opacity:var(--airdrop-plane-opacity,1);
+  visibility:visible;
+  pointer-events:none;
+  transition:opacity .2s linear;
+  filter:drop-shadow(0 22px 28px rgba(9,22,31,.22));
+}
+.univery-airdrop-fallback-aircraft{opacity:0}
+.univery-airdrop-sticky.airdrop-photo-ready .univery-airdrop-fallback-aircraft{opacity:var(--airdrop-plane-opacity,1)}
+.univery-airdrop-sticky.airdrop-photo-ready .univery-airdrop-vector-aircraft{opacity:0}
+.univery-airdrop-sticky.airdrop-model-ready:not(.airdrop-model-fallback) :is(.univery-airdrop-fallback-aircraft,.univery-airdrop-vector-aircraft){opacity:0;visibility:hidden}
+.univery-airdrop-sticky.airdrop-model-fallback.airdrop-photo-ready .univery-airdrop-fallback-aircraft{opacity:var(--airdrop-plane-opacity,1);visibility:visible}
+.univery-airdrop-parachute{pointer-events:none;touch-action:pan-y;opacity:0}
+.univery-airdrop-sticky.airdrop-parachute-fallback .univery-airdrop-parachute{display:block;opacity:0}
+.univery-airdrop-sticky.airdrop-parachute-fallback .univery-airdrop-fallback-package{opacity:1;visibility:visible}
+.univery-airdrop-sticky.airdrop-parachute-fallback .univery-airdrop-drop-brand{opacity:0}
+.univery-airdrop-actions .public-button{min-height:44px;font-size:clamp(12px,1.05vw,14px)}
+.univery-airdrop-actions .public-button-lime{color:#151515}
+.univery-airdrop-actions .public-button-glass{color:#f7f7f2;background:rgba(10,22,33,.5);border-color:rgba(255,255,255,.5)}
+.univery-airdrop-scroll-cue{bottom:max(14px,env(safe-area-inset-bottom));gap:9px}
+.univery-airdrop-scroll-cue button{
+  min-height:44px;padding:0 12px;border:1px solid rgba(255,255,255,.36);
+  border-radius:999px;background:rgba(9,20,30,.64);color:#f7f7f2!important;
+  font-size:11px!important;font-weight:750!important;letter-spacing:0;cursor:pointer;
+}
+.univery-airdrop-scroll-cue button:focus-visible{outline:2px solid #c8ff45;outline-offset:2px}
+
+@media(min-width:761px) and (max-width:1100px){
+  .univery-airdrop-sticky{min-height:0}
+  .univery-airdrop-vector-aircraft,.univery-airdrop-fallback-aircraft{top:10%;left:28%;width:82%;height:82%}
+}
+@media(max-width:760px){
+  .univery-airdrop-story{height:280vh;height:280svh;min-height:0}
+  .univery-airdrop-sticky{min-height:0}
+  .univery-airdrop-vector-aircraft,.univery-airdrop-fallback-aircraft{
+    top:34%;left:-12%;width:124%;height:56%;
+    transform:translate3d(0,var(--airdrop-plane-y,-8vh),0) rotate(var(--airdrop-plane-bank,0deg)) scale(var(--airdrop-plane-scale,.94));
+    transform-origin:50% 50%;
+  }
+  .univery-airdrop-copy{top:clamp(16px,7%,40px)}
+  .univery-airdrop-copy>p{font-size:clamp(12px,3.1vw,15px);line-height:1.45}
+  .univery-airdrop-actions .public-button{min-height:44px;padding:0 14px;font-size:12px}
+  .univery-airdrop-caption{bottom:max(66px,calc(env(safe-area-inset-bottom) + 56px));background:rgba(12,24,32,.7)}
+  .univery-airdrop-caption-detail{font-size:10px;line-height:1.35}
+  .univery-airdrop-flight-tag{display:none}
+  .univery-airdrop-scroll-cue{width:90%;justify-content:space-between;white-space:normal;font-size:8px}
+  .univery-airdrop-scroll-cue i{display:none}
+  .univery-airdrop-scroll-cue button{flex:none}
+}
+@media(max-width:420px){
+  .univery-airdrop-vector-aircraft,.univery-airdrop-fallback-aircraft{top:38%;left:-17%;width:134%;height:50%}
+}
+@media(max-width:380px){
+  .univery-airdrop-actions{gap:6px}
+  .univery-airdrop-actions .public-button{padding-inline:10px;font-size:11px;min-height:44px}
+  .univery-airdrop-copy h1{font-size:clamp(30px,10.4vw,40px)}
+}
+
+/* Landscape phones need the same animation, but compact typography and
+   imagery rather than a portrait-height scene clipped under the browser UI. */
+@media(max-height:560px) and (orientation:landscape){
+  .univery-airdrop-story{height:320vh;height:320svh;min-height:0}
+  .univery-airdrop-copy{top:9%;left:5%;width:49%;transform:none}
+  .univery-airdrop-copy h1{font-size:clamp(26px,5.9vh,42px);letter-spacing:-.06em}
+  .univery-airdrop-copy>p{font-size:12px;line-height:1.3;margin:8px 0 10px}
+  .univery-airdrop-kicker{margin-bottom:8px;font-size:8px}
+  .univery-airdrop-location,.univery-airdrop-flight-tag{display:none}
+  .univery-airdrop-aircraft,.univery-airdrop-vector-aircraft,.univery-airdrop-fallback-aircraft{
+    top:0;left:46%;width:60%;height:100%;transform-origin:center;
+  }
+  .univery-airdrop-caption{left:auto;right:4%;bottom:64px;max-width:44%;padding:8px 10px;gap:8px}
+  .univery-airdrop-caption-index{width:28px;height:28px;flex:none}
+  .univery-airdrop-caption-title{font-size:11px}
+  .univery-airdrop-caption-detail{font-size:10px}
+  .univery-airdrop-scroll-cue{left:auto;right:4%;transform:none;width:auto;bottom:8px}
+  .univery-airdrop-scroll-cue span,.univery-airdrop-scroll-cue i{display:none}
+}
+
+/* A deliberate static composition rather than a hidden or zero-height
+   section for visitors requesting less motion at OS/browser level. */
+.airdrop-reduced-motion.univery-airdrop-story{height:auto;min-height:0}
+.airdrop-reduced-motion .univery-airdrop-sticky{position:relative;height:100vh;height:100svh;min-height:620px;max-height:none}
+.airdrop-reduced-motion .univery-airdrop-aircraft,
+.airdrop-reduced-motion .univery-airdrop-fallback-aircraft,
+.airdrop-reduced-motion .univery-airdrop-vector-aircraft{transform:none!important;opacity:0!important}
+.airdrop-reduced-motion .univery-airdrop-vector-aircraft{opacity:1!important}
+.airdrop-reduced-motion .airdrop-photo-ready .univery-airdrop-vector-aircraft{opacity:0!important}
+.airdrop-reduced-motion .airdrop-photo-ready .univery-airdrop-fallback-aircraft{opacity:1!important}
+.airdrop-reduced-motion .airdrop-model-ready:not(.airdrop-model-fallback) .univery-airdrop-aircraft{opacity:1!important}
+.airdrop-reduced-motion .airdrop-model-ready:not(.airdrop-model-fallback) :is(.univery-airdrop-vector-aircraft,.univery-airdrop-fallback-aircraft){opacity:0!important;visibility:hidden}
+.airdrop-reduced-motion .univery-airdrop-package{opacity:1!important;transform:translate3d(-50%,var(--airdrop-package-y,12vh),0) scale(.88)!important}
+.airdrop-reduced-motion .univery-airdrop-parachute{opacity:0!important;transform:scale(1)!important}
+.airdrop-reduced-motion .airdrop-parachute-ready:not(.airdrop-parachute-fallback) .univery-airdrop-parachute{opacity:1!important}
+.airdrop-reduced-motion .univery-airdrop-canopy{opacity:1!important;transform:translateX(-50%) scaleY(1)!important}
+.airdrop-reduced-motion .univery-airdrop-scroll-cue span,.airdrop-reduced-motion .univery-airdrop-scroll-cue i{display:none}
+.airdrop-reduced-motion .univery-airdrop-progress,.airdrop-reduced-motion .univery-airdrop-goods,.airdrop-reduced-motion .univery-airdrop-cargo-ramp{display:none}
+@media(max-width:760px){
+  .airdrop-reduced-motion .univery-airdrop-sticky{min-height:540px}
+}
+
+/* Swap complete rendered/fallback frames on the same paint: a fade to/from
+   zero can otherwise produce a blank flash on context loss. */
+.univery-airdrop-aircraft,.univery-airdrop-vector-aircraft,
+.univery-airdrop-fallback-aircraft,.univery-airdrop-parachute{transition:none}
+.airdrop-reduced-motion .univery-airdrop-drop-brand{opacity:0!important}
+.airdrop-reduced-motion .airdrop-parachute-ready:not(.airdrop-parachute-fallback) .univery-airdrop-drop-brand{opacity:1!important}

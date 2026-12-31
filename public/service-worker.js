@@ -29,29 +29,65 @@ try {
   console.warn("UNIVERY background push is unavailable in this browser session.", error);
 }
 
-const CACHE_NAME = "univery-shell-v4";
+const CACHE_NAME = "univery-shell-v5";
 const APP_SHELL = [
-  "/",
-  "/index.html",
-  "/styles.css",
-  "/design-system.css",
-  "/pwa.css",
   "/univery-mark.png",
+  "/univery-logo.png",
   "/univery-pwa.svg",
-  "/manifest.webmanifest"
+  "/univery-192.png",
+  "/univery-512.png",
+  "/manifest.webmanifest",
+  "/francis-odeyemi-campus.jpg",
+  "/uniport-campus-library.jpg"
 ];
+
+// Vite rewrites production entry points to hashed /assets files; discover the
+// critical same-origin scripts and stylesheets from the actual deployed shell
+// rather than caching development-only source paths which are absent in dist.
+function shellEntryAssets(html) {
+  const assets = new Set();
+  for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/gi)) {
+    const source = tag.match(/\b(?:src|href)\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (!source) continue;
+    const url = new URL(source, self.location.origin);
+    if (url.origin !== self.location.origin || !/\.(?:js|css)$/.test(url.pathname)) continue;
+    if (/^\/(rest|auth|functions|storage|realtime|api)(\/|$)/.test(url.pathname)) continue;
+    assets.add(url.pathname + url.search);
+  }
+  return [...assets];
+}
+
+async function cacheShellAsset(cache, url) {
+  const response = await fetch(url, { cache: "reload" });
+  if (!response.ok) throw new Error("App shell asset unavailable: " + url);
+  const type = response.headers.get("content-type") || "";
+  // Some SPA hosts rewrite missing static paths to their HTML index; never
+  // cache that response as a JavaScript or CSS file.
+  if (new URL(url, self.location.origin).pathname.endsWith(".js") && !/javascript|ecmascript/i.test(type)) throw new Error("Invalid JS response: " + url);
+  if (new URL(url, self.location.origin).pathname.endsWith(".css") && !/text\/css/i.test(type)) throw new Error("Invalid CSS response: " + url);
+  await cache.put(url, response);
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(APP_SHELL.map(async (url) => {
-      const response = await fetch(url, { cache: "reload" });
-      if (!response.ok) throw new Error("App shell asset unavailable: " + url);
-      await cache.put(url, response);
-    }));
+    const shell = await fetch("/index.html", { cache: "reload" });
+    if (!shell.ok) throw new Error("App shell unavailable");
+    const html = await shell.clone().text();
+    const entryAssets = shellEntryAssets(html);
+    if (!entryAssets.some((path) => path.endsWith(".js")) || !entryAssets.some((path) => path.endsWith(".css"))) {
+      throw new Error("App shell entry assets unavailable");
+    }
+    await cache.put("/", shell.clone());
+    await cache.put("/index.html", shell);
+    // Core entry failure must keep the previous working service worker alive.
+    await Promise.all(entryAssets.map((url) => cacheShellAsset(cache, url)));
+    // Optional branding assets should not prevent installation.
+    await Promise.allSettled(APP_SHELL.map((url) => cacheShellAsset(cache, url)));
     await self.skipWaiting();
   })());
 });
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
