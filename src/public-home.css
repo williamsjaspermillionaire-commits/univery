@@ -831,3 +831,70 @@ html[data-theme="dark"] .public-policy-dialog{border-color:var(--u-line-strong)}
    Keep controls readable against their dark panel and iOS native input chrome. */
 .public-site .public-tech-form input,.public-site .public-tech-form select,.public-site .public-tech-form textarea{color:#f5f5ef!important;background:#20231c!important;border-color:rgba(255,255,255,.22)!important;color-scheme:dark}
 .public-site .public-tech-form input::placeholder,.public-site .public-tech-form textarea::placeholder{color:#b5b9aa!important}
+
+/* Public customer funnel: discovery first, then one compact journey. */
+.public-site .public-section,.public-site .public-partners{padding-block:clamp(52px,7vw,92px)}
+.public-site .public-section-heading{gap:clamp(18px,4vw,40px);margin-bottom:26px}
+.public-site .public-section-heading>p,.public-discover-action p,.public-site .public-coverage-inner>div:first-child>p{color:var(--u-text-2,#55574f);font-size:15px;line-height:1.6}
+.public-site .public-home-how .public-section-heading>p,.public-site .public-how .public-section-heading>p{color:#c6c8bf}
+.public-home-discover .public-eyebrow{display:inline-flex;gap:6px;align-items:center}
+.public-home-discover .public-eyebrow .public-icon{width:15px;height:15px}
+.public-discover-action{max-width:420px;display:grid;justify-items:start;gap:10px}
+.public-discover-action p{margin:0}
+.public-site .public-service-grid{gap:12px}
+.public-site .public-service-card{display:flex;flex-direction:column;min-height:190px;padding:clamp(16px,2.2vw,24px);border-radius:20px}
+.public-site .public-service-icon{width:55px;height:55px;margin-bottom:16px;border-radius:16px;color:#34491a;background:#e5f1c5}
+.public-site .public-service-icon .public-icon{width:26px;height:26px}
+.public-site .public-service-card h3{margin:0 0 8px;font-size:20px;letter-spacing:-.35px;overflow-wrap:anywhere}
+.public-site .public-service-card p{margin:0;color:var(--u-text-2,#55574f);font-size:14px;line-height:1.55}
+.public-site .public-small-note{align-items:flex-start;gap:9px;margin:16px 0 0;font-size:13px;line-height:1.5;color:var(--u-text-2,#55574f)}
+.public-site .public-small-note .public-icon{flex:none;margin-top:2px}
+.public-site .public-home-how .public-steps{gap:14px}
+.public-site .public-home-how .public-step,.public-site .public-home-how .public-step+.public-step{min-height:0;padding:20px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:#242820}
+.public-site .public-home-how .public-step h3{margin:12px 0 7px;font-size:20px;color:#f7f7f2}
+.public-site .public-home-how .public-step p{font-size:14px;line-height:1.55;color:#c6c8bf}
+.public-journey-features{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.public-journey-features>span{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid rgba(255,255,255,.15);border-radius:999px;color:#d9dfcf;font-size:12px}
+.public-journey-features .public-icon{width:15px;height:15px;color:#c8ff45}
+.public-journey-action{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:26px;color:#d9dfcf;font-size:14px}
+.public-inline-auth{padding:8px;border:0;background:none;color:#c8ff45;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.public-site .public-home-partners{background:#e8efda}
+.public-site .public-home-partners .public-partner-card{min-height:0;padding:22px;gap:6px}
+.public-site .public-home-partners .public-partner-icon{margin-bottom:9px}
+.public-site .public-home-partners .public-partner-card h3{margin:0;font-size:22px}
+.public-site .public-home-partners .public-partner-card p{font-size:14px}
+.public-site .public-partner-link{min-height:44px;padding:12px 0 0;font-size:13px;line-height:1.4}
+.public-site .public-home-faq .public-faq-intro p{color:var(--u-text-2,#55574f);font-size:15px}
+.public-site .public-faq-list details p{font-size:14px;line-height:1.6}
+.public-site .public-footer-links a,.public-site .public-footer-links button{font-size:12px;line-height:1.55}
+.public-site .public-tech-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.public-tech-form-head,.public-tech-wide,.public-tech-submit,.public-tech-privacy{grid-column:1/-1}
+.public-tech-field{min-width:0;display:grid;align-content:start;gap:7px}
+.public-site .public-tech-form .public-tech-field label{font-size:13px;line-height:1.35;margin:0}
+.public-site .public-tech-form .public-tech-field input,.public-site .public-tech-form .public-tech-field select,.public-site .public-tech-form .public-tech-field textarea{min-width:0;font-size:15px!important;min-height:49px}
+.public-site .public-tech-form .public-tech-privacy{font-size:12px;line-height:1.5}
+.public-site .public-tech-form input:focus-visible,.public-site .public-tech-form select:focus-visible,.public-site .public-tech-form textarea:focus-visible{outline:2px solid #c8ff45;outline-offset:2px}
+.public-site .public-tech-form :user-invalid{border-color:#ffb8a4!important}
+.public-site .public-inline-auth:focus-visible,.public-site .public-partner-link:focus-visible,.public-site .public-button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+html[data-theme="dark"] .public-site .public-home-partners{background:#252b20}
+html[data-theme="dark"] .public-site .public-service-icon{background:#35472a;color:#c8ff45}
+html[data-theme="dark"] .public-site .public-home-how .public-step p{color:#c6c8bf}
+@media(max-width:850px){
+  .public-site .public-section-heading{align-items:flex-start;flex-direction:column}
+  .public-site .public-home-how .public-steps{grid-template-columns:1fr}
+  .public-site .public-home-how .public-step,.public-site .public-home-how .public-step+.public-step{padding:18px}
+}
+@media(max-width:560px){
+  .public-site .public-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .public-site .public-service-card{min-height:0;padding:14px;border-radius:16px}
+  .public-site .public-service-card h3{font-size:17px}
+  .public-site .public-service-card p{font-size:13px;line-height:1.5}
+  .public-site .public-service-icon{width:42px;height:42px;margin-bottom:12px;border-radius:12px}
+  .public-site .public-service-icon .public-icon{width:22px;height:22px}
+  .public-site .public-section-heading h2,.public-site .public-coverage h2,.public-site .public-faq-intro h2{font-size:clamp(31px,9vw,40px);letter-spacing:-1.5px}
+  .public-discover-action{width:100%;max-width:none}
+  .public-discover-action .public-button,.public-journey-action .public-button{width:100%}
+  .public-site .public-tech-form{grid-template-columns:1fr;gap:13px}
+  .public-site .public-tech-form .public-tech-field input,.public-site .public-tech-form .public-tech-field select,.public-site .public-tech-form .public-tech-field textarea{font-size:16px!important}
+}
+@media(max-width:350px){.public-site .public-service-grid{grid-template-columns:1fr}}

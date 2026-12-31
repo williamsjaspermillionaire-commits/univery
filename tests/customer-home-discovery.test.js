@@ -43,7 +43,7 @@ const catalog = {
   }))
 };
 
-async function startCustomerApp() {
+async function startCustomerApp({ customerCatalog = catalog, commerce = null } = {}) {
   const source = await readFile(path.join(__dirname, "..", "app.js"), "utf8");
   const values = new Map();
   const host = { innerHTML: "" };
@@ -62,7 +62,8 @@ async function startCustomerApp() {
       profile: { campus_id: "campus-1", university_id: "university-1" },
       campusLabel: "University of Port Harcourt · Choba"
     },
-    UNIVERY_CATALOG: { async listUniversityCatalog() { return catalog; } },
+    UNIVERY_CATALOG: { async listUniversityCatalog() { return customerCatalog; } },
+    UNIVERY_CUSTOMER_COMMERCE: commerce,
     UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL(url) { return url.startsWith("https://res.cloudinary.com/"); },
     UniveryDomain: domain,
     addEventListener() {},
@@ -179,4 +180,96 @@ test("live product cards open a real product detail and return to the store", as
   assert.match(host.innerHTML, /Available now/);
   assert.match(host.innerHTML, /Add to bag/);
   assert.match(host.innerHTML, /App\.openMerchant\('store-1'\)/);
+});
+
+test("customer navigation and catalogue expose selected filters, actual availability and useful recovery", async () => {
+  const {app,host} = await startCustomerApp({customerCatalog:{
+    ...catalog,businesses:catalog.businesses.map((store,index)=>({...store,isOpen:index === 0}))
+  }});
+  assert.match(host.innerHTML, /aria-label="Mobile navigation" data-customer-nav/);
+  assert.match(host.innerHTML, /class="active" aria-current="page" onclick="App.setPage\('home'\)"/);
+  assert.match(host.innerHTML, /merchant-open is-open[^>]*>[\s\S]*?Open now/);
+  assert.match(host.innerHTML, /merchant-open is-not-open[^>]*>[\s\S]*?Closed/);
+  app.chooseCategory("Drinks");
+  assert.match(host.innerHTML, /class="filter-pill univery-ui-chip selected" aria-pressed="true"/);
+  assert.match(host.innerHTML, /aria-current="page" onclick="App.setPage\('explore'\)"/);
+  const empty = await startCustomerApp({customerCatalog:{businesses:[],products:[],categories:[]}});
+  assert.match(empty.host.innerHTML, /No approved stores here yet/);
+  assert.match(empty.host.innerHTML, /App.refreshCatalog\(\)">Check for stores<\/button>/);
+});
+
+const syntheticOrder = (status) => ({
+  id:"order-"+status,status,payment_status:status === "awaiting_payment" ? "pending" : "paid",
+  merchant_businesses:{name:"Choba Store 1"},created_at:"2026-01-01T10:00:00Z",
+  order_items:[],order_events:[{to_status:"placed",created_at:"2026-01-01T10:00:00Z"}],
+  delivery_address_snapshot:{label:"Synthetic address"}
+});
+function syntheticCommerce({addresses=[],carts=[],orders=[],quote}={}) {
+  return {
+    async listAddresses(){return addresses;}, async listCarts(){return carts;},
+    async listOrders(){return orders;}, async listMyRefundRequests(){return [];},
+    async quoteDelivery(){return quote;}
+  };
+}
+const readyCart = {id:"cart-1",businessId:"store-1",items:[{id:"line-1",productId:"product-1",quantity:1}]};
+const pricedCatalog = {...catalog,products:catalog.products.map(product=>({...product,priceKobo:250000}))};
+
+test("customer bag places delivery choice before separate store totals and explains blocked checkout", async () => {
+  const a=await startCustomerApp({customerCatalog:pricedCatalog,commerce:syntheticCommerce({carts:[readyCart]})});
+  a.app.openCart(); await new Promise(setImmediate);
+  const markup=a.host.innerHTML;
+  assert.ok(markup.indexOf("DELIVERY LOCATION") < markup.indexOf("live-cart-store"));
+  assert.match(markup,/Choose a delivery location above to continue/);
+  assert.match(markup,/disabled>Delivery location required/);
+  assert.match(markup,/Test mode/);
+  const b=await startCustomerApp({customerCatalog:pricedCatalog,commerce:syntheticCommerce({
+    addresses:[{id:"address-1",label:"Hostel",isDefault:true,addressLine1:"Synthetic location"}],
+    carts:[readyCart],quote:{eligible:true,delivery_fee_kobo:30000}
+  })});
+  b.app.openCart(); await new Promise(setImmediate);
+  assert.match(b.host.innerHTML,/Continue to checkout · ₦2,853\.75/);
+  assert.match(b.host.innerHTML,/VAT \(7\.5%\)<\/span><strong>₦3\.75/);
+});
+
+test("order details show truthful terminal headings, active step and tracking note", async () => {
+  const {app,host}=await startCustomerApp({commerce:syntheticCommerce({orders:[
+    syntheticOrder("cancelled"),syntheticOrder("completed"),syntheticOrder("in_transit")
+  ]})});
+  app.openLiveOrder("order-cancelled");
+  assert.match(host.innerHTML,/<h1>Your order was cancelled\.<\/h1>/);
+  assert.match(host.innerHTML,/customer-status-terminal/);
+  assert.doesNotMatch(host.innerHTML,/Up next/);
+  assert.match(host.innerHTML,/Live rider tracking has ended/);
+  app.openLiveOrder("order-completed");
+  assert.match(host.innerHTML,/<h1>Your order is complete\.<\/h1>/);
+  assert.match(host.innerHTML,/customer-status-complete/);
+  app.openLiveOrder("order-in_transit");
+  assert.match(host.innerHTML,/<h1>Your order is on the way\.<\/h1>/);
+  assert.match(host.innerHTML,/aria-current="step"/);
+  assert.match(host.innerHTML,/aria-current="page" onclick="App.setPage\('orders'\)"/);
+  assert.ok(host.innerHTML.indexOf("ORDER PROGRESS") < host.innerHTML.indexOf('id="order-map-order-in_transit"'));
+});
+
+test("separate store checkouts preserve individual quotes and explain unavailable products", async()=>{
+  const other={id:"cart-2",businessId:"store-2",items:[{id:"line-2",productId:"product-2",quantity:2}]};
+  const unavailable={id:"cart-3",businessId:"store-3",items:[{id:"line-3",productId:"not-in-live-catalog",quantity:1}]};
+  const service=syntheticCommerce({
+    addresses:[{id:"address-1",label:"Hostel",isDefault:true,addressLine1:"Synthetic location"}],
+    carts:[readyCart,other,unavailable],quote:{eligible:true,delivery_fee_kobo:30000}
+  });
+  const {app,host}=await startCustomerApp({customerCatalog:pricedCatalog,commerce:service});
+  app.openCart(); await new Promise(setImmediate);
+  const html=host.innerHTML;
+  assert.equal((html.match(/class="live-cart-store"/g)||[]).length,3);
+  assert.match(html,/Continue to checkout · ₦2,853\.75/);
+  assert.match(html,/Continue to checkout · ₦5,353\.75/);
+  assert.match(html,/Remove unavailable items before checking out/);
+  assert.match(html,/disabled>Checkout unavailable/);
+  const c=await startCustomerApp({customerCatalog:pricedCatalog,commerce:syntheticCommerce({
+    addresses:[{id:"address-1",label:"Hostel",isDefault:true,addressLine1:"Synthetic location"}],
+    carts:[readyCart],quote:{eligible:false,error:"Delivery is not available at this pin."}
+  })});
+  c.app.openCart();await new Promise(setImmediate);
+  assert.match(c.host.innerHTML,/Delivery is not available at this pin\./);
+  assert.match(c.host.innerHTML,/disabled>Delivery quote required/);
 });

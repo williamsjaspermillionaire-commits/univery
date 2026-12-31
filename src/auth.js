@@ -1,3 +1,4 @@
+import "./auth-presentation.css";
 import { authStorage, errorMessage } from "./lib/supabase.js";
 import { rememberSession as setRememberSession } from "./lib/auth-storage.mjs";
 import { measurePasswordStrength } from "./password-strength.mjs";
@@ -106,7 +107,7 @@ function fieldError(name, errors = state.errors) {
 
 function regularField({ name, label, type = "text", autocomplete = "off", placeholder = "", value = state.values[name] || "", required = true, maxlength = 254, inputmode = "" }) {
   const invalid = Boolean(state.errors[name]);
-  return '<div class="auth-field"><label for="field-' + escapeHtml(name) + '">' + escapeHtml(label) + '</label><input id="field-' + escapeHtml(name) + '" name="' + escapeHtml(name) + '" type="' + escapeHtml(type) + '" autocomplete="' + escapeHtml(autocomplete) + '" maxlength="' + maxlength + '" placeholder="' + escapeHtml(placeholder) + '" value="' + escapeHtml(value) + '" ' + (inputmode ? 'inputmode="' + escapeHtml(inputmode) + '" ' : "") + (required ? "required " : "") + 'aria-invalid="' + invalid + '" aria-describedby="error-' + escapeHtml(name) + '"></div>' + fieldError(name);
+  return '<div class="auth-field"><label for="field-' + escapeHtml(name) + '">' + escapeHtml(label) + '</label><input id="field-' + escapeHtml(name) + '" name="' + escapeHtml(name) + '" type="' + escapeHtml(type) + '" autocomplete="' + escapeHtml(autocomplete) + '" maxlength="' + maxlength + '" placeholder="' + escapeHtml(placeholder) + '" value="' + escapeHtml(value) + '" ' + (inputmode ? 'inputmode="' + escapeHtml(inputmode) + '" ' : "") + (required ? "required " : "") + 'aria-invalid="' + invalid + '" aria-describedby="error-' + escapeHtml(name) + '">' + fieldError(name) + '</div>';
 }
 
 function passwordField(name, label, autocomplete, context = {}) {
@@ -225,13 +226,13 @@ function renderMainAuth() {
 
   let fields = "";
   if (register) {
-    fields = regularField({ name: "full_name", label: "Full name", autocomplete: "name", placeholder: "Your name", maxlength: 120 })
+    fields = '<div class="auth-form-section"><span class="auth-form-section-label">Your details</span>' + regularField({ name: "full_name", label: "Full name", autocomplete: "name", placeholder: "Your name", maxlength: 120 })
       + regularField({ name: "email", label: "Email address", type: "email", autocomplete: "email", placeholder: "you@example.com" })
       + regularField({ name: "phone", label: "Nigerian phone number", type: "tel", autocomplete: "tel", inputmode: "tel", placeholder: "0801 234 5678", maxlength: 18 })
       + '<div class="auth-avatar-field"><label for="register-avatar"><span class="auth-avatar-preview" id="auth-avatar-preview">' + (state.avatarPreview ? '<img src="' + state.avatarPreview + '" alt="Selected profile photo">' : '<span>＋</span>') + '</span><span><strong>Profile photo <small>Optional</small></strong><small>Choose a clear photo of yourself. JPG, PNG or WebP · max 5 MB</small></span></label><input id="register-avatar" name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" class="auth-avatar-input"><p class="auth-field-error" id="error-avatar" hidden></p></div>'
-      + passwordField("password", "Password", "new-password", { name: state.values.full_name, email: state.values.email })
+      + '</div><div class="auth-form-section"><span class="auth-form-section-label">Secure your account</span>' + passwordField("password", "Password", "new-password", { name: state.values.full_name, email: state.values.email })
       + passwordField("confirm_password", "Confirm password", "new-password", { name: state.values.full_name, email: state.values.email })
-      + rememberCheckbox()
+      + '</div>' + rememberCheckbox()
       + policyAcceptance();
   } else if (login) {
     fields = regularField({ name: "email", label: "Email address", type: "email", autocomplete: "email", placeholder: "you@example.com" })

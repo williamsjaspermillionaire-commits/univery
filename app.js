@@ -201,7 +201,7 @@
     return '<svg class="icon" width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (p[name] || p.spark) + "</svg>";
   }
   const button = (label, action, cls, extra) => '<button class="btn univery-ui-button ' + (cls || "btn-secondary") + '" onclick="' + action + '"' + (extra || "") + ">" + label + "</button>";
-  const pill = (label, active, action) => '<button class="filter-pill univery-ui-chip ' + (active ? "selected" : "") + '" onclick="' + action + '">' + esc(label) + "</button>";
+  const pill = (label, active, action) => '<button class="filter-pill univery-ui-chip ' + (active ? "selected" : "") + '" aria-pressed="' + Boolean(active) + '" onclick="' + action + '">' + esc(label) + "</button>";
   function showToast(message) {
     data.toast = message;
     persist();
@@ -331,7 +331,14 @@
   }
   function renderBottomNav() {
     const items = navItems[data.mode] || navItems.customer;
-    return '<nav class="bottom-nav" aria-label="Mobile navigation">' + items.slice(0, 5).map((item) => '<button class="' + (data.page === item[0] ? "active" : "") + '" onclick="App.setPage(\'' + item[0] + '\')">' + icon(item[2], 20) + "<span>" + item[1] + "</span></button>").join("") + "</nav>";
+    if (data.mode !== "customer") return '<nav class="bottom-nav" aria-label="Mobile navigation">' + items.slice(0, 5).map((item) => '<button class="' + (data.page === item[0] ? "active" : "") + '" onclick="App.setPage(\'' + item[0] + '\')">' + icon(item[2], 20) + "<span>" + item[1] + "</span></button>").join("") + "</nav>";
+    const currentPage = data.page === "order" ? "orders" : data.page;
+    return '<nav class="bottom-nav" aria-label="Mobile navigation" data-customer-nav>' +
+      items.slice(0, 5).map((item) => {
+        const active = currentPage === item[0];
+        return '<button type="button" class="' + (active ? "active" : "") + '"' + (active ? ' aria-current="page"' : '') +
+          ' onclick="App.setPage(\'' + item[0] + '\')">' + icon(item[2], 20) + "<span>" + esc(item[1]) + "</span></button>";
+      }).join("") + "</nav>";
   }
   function merchantCard(m) {
     const count = products.filter((p) => p.merchant === m.id).length;
@@ -358,7 +365,7 @@
     return '<main class="page-content"><section class="notice-card catalog-state" role="alert"><span class="eyebrow">CAMPUS CATALOG</span><h1>We could not load stores.</h1><p>' + esc(liveCatalog.error || "Try again in a moment.") + '</p><button class="btn btn-secondary" onclick="App.refreshCatalog()">Try again</button></section></main>';
   }
   function catalogEmpty() {
-    return '<main class="page-content"><section class="empty-state catalog-state"><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>Good things are coming to your campus.</h1><p>We’re onboarding local stores right now. Approved stores and services will appear here as they join. You can apply to become a campus merchant.</p><button class="btn btn-lime" onclick="App.setPage(\'profile\')">Become a merchant</button></section></main>';
+    return '<main class="page-content"><section class="empty-state catalog-state"><span class="eyebrow">' + esc(runtime.campusLabel || "YOUR CAMPUS") + '</span><h1>Good things are coming to your campus.</h1><p>We’re onboarding local stores right now. Approved stores and services will appear here as they join. Check again later to see approved listings.</p><div class="customer-empty-actions"><button class="btn btn-lime" onclick="App.refreshCatalog()">Check for stores</button><button class="text-link" onclick="App.setPage(\'profile\')">Become a merchant</button></div></section></main>';
   }
   function liveBusinessCard(business) {
     const count = liveCatalog.products.filter((product) => product.businessId === business.id).length;
@@ -369,7 +376,9 @@
     const logoImage = isSafeCloudinaryImageUrl(business.logoPath)
       ? '<img src="' + esc(business.logoPath) + '" loading="lazy" decoding="async" alt="" onerror="this.remove()">'
       : "";
-    return '<button class="merchant-card live-merchant-card" onclick="App.openMerchant(\'' + esc(business.id) + '\')"><div class="merchant-art live-merchant-art">' + coverImage + '<span class="live-merchant-logo">' + logoImage + '<span class="merchant-monogram">' + esc(mark) + '</span></span><span class="merchant-open"><i></i> Open</span></div><div class="merchant-meta"><div><h3>' + esc(business.name) + '</h3><p>' + esc(business.description || business.type || "Campus store") + (business.campusName ? " · " + esc(business.campusName) : "") + (business.distanceLabel ? " · " + esc(business.distanceLabel) : "") + '</p></div></div><div class="merchant-foot"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + count + (count === 1 ? " item" : " items") + '</span></div></button>';
+    const availability = business.isOpen === true ? "Open now" : business.isOpen === false ? "Closed" : "Hours unavailable";
+    const availabilityStyle = business.isOpen === true ? " is-open" : " is-not-open";
+    return '<button class="merchant-card live-merchant-card" onclick="App.openMerchant(\'' + esc(business.id) + '\')"><div class="merchant-art live-merchant-art">' + coverImage + '<span class="live-merchant-logo">' + logoImage + '<span class="merchant-monogram">' + esc(mark) + '</span></span><span class="merchant-open' + availabilityStyle + '"><i aria-hidden="true"></i> ' + availability + '</span></div><div class="merchant-meta"><div><h3>' + esc(business.name) + '</h3><p>' + esc(business.description || business.type || "Campus store") + (business.campusName ? " · " + esc(business.campusName) : "") + (business.distanceLabel ? " · " + esc(business.distanceLabel) : "") + '</p></div></div><div class="merchant-foot"><span>Delivery ' + esc(business.deliveryFee) + '</span><span>' + count + (count === 1 ? " item" : " items") + '</span></div></button>';
   }
   function liveProductCard(product) {
     const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
@@ -406,7 +415,7 @@
       ? '<div class="live-hero-featured-copy"><small>AVAILABLE ON CAMPUS</small><strong>' + esc(featuredProduct.name) + '</strong><span>' + esc(featuredProduct.price) + '</span></div>'
       : "";
     const categoryIcon = (name) => ({Food:"🍲",Groceries:"🛒",Drinks:"🥤",Snacks:"🍪",Essentials:"🧴",Parcels:"📦",Laundry:"🧺",Errands:"🛵"})[name] || "⌕";
-    const categoryTiles = categoryNames.slice(0,6).map((name) => '<button class="live-category-tile" type="button" aria-pressed="false" onclick="App.chooseCategory('+esc(JSON.stringify(name))+')"><span class="live-category-icon" aria-hidden="true">'+categoryIcon(name)+'</span><strong>'+esc(name)+'</strong></button>').join("");
+    const categoryTiles = categoryNames.slice(0,6).map((name) => '<button class="live-category-tile" type="button" aria-pressed="' + (data.category === name) + '" onclick="App.chooseCategory('+esc(JSON.stringify(name))+')"><span class="live-category-icon" aria-hidden="true">'+categoryIcon(name)+'</span><strong>'+esc(name)+'</strong></button>').join("");
     const filters = ["All", ...categoryNames].map((name) => pill(name, data.category === name, "App.chooseCategory(" + JSON.stringify(name) + ")")).join("");
     const exploreHero = '<section class="live-explore-heading"><span class="live-eyebrow"><i></i> YOUR CAMPUS, OPEN</span><h1>Explore your campus.</h1><p>Search approved stores and items available to your campus.</p></section>';
     const mapSection =
@@ -421,7 +430,7 @@
       : liveCatalog.businesses.length
         ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>No matching stores</h2></div></div><div class="live-empty-inline"><p>No approved stores match this search or category. Try changing your filters.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear filters</button></div></section>'
         : liveCatalog.status === "ready"
-        ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>Stores are joining UNIVERY</h2></div></div><section class="live-empty-card"><div class="live-empty-art" aria-hidden="true"><span class="live-empty-bag">U</span><i></i><i></i></div><div><h3>No approved stores here yet</h3><p>We’re welcoming campus merchants. Once stores are approved, you’ll find their menus and services right here.</p><button class="btn btn-primary" onclick="App.setPage(\'profile\')">Register as a merchant <span aria-hidden="true">→</span></button></div></section></section>'
+        ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>Stores are joining UNIVERY</h2></div></div><section class="live-empty-card"><div class="live-empty-art" aria-hidden="true"><span class="live-empty-bag">U</span><i></i><i></i></div><div><h3>No approved stores here yet</h3><p>We’re welcoming campus merchants. Once stores are approved, you’ll find their menus and services right here.</p><div class="customer-empty-actions"><button class="btn btn-primary" onclick="App.refreshCatalog()">Check for stores</button><button class="text-link" onclick="App.setPage(\'profile\')">Register as a merchant <span aria-hidden="true">→</span></button></div></div></section></section>'
         : "";
     const productMore = isHome && products.length > visibleProducts.length
       ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">Browse all items <span aria-hidden="true">→</span></button>'
@@ -958,11 +967,37 @@
       showToast(safeCustomerError(error, "Could not reorder this purchase. Check your bag before trying again."));
     }
   }
+  function customerOrderPresentation(order) {
+    const statuses = {
+      awaiting_payment: ["Awaiting payment", "Complete your payment.", "action"],
+      placed: ["Order placed", "Your order is placed.", "active"],
+      merchant_accepted: ["Accepted by the store", "The store accepted your order.", "active"],
+      preparing: ["Preparing", "Your order is being prepared.", "active"],
+      ready_for_pickup: ["Ready for pickup", "Ready for pickup.", "active"],
+      rider_assigned: ["Rider assigned", "A rider has been assigned.", "active"],
+      picked_up: ["Picked up", "Your order has been picked up.", "active"],
+      in_transit: ["On the way", "Your order is on the way.", "active"],
+      arriving: ["Arriving", "Your rider is arriving.", "active"],
+      delivery_pending_confirmation: ["Awaiting your confirmation", "Confirm you received your order.", "action"],
+      delivered: ["Delivered", "Your order was delivered.", "complete"],
+      completed: ["Completed", "Your order is complete.", "complete"],
+      cancelled: ["Cancelled", "Your order was cancelled.", "terminal"],
+      rejected: ["Rejected", "Your order was not accepted.", "terminal"]
+    };
+    const [label, heading, tone] = Object.hasOwn(statuses, order.status)
+      ? statuses[order.status] : [String(order.status || "Status unavailable").replace(/_/g, " "), "Order details", "neutral"];
+    return { label, heading, tone };
+  }
+  function customerOrderBadge(order) {
+    const { label, tone } = customerOrderPresentation(order);
+    return '<span class="status-pill customer-order-status customer-status-' + tone + '"><span aria-hidden="true">' +
+      (tone === "complete" ? "✓" : tone === "action" ? "!" : tone === "terminal" ? "×" : "•") +
+      '</span>' + esc(label) + '</span>';
+  }
   function liveOrderCard(order) {
     const merchant = order.merchant_businesses || {};
     const items = order.order_items || [];
     const unpaid = order.payment_status !== "paid";
-    const status = ({ awaiting_payment: "Awaiting payment", placed: "New order", merchant_accepted: "Accepted", preparing: "Preparing", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned", picked_up: "Picked up", in_transit: "On the way", delivery_pending_confirmation: "Awaiting your confirmation", delivered: "Delivered", delivery_pending_confirmation: "Awaiting your confirmation", completed: "Completed", cancelled: "Cancelled" })[order.status] || order.status;
     const existingRefund = (liveRefundState.refunds || []).find(r => r.order_id === order.id && r.status !== "rejected");
     const refundAction = order.status === "cancelled" && order.payment_status === "paid" && !existingRefund ? '<button class="btn btn-secondary" onclick="App.requestRefund(&quot;' + esc(order.id) + '&quot;)">Request refund review</button>' : "";
     const reorderAction = ["delivered", "completed"].includes(order.status) ? '<button class="btn btn-secondary order-view" onclick="App.reorderOrder(&quot;' + esc(order.id) + '&quot;)">Order again</button>' : "";
@@ -971,7 +1006,7 @@
       : order.status === "delivery_pending_confirmation"
         ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.confirmDelivery(&quot;' + esc(order.id) + '&quot;)">Confirm I received it</button><small>Only confirm if the rider handed you the order.</small></div>'
         : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(&quot;' + esc(order.id) + '&quot;)">Track order ' + icon("arrow", 15) + '</button>' + refundAction;
-    return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong><span class="status-pill">' + esc(status) + '</span></div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + reorderAction + '</article>';
+    return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong>' + customerOrderBadge(order) + '</div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + reorderAction + '</article>';
   }
   function refundStatusSection() {
     if (liveRefundState.status === "loading" || liveRefundState.status === "idle") return '<section class="content-section"><div class="empty-state"><h3>Loading refund updates…</h3></div></section>';
@@ -1029,22 +1064,22 @@
     if (!order) return pageOrders();
     const merchant = order.merchant_businesses || {};
     const address = order.delivery_address_snapshot || {};
-    const statusNames = {
-      awaiting_payment: "Awaiting payment", placed: "Order placed", merchant_accepted: "Accepted by the store",
-      preparing: "Being prepared", ready_for_pickup: "Ready for pickup", rider_assigned: "Rider assigned",
-      picked_up: "Picked up", in_transit: "On the way", delivery_pending_confirmation: "Awaiting your confirmation", delivered: "Delivered", completed: "Completed", cancelled: "Cancelled"
-    };
+    const presentation = customerOrderPresentation(order);
     const steps = [
       ["awaiting_payment", "Awaiting payment"], ["placed", "Order placed"], ["merchant_accepted", "Store accepted"],
       ["preparing", "Preparing"], ["ready_for_pickup", "Ready for pickup"], ["rider_assigned", "Rider assigned"],
       ["picked_up", "Picked up"], ["in_transit", "On the way"], ["delivery_pending_confirmation", "Confirm receipt"], ["delivered", "Delivered"], ["completed", "Completed"]
     ];
     const events = order.order_events || [];
-    const currentIndex = steps.findIndex(([status]) => status === order.status);
+    const currentIndex = steps.findIndex(([status]) => status === (order.status === "arriving" ? "in_transit" : order.status));
     const timeline = steps.map(([status, label], index) => {
       const event = events.find((row) => row.to_status === status);
-      const stateClass = index < currentIndex ? "done" : index === currentIndex ? "current" : "";
-      return '<div class="timeline-step ' + stateClass + '"><span class="timeline-dot">' + (index < currentIndex ? icon("check", 13) : "") + '</span><div><strong>' + label + '</strong><p>' + (event ? fmtTime(event.created_at) : index === currentIndex ? "Current status" : "Up next") + '</p></div></div>';
+      const current = index === currentIndex;
+      const complete = Boolean(event) || (currentIndex >= 0 && index < currentIndex);
+      const stateClass = current ? "current" : complete ? "done" : "";
+      const description = event ? fmtTime(event.created_at) : current ? "Current status" : complete ? "Earlier stage" : "Up next";
+      if (currentIndex < 0 && !event) return "";
+      return '<div class="timeline-step ' + stateClass + '"' + (current ? ' aria-current="step"' : '') + '><span class="timeline-dot">' + (complete && !current ? icon("check", 13) : "") + '</span><div><strong>' + label + '</strong><p>' + description + '</p></div></div>';
     }).join("");
     const items = order.order_items || [];
     const paid = order.payment_status === "paid";
@@ -1060,11 +1095,13 @@
         ? '<img src="' + esc(riderPhotoUrl) + '" alt="' + esc(riderIdentity?.first_name || "Assigned rider") + ' profile photo" style="width:100%;height:100%;object-fit:cover;border-radius:50%">'
         : esc((riderIdentity?.first_name || "U").charAt(0).toUpperCase())) + '</div><div class="rider-copy"><small>YOUR ASSIGNED RIDER</small><strong>' + esc(riderIdentity?.first_name || "UNIVERY rider") + '</strong><span>' + esc(riderVehicle || (riderIdentity ? "Verified rider" : "Rider assigned · loading identity details")) + '</span></div></div>'
       : "";
-    const locationNote = order.assigned_rider_id && ["rider_assigned", "picked_up", "in_transit"].includes(order.status)
-      ? "A rider has been assigned. Their live GPS position will appear when active location sharing is available."
-      : "Live rider tracking starts when a rider accepts the delivery and shares GPS.";
-    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'orders\')">← Back to orders</button><div class="order-detail-heading"><div><span class="eyebrow">ORDER ' + esc(order.id.slice(0, 8).toUpperCase()) + '</span><h1>' + (paid ? "Your order is moving." : "Complete your payment.") + '</h1><p>' + esc(merchant.name || "Campus store") + " · " + fmtTime(order.created_at) + '</p></div><span class="status-pill">' + esc(statusNames[order.status] || order.status) + '</span></div>' + riderCard +
-      '<div class="order-detail-layout"><section class="detail-main"><div class="detail-panel tracking-panel"><div class="live-order-map-shell"><div class="live-order-map" id="order-map-' + esc(order.id) + '" role="img" aria-label="Map showing store pickup, delivery location and rider location"></div><p class="live-order-map-summary" id="order-map-' + esc(order.id) + '-summary">Loading campus map…</p></div><div class="tracking-content"><div class="tracking-title"><div><span class="eyebrow">ORDER PROGRESS</span><h2>' + esc(statusNames[order.status] || order.status) + '</h2></div></div><div class="timeline">' + timeline + '</div>' + (paid && order.assigned_rider_id && ["rider_assigned","picked_up","in_transit","arriving","delivery_pending_confirmation"].includes(order.status) ? '<div class=\"delivery-code-card\"><span class=\"code-lock\">' + icon("shield",18) + '</span><div><small>DELIVERY VERIFICATION</small><p>Only share your PIN with the assigned rider at handoff.</p><button class=\"btn btn-secondary\" onclick=\"App.showDeliveryCode(&quot;' + esc(order.id) + '&quot;)\">Reveal delivery PIN</button></div></div>' : '') + '</div></div>' +
+    const locationNote = ["delivered", "completed", "cancelled", "rejected"].includes(order.status)
+      ? "Live rider tracking has ended for this order."
+      : order.assigned_rider_id && ["rider_assigned", "picked_up", "in_transit", "arriving"].includes(order.status)
+        ? "A rider has been assigned. Their live GPS position will appear when active location sharing is available."
+        : "Live rider tracking starts when a rider accepts the delivery and shares GPS.";
+    return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'orders\')">← Back to orders</button><div class="order-detail-heading"><div><span class="eyebrow">ORDER ' + esc(order.id.slice(0, 8).toUpperCase()) + '</span><h1>' + presentation.heading + '</h1><p>' + esc(merchant.name || "Campus store") + " · " + fmtTime(order.created_at) + '</p></div>' + customerOrderBadge(order) + '</div>' + riderCard +
+      '<div class="order-detail-layout"><section class="detail-main"><div class="detail-panel tracking-panel"><div class="tracking-content"><div class="tracking-title"><div><span class="eyebrow">ORDER PROGRESS</span><h2>' + esc(presentation.label) + '</h2></div></div><div class="timeline">' + timeline + '</div>' + (paid && order.assigned_rider_id && ["rider_assigned","picked_up","in_transit","arriving","delivery_pending_confirmation"].includes(order.status) ? '<div class=\"delivery-code-card\"><span class=\"code-lock\">' + icon("shield",18) + '</span><div><small>DELIVERY VERIFICATION</small><p>Only share your PIN with the assigned rider at handoff.</p><button class=\"btn btn-secondary\" onclick=\"App.showDeliveryCode(&quot;' + esc(order.id) + '&quot;)\">Reveal delivery PIN</button></div></div>' : '') + '</div><div class="live-order-map-shell"><div class="live-order-map" id="order-map-' + esc(order.id) + '" role="img" aria-label="Map showing store pickup, delivery location and rider location"></div><p class="live-order-map-summary" id="order-map-' + esc(order.id) + '-summary">Loading campus map…</p></div><p class="customer-tracking-note">' + esc(locationNote) + '</p></div>' +
       '<div class="detail-panel"><div class="panel-title"><h2>Items</h2><span>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items</span></div>' + items.map((item) => '<div class="receipt-line"><span>' + esc(item.product_name) + ' <small>× ' + item.quantity + '</small></span><strong>' + money(Number(item.line_total_kobo || 0) / 100) + '</strong></div>').join("") + '<div class="receipt-line"><span>Delivery fee</span><strong>' + money(Number(order.delivery_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>UNIVERY service fee</span><strong>' + money(Number(order.service_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>VAT</span><strong>' + money(Number(order.service_fee_vat_kobo || 0) / 100) + '</strong></div><div class="receipt-line receipt-total"><span>Total</span><strong>' + money(Number(order.total_kobo || 0) / 100) + '</strong></div><small class="payment-note">' + (paid ? "Payment confirmed" : "Payment pending · fulfilment locked") + '</small>' + (!paid ? '<button class="btn btn-lime btn-full" onclick="App.payExistingOrder(\'' + esc(order.id) + '\')">Continue payment</button><button class="btn btn-secondary btn-full" onclick="App.cancelPendingOrder(\'' + esc(order.id) + '\')">Cancel unpaid order</button>' : '') + '</div></section>' +
       '<aside class="detail-side"><div class="detail-panel delivery-address"><div class="panel-title"><h2>Delivery to</h2>' + icon("pin", 18) + '</div><strong>' + esc(address.label || "Campus address") + '</strong><p>' + esc([address.address_line1, address.address_line2].filter(Boolean).join(" · ")) + '</p><small>' + esc(address.delivery_instructions || "") + '</small></div><div class="detail-panel"><div class="panel-title"><h2>Pickup from</h2>' + icon("store", 18) + '</div><strong>' + esc(merchant.name || "Campus store") + '</strong><p>' + esc(merchant.public_address || "Store pickup location not added yet") + '</p></div><div class="detail-panel help-panel"><span class="help-mark">' + icon("help", 20) + '</span><h3>Need a hand?</h3><p>Tell us what happened and we’ll look into it.</p><button class="text-link" onclick="App.openSupport(\'' + esc(order.id) + '\')">Get help with this order ' + icon("arrow", 15) + '</button></div></aside></div></main>';
   }
@@ -1647,9 +1684,14 @@
       const serviceFeeVat = Math.round(serviceFee * 0.075);
       const total = deliveryFee == null ? null : subtotal + deliveryFee + serviceFee + serviceFeeVat;
       const canCheckout = Boolean(address && quote?.eligible === true && subtotal > 0 && cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId && product.businessId === cart.businessId)));
-      const deliveryLabel = deliveryFee == null ? "Not available" : money(deliveryFee / 100);
+      const readinessNote = !address ? "Choose a delivery location above to continue."
+        : !cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId && product.businessId === cart.businessId)) ? "Remove unavailable items before checking out."
+        : !subtotal ? "Add an available item before checking out."
+        : quote?.eligible !== true ? (quote?.error || "Waiting for a delivery quote. Check your delivery location.")
+        : "";
+      const deliveryLabel = deliveryFee == null ? "Not yet quoted" : money(deliveryFee / 100);
       const totalLabel = total == null ? "Unavailable" : money(total / 100);
-      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '<div class="cart-totals"><div><span>Items</span><strong>' + money(subtotal / 100) + '</strong></div><div><span>Delivery · ' + esc(quote?.distance_km != null ? Number(quote.distance_km).toFixed(2) + ' km direct' : 'service coverage') + '</span><strong>' + deliveryLabel + '</strong></div><div><span>UNIVERY service fee</span><strong>' + money(serviceFee / 100) + '</strong></div><div><span>VAT (7.5%)</span><strong>' + money(serviceFeeVat / 100) + '</strong></div><div class="total-line"><span>Total</span><strong>' + totalLabel + '</strong></div></div>' + (quote?.eligible === true ? '' : '<p class="notice-card" role="status">' + esc(quote?.error || 'Checking delivery coverage…') + '</p>') + '<button class="btn btn-lime checkout-btn" type="button" onclick="App.checkoutCart(\'' + esc(cart.id) + '\')" ' + (canCheckout ? '' : 'disabled') + '>' + (canCheckout ? 'Continue to checkout · ' + totalLabel : 'Delivery quote required') + '</button></section>';
+      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '<div class="cart-totals"><div><span>Items</span><strong>' + money(subtotal / 100) + '</strong></div><div><span>Delivery · ' + esc(quote?.distance_km != null ? Number(quote.distance_km).toFixed(2) + ' km direct' : 'service coverage') + '</span><strong>' + deliveryLabel + '</strong></div><div><span>UNIVERY service fee</span><strong>' + money(serviceFee / 100) + '</strong></div><div><span>VAT (7.5%)</span><strong>' + money(serviceFeeVat / 100) + '</strong></div><div class="total-line"><span>Total</span><strong>' + totalLabel + '</strong></div></div>' + (readinessNote ? '<p class="notice-card customer-checkout-note" role="status">' + esc(readinessNote) + '</p>' : '') + '<button class="btn btn-lime checkout-btn" type="button" onclick="App.checkoutCart(\'' + esc(cart.id) + '\')" ' + (canCheckout ? '' : 'disabled') + '>' + (canCheckout ? 'Continue to checkout · ' + totalLabel : !address ? 'Delivery location required' : quote?.eligible !== true ? 'Delivery quote required' : 'Checkout unavailable') + '</button></section>';
     }).join("");
     const body = liveCartState.status === "loading" || liveCartState.status === "idle"
       ? '<div class="empty-state drawer-empty"><h3>Loading your bag</h3><p>Your saved items are being loaded securely.</p></div>'
@@ -1657,8 +1699,8 @@
         ? '<div class="notice-card" role="alert"><h3>We could not load your bag</h3><p>' + esc(liveCartState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshCustomerData(true)">Try again</button></div>'
         : count ? '<div class="cart-items live-cart-items">' + cartContents + '</div>'
           : '<div class="empty-state drawer-empty"><span class="empty-illustration">' + icon("bag", 24) + '</span><h3>Your bag is empty</h3><p>Add a product from a live campus store. Your bag will be saved to your account.</p><button class="btn btn-lime" onclick="App.closeDrawer();App.setPage(\'explore\')">Explore campus</button></div>';
-    const delivery = count && liveCartState.status === "ready" ? '<div class="cart-checkout live-cart-summary"><div class="cart-address"><span>' + icon("pin", 17) + '</span><div><small>DELIVERY LOCATION</small><strong>' + esc(address ? address.label : "No location selected") + '</strong><p>' + esc(address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a campus delivery location") + '</p></div><button type="button" onclick="App.openAddresses()">Manage</button></div><p class="demo-disclaimer">Secure Paystack checkout · Test mode. Each store is checked out separately.</p></div>' : "";
-    return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag"><div class="drawer-head"><div><span class="eyebrow">YOUR CAMPUS PICKS</span><h2>Your bag <span>(' + count + ')</span></h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close bag">' + icon("close", 20) + '</button></div>' + body + delivery + '</aside>';
+    const delivery = count && liveCartState.status === "ready" ? '<div class="cart-checkout live-cart-summary"><div class="cart-address"><span>' + icon("pin", 17) + '</span><div><small>DELIVERY LOCATION</small><strong>' + esc(address ? address.label : "No location selected") + '</strong><p>' + esc(address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a campus delivery location") + '</p></div><button type="button" onclick="App.openAddresses()">' + (address ? "Change" : "Add location") + '</button></div><p class="demo-disclaimer">Paystack checkout · Test mode. Review each store total and check out separately.</p></div>' : "";
+    return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer cart-drawer customer-cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag"><div class="drawer-head"><div><span class="eyebrow">YOUR CAMPUS PICKS</span><h2>Your bag <span>(' + count + ')</span></h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close bag">' + icon("close", 20) + '</button></div>' + delivery + body + '</aside>';
   }
   function renderAddressDrawer() {
     const addresses = liveAddressState.addresses;
@@ -1696,7 +1738,7 @@
     const releaseBanner = runtime.preview
       ? '<div class="release-banner preview-banner"><strong>Sample marketplace</strong><span>Browse sample stores and listings. No real orders or payments.</span><div class="preview-actions"><button type="button" onclick="App.openAuth(\'login\')">Sign in</button><button type="button" class="preview-signup" onclick="App.openAuth(\'register\')">Create account</button></div></div>'
       : "";
-    host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell"><div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
+    host.innerHTML = renderHeader() + releaseBanner + '<div class="app-shell' + (data.mode === 'customer' ? ' customer-app-shell' : '') + '"><div class="main-column">' + renderPage() + '<footer class="footer-note"><span>UNIVERY · Campus life, made easier</span><span>' + esc(data.campus) + '</span></footer></div></div>' + renderBottomNav() + renderDrawer() + (data.toast ? '<div class="toast-message" role="status">' + icon("check", 17) + esc(data.toast) + "</div>" : "");
     if (activeId) {
       const input = document.getElementById(activeId);
       if (input) {

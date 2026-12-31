@@ -1,0 +1,20 @@
+/* Account presentation only. Scope every rule to the authentication shell. */
+.auth-shell .auth-form{gap:15px}
+.auth-shell .auth-form-section{display:grid;gap:13px;min-width:0}
+.auth-shell .auth-form-section+.auth-form-section{padding-top:15px;border-top:1px solid var(--u-line,#dfe1d7)}
+.auth-shell .auth-form-section-label{font-size:13px;font-weight:780;color:var(--u-text-2,#56584e);letter-spacing:.02em}
+.auth-shell .auth-field{min-width:0;gap:6px}
+.auth-shell .auth-field label,.auth-shell .auth-field legend{font-size:13px;font-weight:700;line-height:1.4}
+.auth-shell .auth-field input,.auth-shell .auth-field select{min-height:49px;font-size:15px!important}
+.auth-shell .auth-field .auth-field-error,.auth-shell .auth-form>.auth-field-error{font-size:12px;line-height:1.45;margin:0;color:#9b3329;overflow-wrap:anywhere}
+.auth-shell .auth-form .auth-field-error[hidden]{display:none}
+.auth-shell .auth-card-inner .auth-field input[aria-invalid="true"],.auth-shell .auth-card-inner .auth-field select[aria-invalid="true"]{border-color:#b8483b!important;box-shadow:0 0 0 1px #b8483b}
+.auth-shell .auth-card-inner .auth-reveal{min-width:44px;padding-inline:8px;font-size:12px}
+.auth-shell .auth-card-inner .auth-policy-consent{padding:12px;border:1px solid var(--u-line,#dfe1d7);border-radius:12px;background:var(--u-surface-2,#f8f8f3)}
+.auth-shell .auth-card-inner .auth-check{font-size:13px!important;line-height:1.5}
+.auth-shell .auth-card-inner .auth-inline-link,.auth-shell .auth-card-inner .auth-link{font-size:13px!important;min-height:36px}
+.auth-shell .auth-card-inner .auth-message[data-kind="error"],.auth-shell .auth-card-inner .auth-message[data-kind="success"]{font-size:13px;line-height:1.55;padding:12px;border-radius:10px}
+.auth-shell .auth-card-inner .auth-submit{min-height:50px!important}
+html[data-theme="dark"] .auth-shell .auth-card-inner .auth-field input[aria-invalid="true"],html[data-theme="dark"] .auth-shell .auth-card-inner .auth-field select[aria-invalid="true"]{border-color:#ffb9a9!important;box-shadow:0 0 0 1px #ffb9a9}
+html[data-theme="dark"] .auth-shell .auth-card-inner .auth-field-error{color:#ffb9a9!important}
+@media(max-width:760px),(pointer:coarse){.auth-shell .auth-card-inner .auth-field input,.auth-shell .auth-card-inner .auth-field select{font-size:16px!important}}
