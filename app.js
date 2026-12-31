@@ -147,6 +147,8 @@
   let ambassadorCampaignState = { status: "idle", campaigns: [], error: "", userId: null };
   let ambassadorLoadUser = null;
   let commerceLoadKey = "";
+  let commerceRevision = 0;
+  const pendingCheckouts = new Set();
   let customerOrdersChannel = null;
   let customerOrdersChannelUser = null;
   let customerOrderRefreshTimer = null;
@@ -323,10 +325,10 @@
       '<button class="brand" onclick="App.setPage(\'home\')" aria-label="UNIVERY home"><span class="brand-mark"><span></span><span></span><span></span></span><span>univery</span></button>' +
       renderNav() +
       '<div class="top-actions"><button class="campus-select" onclick="App.toggleCampus()" aria-label="Change campus" title="Change campus">' + icon("pin", 16) + '<span><small>CAMPUS</small><strong>' + esc(data.campus.replace("University of Port Harcourt · ", "")) + "</strong></span></button>" +
-      '<div class="header-search">' + icon("search", 18) + '<input id="global-search" aria-label="Search campus" placeholder="Food, groceries, errands…" value="' + esc(data.search) + '" oninput="App.searchFor(this.value)"></div>' +
+      (data.mode === "customer" ? '<div class="header-search">' + icon("search", 18) + '<input id="global-search" aria-label="Search campus" placeholder="Food, groceries, errands…" value="' + esc(data.search) + '" oninput="App.searchFor(this.value)"></div>' : "") +
       '<button class="icon-btn notification-btn" onclick="App.setPage(\'activity\')" aria-label="Notifications">' + icon("bell", 19) + (notifCount ? '<span class="count-dot">' + notifCount + "</span>" : "") + "</button>" + cart +
       renderAccountMenu() + "</div></div></header>" +
-      '<div class="mobile-search">' + icon("search", 18) + '<input id="global-search-mobile" aria-label="Search campus" placeholder="Find food, shops and more" value="' + esc(data.search) + '" oninput="App.searchFor(this.value)"></div>' +
+      (data.mode === "customer" ? '<div class="mobile-search">' + icon("search", 18) + '<input id="global-search-mobile" aria-label="Search campus" placeholder="Find food, shops and more" value="' + esc(data.search) + '" oninput="App.searchFor(this.value)"></div>' : "") +
       (selected && data.mode === "customer" && !["COMPLETED", "CANCELLED", "REJECTED"].includes(selected.status) ? '<button class="live-order-strip" onclick="App.openOrder(\'' + selected.id + '\')"><span class="live-pulse"></span><span>Your order · ' + esc(statusLabel(selected.status)) + '</span><strong>Track ' + icon("arrow", 16) + "</strong></button>" : "");
   }
   function renderBottomNav() {
@@ -383,9 +385,10 @@
   function liveProductCard(product) {
     const category = liveCatalog.categories.find((item) => item.id === product.categoryId);
     const isFavorite = liveFavoritesState.favorites.some(item => item.product_id === product.id);
-    const imageMarkup = isSafeCloudinaryImageUrl(product.imagePath)
-      ? '<img class="live-product-photo" loading="lazy" decoding="async" alt="' + esc(product.name) + '" src="' + esc(product.imagePath) + '" onerror="this.remove()"><span class="live-product-image-fallback">' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span>'
-      : '<span>' + esc((category?.name || "Campus item").slice(0, 1).toUpperCase()) + '</span>';
+    const fallback = '<span class="live-product-image-fallback" aria-hidden="true">' + icon("bag", 26) + '</span>';
+    const imageMarkup = (isSafeCloudinaryImageUrl(product.imagePath)
+      ? '<img class="live-product-photo" loading="lazy" decoding="async" alt="' + esc(product.name) + '" src="' + esc(product.imagePath) + '" onerror="this.remove()">'
+      : "") + fallback;
     return '<article class="product-card live-product-card"><button class="product-art live-product-art" type="button" onclick="App.openProduct(\'' + esc(product.id) + '\')" aria-label="View ' + esc(product.name) + '">' + imageMarkup + '</button><div class="product-info"><button class="product-name-text live-product-name" type="button" onclick="App.openProduct(\'' + esc(product.id) + '\')">' + esc(product.name) + '</button><span class="product-merchant">' + esc(product.businessName) + (category ? " · " + esc(category.name) : "") + '</span><p class="live-product-description">' + esc(product.description || "") + '</p><div class="product-price-row"><strong>' + esc(product.price) + '</strong><button class="add-mini" type="button" onclick="App.addToCart(\'' + esc(product.id) + '\')" aria-label="Add ' + esc(product.name) + ' to bag" title="Add to your saved bag">' + icon("plus", 16) + '</button></div></div></article>';
   }
   function liveCatalogView() {
@@ -794,7 +797,9 @@
         return left.distanceKm - right.distanceKm;
       });
       liveCatalog = { ...result, businesses, status: "ready", error: "" };
-      void refreshCustomerData();
+      // Rebuild store-scoped bags after catalogue arrival, including when a
+      // visitor opened the bag while the initial catalogue was still loading.
+      void refreshCustomerData(true);
     } catch (error) {
       if (runtime.preview || runtime.user?.id !== userId) return;
       liveCatalog = { ...liveCatalog, status: "error", error: safeCustomerError(error, "We could not load the marketplace.") };
@@ -809,6 +814,9 @@
     if (!service || !userId || !campusId) return;
     const loadKey = userId + ":" + campusId;
     if (!force && commerceLoadKey === loadKey && liveAddressState.status !== "idle" && liveCartState.status !== "idle") return;
+    // A customer can change addresses while the same campus is refreshing.
+    // Only the most recent request may publish its cart or delivery fees.
+    const revision = ++commerceRevision;
     commerceLoadKey = loadKey;
     if (liveAddressState.status === "idle" || force) liveAddressState = { ...liveAddressState, status: "loading", error: "" };
     if (liveCartState.status === "idle" || force) liveCartState = { ...liveCartState, status: "loading", error: "" };
@@ -820,7 +828,7 @@
       service.listOrders({ userId }),
       service.listMyRefundRequests({ userId })
     ]);
-    if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey) return;
+    if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey || revision !== commerceRevision) return;
     liveAddressState = addressesResult.status === "fulfilled"
       ? { status: "ready", addresses: addressesResult.value, error: "" }
       : { status: "error", addresses: [], error: addressesResult.reason?.message || "Could not load your saved delivery locations." };
@@ -845,7 +853,7 @@
           return [cart.id, { eligible: false, error: "Delivery is not available at this pin yet. The store must have an accurate GPS pin and your address must be inside an active UNIVERY delivery zone." }];
         }
       }));
-      if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey) return;
+      if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey || revision !== commerceRevision) return;
       liveCartState = { ...liveCartState, quotes: Object.fromEntries(quotePairs) };
     }
     render();
@@ -1600,9 +1608,9 @@
     if (!route || !availableModes().includes(route.mode)) return;
     const pages = {
       customer: ["home", "explore", "merchant", "product", "orders", "order", "messages", "activity", "favorites", "profile"],
-      merchant: ["overview", "orders", "messages", "products", "store", "earnings"],
-      rider: ["overview", "home", "deliveries", "messages", "earnings", "activity", "profile"],
-      ambassador: ["overview", "campaigns", "referrals", "messages", "earnings", "profile"],
+      merchant: ["overview", "orders", "messages", "products", "store", "earnings", "reviews", "zones", "help", "activity"],
+      rider: ["overview", "home", "deliveries", "messages", "earnings", "activity", "profile", "help"],
+      ambassador: ["overview", "campaigns", "referrals", "messages", "earnings", "profile", "activity"],
       admin: ["overview", "orders", "campus", "people"]
     };
     if (!pages[route.mode]?.includes(route.page)) return;
@@ -1613,9 +1621,15 @@
     render();
   }
   function renderPage() {
+    if (!runtime.preview && data.mode !== "admin" && data.page === "activity") return pageActivity();
     if (!runtime.preview && (data.mode === "merchant" || data.mode === "rider") && data.page !== "messages" && window.UNIVERY_PARTNER_WORKSPACE) return window.UNIVERY_PARTNER_WORKSPACE.render(data.mode, data.page);
     if (!runtime.preview && data.page === "messages" && data.mode !== "admin") return renderChatPage();
     if (!runtime.preview && data.mode === "admin") return pageAdminUnavailable();
+    if (data.mode === "ambassador" && (runtime.preview || (runtime.roles || []).includes("influencer"))) {
+      const pages = { campaigns: pageAmbassadorCampaigns, referrals: pageAmbassadorReferrals,
+        earnings: pageAmbassadorEarnings, profile: pageProfile };
+      return Object.hasOwn(pages, data.page) ? pages[data.page]() : pageAmbassador();
+    }
     if (!runtime.preview && data.mode !== "customer") return connectedRoleNotice();
     if (!runtime.preview && data.mode === "customer") {
       if (data.page === "merchant") return liveMerchantView();
@@ -1634,7 +1648,7 @@
     if (data.mode === "rider") return ({ overview: pageRiderHome, home: pageRiderHome, deliveries: pageDeliveries, messages: renderChatPage, earnings: pageEarnings, activity: pageActivity, profile: pageProfile })[data.page]?.() || pageRiderHome();
     if (data.mode === "merchant") return ({ overview: pageMerchantOverview, orders: pageMerchantOverview, messages: renderChatPage, products: pageProducts, store: pageStore, earnings: pageEarnings })[data.page]?.() || pageMerchantOverview();
     if (data.mode === "admin") return ({ overview: pageAdminOverview, orders: pageAdminOrders, campus: pageAdminCampus, people: pageAdminPeople })[data.page]?.() || pageAdminOverview();
-    return ({ overview: pageAmbassador, campaigns: pageAmbassadorCampaigns, referrals: pageAmbassadorReferrals, earnings: pageAmbassadorEarnings, profile: pageProfile })[data.page]?.() || pageAmbassador();
+    return connectedRoleNotice();
   }
   function pageAdminUnavailable() {
     return '<main class="page-content"><section class="notice-card"><span class="eyebrow">SECURE ADMIN ACCESS</span><h1>Operations tools are not connected yet</h1><p>This account has an approved administrator role. Live user, order, finance, and campus operations screens are not available in this release, so local preview records are hidden.</p><button class="btn btn-secondary" onclick="App.exitAdminConsole()">Return to your account</button></section></main>';
@@ -1670,8 +1684,8 @@
         const name = product?.name || "Unavailable product";
         const price = product ? '<span>' + esc(product.price) + '</span>' : '<span class="cart-item-unavailable">This product is no longer available</span>';
         const thumb = product && isSafeCloudinaryImageUrl(product.imagePath)
-          ? '<span class="cart-item-art live-cart-art has-photo"><img src="' + esc(product.imagePath) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>'
-          : '<span class="cart-item-art live-cart-art" aria-hidden="true">' + esc(name.slice(0, 1).toUpperCase()) + '</span>';
+          ? '<span class="cart-item-art live-cart-art has-photo"><img src="' + esc(product.imagePath) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' + icon("bag", 22) + '</span>'
+          : '<span class="cart-item-art live-cart-art" aria-hidden="true">' + icon("bag", 22) + '</span>';
         return '<article class="cart-item">' + thumb + '<div class="cart-item-copy"><strong>' + esc(name) + '</strong><small>' + esc(store?.name || "Campus store") + '</small>' + price + '</div><div class="qty-control"><button type="button" onclick="App.changeQty(\'' + esc(item.id) + '\',-1,\'' + esc(cart.id) + '\')" aria-label="Decrease ' + esc(name) + ' quantity">' + icon("minus", 14) + '</button><strong>' + item.quantity + '</strong><button type="button" onclick="App.changeQty(\'' + esc(item.id) + '\',1,\'' + esc(cart.id) + '\')" aria-label="Increase ' + esc(name) + ' quantity">' + icon("plus", 14) + '</button></div></article>';
       }).join("");
       const subtotal = cart.items.reduce((sum, item) => {
@@ -1691,7 +1705,8 @@
         : "";
       const deliveryLabel = deliveryFee == null ? "Not yet quoted" : money(deliveryFee / 100);
       const totalLabel = total == null ? "Unavailable" : money(total / 100);
-      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + cart.items.reduce((sum, item) => sum + item.quantity, 0) + ' items</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '<div class="cart-totals"><div><span>Items</span><strong>' + money(subtotal / 100) + '</strong></div><div><span>Delivery · ' + esc(quote?.distance_km != null ? Number(quote.distance_km).toFixed(2) + ' km direct' : 'service coverage') + '</span><strong>' + deliveryLabel + '</strong></div><div><span>UNIVERY service fee</span><strong>' + money(serviceFee / 100) + '</strong></div><div><span>VAT (7.5%)</span><strong>' + money(serviceFeeVat / 100) + '</strong></div><div class="total-line"><span>Total</span><strong>' + totalLabel + '</strong></div></div>' + (readinessNote ? '<p class="notice-card customer-checkout-note" role="status">' + esc(readinessNote) + '</p>' : '') + '<button class="btn btn-lime checkout-btn" type="button" onclick="App.checkoutCart(\'' + esc(cart.id) + '\')" ' + (canCheckout ? '' : 'disabled') + '>' + (canCheckout ? 'Continue to checkout · ' + totalLabel : !address ? 'Delivery location required' : quote?.eligible !== true ? 'Delivery quote required' : 'Checkout unavailable') + '</button></section>';
+      const itemCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+      return '<section class="live-cart-store"><div class="panel-title"><h3>' + esc(store?.name || "Campus store") + '</h3><span>' + itemCount + (itemCount === 1 ? ' item' : ' items') + '</span></div>' + (items || '<p class="cart-item-unavailable">This store bag is empty.</p>') + '<div class="cart-totals"><div><span>Items</span><strong>' + money(subtotal / 100) + '</strong></div><div><span>Delivery · ' + esc(quote?.distance_km != null ? Number(quote.distance_km).toFixed(2) + ' km direct' : 'service coverage') + '</span><strong>' + deliveryLabel + '</strong></div><div><span>UNIVERY service fee</span><strong>' + money(serviceFee / 100) + '</strong></div><div><span>VAT (7.5%)</span><strong>' + money(serviceFeeVat / 100) + '</strong></div><div class="total-line"><span>Total</span><strong>' + totalLabel + '</strong></div></div>' + (readinessNote ? '<p class="notice-card customer-checkout-note" role="status">' + esc(readinessNote) + '</p>' : '') + '<button class="btn btn-lime checkout-btn" type="button" onclick="App.checkoutCart(\'' + esc(cart.id) + '\')" ' + (canCheckout ? '' : 'disabled') + '>' + (canCheckout ? 'Continue to checkout · ' + totalLabel : !address ? 'Delivery location required' : quote?.eligible !== true ? 'Delivery quote required' : 'Checkout unavailable') + '</button></section>';
     }).join("");
     const body = liveCartState.status === "loading" || liveCartState.status === "idle"
       ? '<div class="empty-state drawer-empty"><h3>Loading your bag</h3><p>Your saved items are being loaded securely.</p></div>'
@@ -1923,8 +1938,14 @@
     if (!data.selectedAddress) { openAddresses(); return showToast("Add a delivery location before checkout."); }
     const store = liveCatalog.businesses.find((business) => business.id === cart.businessId);
     if (!store) return showToast("This store is no longer available.");
+    if (pendingCheckouts.has(cartId)) return;
+    if (liveCartState.status !== "ready" || liveCartState.quotes[cartId]?.eligible !== true) {
+      return showToast("Wait for a delivery quote before checkout.");
+    }
     const allProductsAvailable = cart.items.every((item) => liveCatalog.products.some((product) => product.id === item.productId && product.businessId === cart.businessId));
     if (!allProductsAvailable) return showToast("Remove unavailable products before checkout.");
+    pendingCheckouts.add(cartId);
+    let orderCreated = false;
     try {
       data.drawer = "";
       render();
@@ -1934,6 +1955,7 @@
         cartId: cart.id,
         addressId: data.selectedAddress
       });
+      orderCreated = true;
       const { data: sessionData, error: sessionError } = await window.UNIVERY_SUPABASE.auth.getSession();
       if (sessionError || !sessionData?.session?.access_token) throw new Error("Your sign-in session expired. Sign in again to continue.");
       const response = await fetch("/api/paystack/initialize", {
@@ -1943,14 +1965,20 @@
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.authorizationUrl) {
-        await refreshCustomerData(true);
-        data.page = "orders";
-        render();
         throw new Error(result.error || "Your order was saved, but payment could not start. Continue payment from Orders.");
       }
       window.location.assign(result.authorizationUrl);
     } catch (error) {
-      showToast(safeCustomerError(error, "Could not start checkout. Please try again."));
+      if (orderCreated) {
+        data.page = "orders";
+        await refreshCustomerData(true);
+        render();
+      }
+      showToast(safeCustomerError(error, orderCreated
+        ? "Order saved. Continue payment from Orders."
+        : "Could not start checkout. Please try again."));
+    } finally {
+      pendingCheckouts.delete(cartId);
     }
   }
   async function cancelPendingOrder(orderId) {

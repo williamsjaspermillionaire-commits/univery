@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useScreenLoad } from "../../lib/useScreenLoad";
+import { useCallback, useState } from "react";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -110,7 +111,7 @@ export default function OnboardingScreen() {
     }
   }, [router]);
 
-  useEffect(() => { void loadSetup(); }, [loadSetup]);
+  useScreenLoad(loadSetup);
 
   const togglePreference = (preference: Preference) => {
     setSelectedPreferences((selected) => selected.includes(preference)
@@ -289,9 +290,15 @@ export default function OnboardingScreen() {
                 <Text style={styles.policyTitle}>{POLICY_COPY[expandedPolicy].title}</Text>
                 <Text style={styles.copy}>{POLICY_COPY[expandedPolicy].version}</Text>
                 <Text style={styles.copy}>{POLICY_COPY[expandedPolicy].intro}</Text>
-                {POLICY_COPY[expandedPolicy].points.map((point) => (
-                  <Text key={point} style={styles.policyPoint}>• {point}</Text>
+                {POLICY_COPY[expandedPolicy].sections.map(([heading, paragraphs]) => (
+                  <View key={String(heading)}>
+                    <Text accessibilityRole="header" style={styles.policyTitle}>{heading}</Text>
+                    {Array.isArray(paragraphs) && paragraphs.map((paragraph) => (
+                      <Text key={paragraph} style={styles.policyPoint}>{paragraph}</Text>
+                    ))}
+                  </View>
                 ))}
+                <Text style={styles.copy}>{POLICY_COPY[expandedPolicy].launchNote}</Text>
               </View>
             ) : null}
           </View>

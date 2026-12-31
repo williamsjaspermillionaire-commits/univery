@@ -32,7 +32,7 @@ html[data-theme="dark"]{
  html[data-theme="system"]{color-scheme:dark;--u-bg:#171816;--u-surface:#222420;--u-surface-2:#292B26;--u-text:#F5F5EF;--u-text-2:#C3C5BC;--u-text-3:#9B9E94;--u-line:rgba(255,255,255,.10);--u-line-strong:rgba(255,255,255,.17);--u-glass:rgba(29,31,28,.78);--u-glass-line:rgba(255,255,255,.10);--u-shadow-sm:0 2px 12px rgba(0,0,0,.12);--u-shadow:0 12px 36px rgba(0,0,0,.28);--u-shadow-float:0 18px 55px rgba(0,0,0,.42)}
 }
 html,body{background:var(--u-bg)!important;color:var(--u-text)!important}
-body{font-family:Inter,"Manrope","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:450;letter-spacing:-.012em}
+body{font-family:var(--sans);font-weight:450;letter-spacing:-.012em}
 h1,h2,h3,h4,h5,strong,b,.brand,.auth-brand{font-weight:750;letter-spacing:-.035em}
 p,small,label,span{ text-rendering:optimizeLegibility}
 a{color:inherit}
@@ -91,8 +91,8 @@ button:active{transform:scale(.98)}
 @media(max-width:760px){.admin-menu-toggle{position:fixed!important;top:12px!important;left:12px!important;z-index:45!important;border-radius:999px!important;padding:10px 14px!important}.admin-main{padding-top:70px!important}.admin-menu-drawer{width:min(88vw,340px)!important}.mobile-nav{display:none!important}}
 
 /* Bridge legacy application tokens into the new design system */
-:root,html[data-theme="light"],html[data-theme="system"]{--lime:var(--u-lime);--ink:var(--u-ink);--ivory:var(--u-bg);--white:var(--u-surface);--muted:var(--u-text-2);--line:var(--u-line);--line-dark:var(--u-line-strong);--soft:var(--u-surface-2);--shadow:var(--u-shadow);--sans:Inter,"Manrope",system-ui,sans-serif;--display:Manrope,Inter,system-ui,sans-serif}
-html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u-bg);--white:var(--u-surface);--muted:var(--u-text-2);--line:var(--u-line);--line-dark:var(--u-line-strong);--soft:var(--u-surface-2);--shadow:var(--u-shadow);--sans:Inter,"Manrope",system-ui,sans-serif;--display:Manrope,Inter,system-ui,sans-serif}
+:root,html[data-theme="light"],html[data-theme="system"]{--lime:var(--u-lime);--ink:var(--u-ink);--ivory:var(--u-bg);--white:var(--u-surface);--muted:var(--u-text-2);--line:var(--u-line);--line-dark:var(--u-line-strong);--soft:var(--u-surface-2);--shadow:var(--u-shadow);--sans:"UNIVERY Manrope",system-ui,sans-serif;--display:"UNIVERY Manrope",system-ui,sans-serif}
+html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u-bg);--white:var(--u-surface);--muted:var(--u-text-2);--line:var(--u-line);--line-dark:var(--u-line-strong);--soft:var(--u-surface-2);--shadow:var(--u-shadow);--sans:"UNIVERY Manrope",system-ui,sans-serif;--display:"UNIVERY Manrope",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){html[data-theme="system"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u-bg);--white:var(--u-surface);--muted:var(--u-text-2);--line:var(--u-line);--line-dark:var(--u-line-strong);--soft:var(--u-surface-2);--shadow:var(--u-shadow)}}
 
 /* Phase 1 polish: alignment, consistent surfaces, restrained brand accents */
@@ -180,7 +180,6 @@ html[data-theme="dark"]{--lime:var(--u-lime);--ink:var(--u-text);--ivory:var(--u
 
 /* Partner workspaces: shared responsive glass surfaces */
 .partner-workspace{color:var(--u-text)!important;background:transparent!important;max-width:1440px!important;margin-inline:auto!important;padding:clamp(14px,3vw,34px)!important}
-.partner-workspace.merchant .partner-tabs{display:none!important}
 .partner-review-notice,.partner-operation-notice,.partner-overview-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:14px;padding:16px 18px;border:1px solid var(--u-line);border-radius:18px;background:var(--u-surface);color:var(--u-text)}
 .partner-review-notice span,.partner-operation-notice span,.partner-overview-summary p{color:var(--u-text-2);line-height:1.5}
 .partner-review-notice{border-color:color-mix(in srgb,var(--u-lime) 55%,var(--u-line));background:color-mix(in srgb,var(--u-lime) 12%,var(--u-surface))}

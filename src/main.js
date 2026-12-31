@@ -1,3 +1,4 @@
+import "./accessibility.js";
 import "./pwa.js";
 import "./motion-effects.js";
 import { firebaseApp } from "./firebase.js";

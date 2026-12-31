@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -7,7 +7,6 @@ import {
   Text,
   TextInput,
 } from "react-native";
-import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../providers/auth-provider";
 import { supabase } from "../lib/supabase";

@@ -1,0 +1,195 @@
+/* Shared interaction and reading surfaces across the web workspaces. */
+:root {
+  --control-focus:#2264ae;
+  --panel-rule:color-mix(in srgb,var(--u-text) 12%,var(--u-surface));
+  --panel-tint:color-mix(in srgb,var(--u-lime) 12%,var(--u-surface));
+  --u-text-3:#63655c;
+}
+html[data-theme=dark] { --control-focus:#ccff69; --u-text-3:#b2b6aa }
+body :is(a,button,summary,select,input,textarea,[tabindex]):focus-visible {
+  outline:3px solid var(--control-focus);
+  outline-offset:3px;
+  scroll-margin-block:90px;
+}
+body :is(.univery-airdrop-sticky,.partner-hero,.live-hero) :focus-visible {
+  outline:3px solid white;
+  box-shadow:0 0 0 6px #112440;
+}
+:is(.public-site,.page-content,.partner-workspace,.admin-main,.auth-card) :is(h1,h2,h3) {
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.public-site .public-header {
+  background:var(--u-glass);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--u-line);
+  padding:8px 0;
+}
+.public-site .public-brand,.public-site .public-nav {
+  box-shadow:none;
+  background:var(--u-surface);
+  border:1px solid var(--panel-rule);
+  color:var(--u-text);
+}
+.public-site .public-brand {min-height:52px;font-weight:850;font-size:20px;letter-spacing:-1px}
+.public-site .public-nav>a {color:var(--u-text-2);font-weight:650}
+.public-site .public-nav>a:is(:hover,[aria-current=page],.active) {
+  color:var(--u-ink);background:var(--u-lime);
+}
+.public-site :is(.public-service-card,.public-step):not(.public-service-featured) {
+  background:var(--u-surface);
+  color:var(--u-text);
+  border-color:var(--panel-rule);
+}
+.public-site .public-service-card:not(.public-service-featured) p{color:var(--u-text-2)}
+.auth-shell .auth-card-inner {min-width:0}
+.auth-shell .auth-field :is(input,select,textarea) {
+  border-radius:14px;
+  min-height:48px;
+  background:var(--u-surface);
+  color:var(--u-text);
+  caret-color:var(--control-focus);
+}
+.auth-shell .auth-field:focus-within label{color:var(--control-focus)}
+.auth-shell .auth-field-error {line-height:1.45;overflow-wrap:anywhere}
+html[data-theme=dark] .auth-field-error {color:#ffa9a9}
+:is(.page-content,.partner-workspace,.admin-main,.customer-cart-drawer)
+:is(.detail-panel,.order-card,.partner-section,.partner-metric,.admin-card,.live-cart-store,.merchant-card,.product-card) {
+  min-width:0;
+  border:1px solid var(--panel-rule);
+  box-shadow:0 3px 12px #0c1b2710;
+  overflow-wrap:anywhere;
+}
+.live-product-card .live-product-art:not(:has(img)),
+.live-merchant-card .live-merchant-art:not(:has(.live-merchant-photo)) {
+  background:radial-gradient(ellipse at 80% 100%,#9ebb7936,transparent 65%),
+    repeating-linear-gradient(135deg,transparent 0 16px,var(--u-line) 16px 17px),var(--panel-tint)!important;
+}
+.live-product-card .add-mini {min-width:40px;min-height:40px}
+.live-product-card .product-info {display:flex;flex-direction:column;min-width:0}
+.live-product-card .product-price-row {margin-top:auto;flex-wrap:wrap;gap:6px}
+.live-product-card .live-product-name {text-align:start;overflow-wrap:anywhere}
+.live-product-card .product-merchant {color:var(--u-text-2)}
+:is(.product-price-row,.cart-total,.receipt-line,.partner-metric,.admin-order-table,.order-card) {
+  font-variant-numeric:tabular-nums;
+}
+.customer-cart-drawer .live-cart-art {background:var(--panel-tint);color:var(--u-text)}
+.live-cart-art img+svg {display:none}
+.customer-cart-drawer :is(.cart-item-copy,.cart-address>div,.panel-title h3){min-width:0;overflow-wrap:anywhere}
+.customer-cart-drawer .live-cart-summary {
+  background:var(--panel-tint);
+  border:1px solid var(--panel-rule);
+  border-radius:18px;
+}
+.customer-cart-drawer .checkout-btn{min-height:48px;white-space:normal;height:auto;line-height:1.4}
+.customer-cart-drawer .checkout-btn:disabled{background:var(--u-surface-2);color:var(--u-text-2);opacity:1}
+.page-content .tracking-panel [aria-current=step],.page-content .ambassador-campaign-card {
+  border-inline-start:4px solid #82af21;
+  padding-inline-start:16px;
+}
+.partner-workspace .partner-tabs {
+  max-width:100%;
+  scroll-padding:12px;
+  scrollbar-width:thin;
+  overscroll-behavior-inline:contain;
+}
+.partner-workspace .partner-tabs button{min-height:44px;flex-shrink:0}
+.partner-workspace .partner-metric strong{letter-spacing:-.045em;overflow-wrap:anywhere}
+.partner-workspace :is(.partner-order-head,.partner-order-foot,.partner-product-actions,.partner-hero-actions),
+.admin-main .admin-table-tools {flex-wrap:wrap;gap:10px;min-width:0}
+.partner-workspace :is(.partner-product,.partner-order-items,.partner-profile),
+.admin-main :is(.admin-recent-row,.admin-alert-row,.admin-order-id){min-width:0;overflow-wrap:anywhere}
+body[data-admin-portal=true] .admin-main .admin-order-table{max-width:100%;overflow-x:auto}
+body[data-admin-portal=true] .admin-main .admin-table-search{min-width:0;max-width:100%}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  :is(.live-product-card,.live-merchant-card,.partner-order-card,.public-service-card) {
+    transition:box-shadow .2s ease,translate .2s ease;
+  }
+  :is(.live-product-card,.live-merchant-card,.partner-order-card,.public-service-card):hover {
+    translate:0 -3px;
+    box-shadow:var(--u-shadow)!important;
+  }
+}
+@media (max-width:600px) {
+  .auth-shell .auth-field :is(input,select,textarea){font-size:16px}
+  .customer-cart-drawer .qty-control button{min-width:32px;min-height:36px}
+  .partner-workspace .partner-metric strong{font-size:clamp(18px,5vw,24px)!important}
+  .admin-main .admin-table-tools>*{max-width:100%}
+  .public-site .public-brand{padding-inline:12px;gap:6px}
+}
+@media (max-width:370px){
+  .partner-workspace .partner-metric-grid,.page-content .ambassador-campaign-grid{grid-template-columns:minmax(0,1fr)!important}
+  .customer-cart-drawer .cart-item{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .customer-cart-drawer .qty-control{grid-column:2;justify-self:start}
+}
+.public-site .public-header a.public-brand{color:var(--u-text)}
+/* A modal drawer owns the viewport, including the bottom safe area. */
+body:has(.drawer[aria-modal=true]) :is(.bottom-nav,.topbar){visibility:hidden}
+body .drawer-backdrop{z-index:100}
+body .drawer[aria-modal=true]{z-index:101}
+.customer-cart-drawer .live-cart-art svg{color:#172c24}
+@media (max-width:620px) {
+  .live-marketplace .live-hero:not(:has(.live-hero-photo)){min-height:0!important;display:block}
+  .live-marketplace .live-hero-art:not(:has(.live-hero-photo)){display:none}
+}
+@media (max-height:540px){
+  .drawer.customer-cart-drawer{overflow-y:auto!important}
+  .customer-cart-drawer .live-cart-items{flex:none;overflow:visible}
+}
+body .toast-message{z-index:110;pointer-events:none}
+body[data-admin-portal=true] .admin-sidebar .side-nav{align-content:start}
+body[data-admin-portal=true] .admin-sidebar .admin-nav-group{align-content:start}
+body[data-admin-portal=true] .admin-sidebar .side-nav a:not(.active){color:#dfe3db!important}
+body[data-admin-portal=true] .admin-sidebar .admin-nav-heading{color:#b9bfb5;font-size:10px}
+.page-content .referral-hero{
+  background:radial-gradient(ellipse at 95% 10%,#375347,transparent 65%),#13241f!important;
+  border-radius:22px;color:white;
+}
+.page-content .referral-hero h2{color:var(--u-lime)!important;overflow-wrap:anywhere}
+.page-content .referral-hero :is(.eyebrow,p,.referral-stamp){color:#ebf3ed!important;font-size:12px}
+.page-content .referral-hero .btn{min-height:44px;font-size:12px}
+.page-content .referral-stats .rider-stat-card{
+  background:var(--u-surface)!important;border:1px solid var(--panel-rule);
+  color:var(--u-text)!important;overflow-wrap:anywhere;min-width:0;
+}
+.page-content .referral-stats .rider-stat-card :is(span,small){
+  font-size:12px;line-height:1.4;color:var(--u-text-2)!important;
+}
+@media(max-width:520px){
+  .page-content .referral-stamp{display:none}
+  .page-content .referral-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .page-content .referral-stats .rider-stat-card:last-child{grid-column:1/-1}
+}
+
+/* Manrope's open counters and compact headings suit campus commerce. The
+   local variable font keeps typography available without a third-party CDN. */
+@font-face{font-family:"UNIVERY Manrope";src:url('/fonts/manrope-variable.ttf') format('truetype');font-weight:200 800;font-style:normal;font-display:swap}
+:root,html[data-theme]{
+  --u-space-7:32px;--u-space-9:48px;--u-space-10:64px;
+  --u-motion-feedback:150ms;--u-motion-reveal:300ms;
+}
+body,.public-site{font-family:var(--sans);font-weight:500}
+:is(.page-content,.public-site,.partner-workspace) p{line-height:1.6}
+.public-site :is(.public-page-intro,.public-home-how) p{max-width:65ch}
+.public-site .public-service-card:not(.public-service-featured){border:0;border-top:1px solid var(--u-line);border-radius:0;box-shadow:none;background:transparent}
+.public-site .public-home-how .public-step{border-radius:0;box-shadow:none;background:transparent}
+.public-site .public-service-card:hover{translate:none;box-shadow:none!important}
+.univery-airdrop-sticky .univery-airdrop-kicker{font-size:12px;letter-spacing:.03em;font-weight:600}
+.univery-airdrop-kicker i,.live-eyebrow i{display:none}
+.univery-airdrop-caption-index{border-radius:6px}
+.partner-workspace .partner-eyebrow{letter-spacing:.04em!important;font-size:12px!important}
+@media(forced-colors:active){
+  :is(button,a,input,select,textarea):focus-visible{outline:3px solid Highlight!important}
+  :is(.public-button,.partner-btn,.btn,.checkout-btn){border:1px solid ButtonText!important}
+}
+@supports not (backdrop-filter:blur(1px)){
+  .public-site .public-header{background:var(--u-surface)}
+}
+/* The hero stylesheet loads on demand. Scope these overrides above its
+   responsive chapter rules so the composition stays consistent on navigation. */
+.univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-flight-tag{display:none}
+.univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-caption{
+  background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;
+}
+.univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-caption-title{font-size:14px}
+.univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-caption-detail{font-size:12px}
