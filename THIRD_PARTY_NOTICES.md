@@ -2,4 +2,8 @@
 
 ## historical reference only
 
-The Sketchfab C-17 model was tested during development but is no longer embedded in the UNIVERY homepage. The homepage uses the original Mint-hosted in-page model-viewer aircraft. This historical reference is retained for development traceability only; it is not a current website dependency.
+The Sketchfab C-17 model was tested during development but is no longer embedded in the UNIVERY homepage. The Mint-hosted in-page model-viewer aircraft was also used in a previous implementation. The current homepage aircraft, parcel, canopy and landing platform are original procedural Three.js geometry. This historical reference is retained for development traceability only; it is not a current website dependency.
+
+## Three.js
+
+The public-home 3D scene uses Three.js, distributed under the MIT license. The original license text is included in the installed package and ships with the site at `/third-party/three-MIT.txt`.

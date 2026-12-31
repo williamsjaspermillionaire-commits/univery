@@ -30,15 +30,8 @@ test("airdrop story is scroll-driven and includes the five delivery chapters", (
   assert.match(moduleSource, /univery-airdrop-cargo-ramp/);
   assert.match(moduleSource, /univery-airdrop-goods/);
   assert.match(moduleSource, /univery-airdrop-terrain/);
-  assert.match(moduleSource, /model-viewer/);
-  assert.match(moduleSource, /AIRCRAFT_MODEL = "https:\/\/cdn\.mint\.gg\/owned-artifacts\/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98"/);
-  assert.match(moduleSource, /Four-engine cargo transport aircraft in flight/);
-  assert.match(moduleSource, /airdrop-model-ready/);
   assert.doesNotMatch(moduleSource, /sketchfab\.com\/models/);
   assert.match(notices, /historical reference only/);
-  assert.match(moduleSource, /PARACHUTE_MODEL/);
-  assert.match(moduleSource, /data-model-src/);
-  assert.match(moduleSource, /airdrop-parachute-ready/);
   assert.match(moduleSource, /Delivery, made simple/);
   assert.match(styles, /height:360vh/);
   assert.ok(styles.includes("var(--airdrop-plane-y"), "CSS must apply the scroll-driven vertical aircraft position");
@@ -54,7 +47,6 @@ test("airdrop hero adapts to small screens and reduced-motion preferences", () =
   assert.match(styles, /@media \(min-width:761px\) and \(max-width:1100px\)/);
   assert.match(styles, /@media \(max-width:420px\)/);
   assert.match(styles, /@media \(max-height:700px\) and \(min-width:761px\)/);
-  assert.match(moduleSource, /AIRCRAFT_MODEL = "https:\/\/cdn\.mint\.gg\/owned-artifacts\/e2220dc267ffa54926bd4f51c2382a539127efc05d4f8642ec381309eec22d98"/);
   assert.doesNotMatch(moduleSource, /setTimeout\(\(\) => \{\s*if \(!sticky\.classList\.contains\("airdrop-model-ready"\)\)/);
 });
 
@@ -136,15 +128,17 @@ test("WebGL2 preflight fails safely for absent, unsupported, throwing, or lost c
   assert.equal(supportsAirdropWebGL2(docFor(() => ({ isContextLost: () => false, getExtension() { throw new Error("cleanup unavailable"); } }))), true);
 });
 
-test("the public home does not insert or load model-viewer without WebGL2 and keeps transparent SVG fallback", () => {
+test("the public home does not import the Three.js renderer without WebGL2 and retains transparent SVG fallback", () => {
   assert.match(moduleSource, /supportsAirdropWebGL2\(root\.ownerDocument \|\| root\)/);
-  assert.match(moduleSource, /markup\(modelViewerCapable\)/);
-  assert.equal((moduleSource.match(/modelViewerCapable \? `<model-viewer/g) || []).length, 2);
-  assert.match(moduleSource, /modelViewerCapable\s*\? loadModelViewer\(\)/);
-  assert.match(moduleSource, /modelViewerCapable && state\.progress > 0\.30/);
+  assert.match(moduleSource, /markup\(\)/);
+  assert.match(moduleSource, /if \(sceneCapable\) import\("\.\/airdrop-three-scene\.js"\)/);
+  assert.match(moduleSource, /threeScene\.render\(p, scene\.width, sceneHeight/);
+  assert.match(moduleSource, /threeScene\?\.dispose\(\)/);
+  assert.match(moduleSource, /airdrop-scene-ready/);
+  assert.doesNotMatch(moduleSource, /<model-viewer/);
   assert.match(moduleSource, /<svg class="univery-airdrop-vector-aircraft"/);
   assert.doesNotMatch(moduleSource, /class="univery-airdrop-fallback-aircraft"|airdrop-photo-ready|FALLBACK_AIRCRAFT_IMAGE/);
-  assert.match(styles, /airdrop-model-ready:not\(\.airdrop-model-fallback\).*univery-airdrop-vector-aircraft/);
+  assert.match(styles, /airdrop-scene-ready :is\(\.univery-airdrop-vector-aircraft/);
 });
 
 test("vector fallback remains until the first rendered frame and is restored on context loss", () => {
@@ -186,7 +180,6 @@ test("first-frame and failure state is independent for the aircraft and parachut
   assert.deepEqual([...classes].sort(), ["chute-fallback", "plane-fallback"]);
   assert.doesNotMatch(moduleSource, /fallbackAircraft.*setAttribute\("hidden"/);
   assert.match(moduleSource, /airdrop-vector-aircraft/);
-  assert.match(moduleSource, /dataset\.failed/);
 });
 
 test("pinning leaves the actual public header clear and fits the short landscape viewport", () => {
