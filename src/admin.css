@@ -1015,3 +1015,255 @@ body[data-admin-portal="true"] .admin-location-select input{
 }
 
 .admin-readiness-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.admin-readiness-item{display:grid;gap:8px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);text-decoration:none;transition:transform .18s ease,border-color .18s ease}.admin-readiness-item:hover{transform:translateY(-2px);border-color:var(--brand)}.admin-readiness-item>span{font-size:12px;font-weight:750}.admin-readiness-item>strong{font-size:28px;line-height:1.1}.admin-readiness-item>small{font-size:11px;color:var(--muted);line-height:1.4}@media(max-width:760px){.admin-readiness-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.admin-readiness-item{transition:none}}
+
+/* Operational dashboard polish — scoped to existing admin and partner workspaces.
+   Keep table headers and status text visible at every width. */
+body[data-admin-portal="true"] .admin-main .dash-head{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+}
+body[data-admin-portal="true"] .admin-main .dash-head>div,
+body[data-admin-portal="true"] .admin-main .toolbar,
+body[data-admin-portal="true"] .admin-main .metric{
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+body[data-admin-portal="true"] .admin-main .toolbar{flex-wrap:wrap}
+body[data-admin-portal="true"] .admin-main .metric strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body[data-admin-portal="true"] .admin-main .section>.sub{max-width:75ch;line-height:1.55}
+body[data-admin-portal="true"] .admin-main .admin-table-tools{
+  display:grid;
+  grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));
+  align-items:end;
+  gap:12px;
+}
+body[data-admin-portal="true"] .admin-main .admin-table-field{
+  min-width:0;
+  display:grid;
+  gap:6px;
+  font-size:12px;
+  font-weight:750;
+  color:var(--u-text-2);
+}
+body[data-admin-portal="true"] .admin-main .admin-table-field[hidden]{display:none!important}
+body[data-admin-portal="true"] .admin-main .admin-table-field input,
+body[data-admin-portal="true"] .admin-main .admin-table-field select{
+  width:100%;
+  min-width:0!important;
+  min-height:44px;
+  box-sizing:border-box;
+}
+body[data-admin-portal="true"] .admin-main .admin-table-count{
+  grid-column:1/-1;
+  justify-self:start;
+  margin:0;
+}
+body[data-admin-portal="true"] .admin-main .table-wrap{
+  min-width:0;
+  overflow-x:auto!important;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+body[data-admin-portal="true"] .admin-main .table-wrap:focus-visible{
+  outline:2px solid var(--u-text);
+  outline-offset:3px;
+}
+body[data-admin-portal="true"] .admin-main .table-wrap table{table-layout:auto;min-width:720px}
+body[data-admin-portal="true"] .admin-main .table-wrap th{padding:12px!important;font-size:11px!important}
+body[data-admin-portal="true"] .admin-main .table-wrap td{padding:12px!important;line-height:1.45}
+body[data-admin-portal="true"] .admin-main .table-wrap td select{
+  max-width:220px;
+}
+body[data-admin-portal="true"] .admin-main .table-wrap td .btn{
+  min-height:40px;
+  max-width:100%;
+}
+body[data-admin-portal="true"] .admin-main .table-wrap tr[hidden],
+body[data-admin-portal="true"] .admin-main .table-wrap .empty[hidden]{display:none!important}
+body[data-admin-portal="true"] .admin-main .empty{
+  border:1px dashed var(--u-line-strong);
+  background:var(--u-surface-2);
+  border-radius:12px;
+  color:var(--u-text-2);
+  text-align:center;
+  padding:24px 14px;
+  font-size:14px;
+  line-height:1.5;
+}
+body[data-admin-portal="true"] .admin-main .admin-table-hint{display:none}
+body[data-admin-portal="true"] .admin-sidebar-toggle{min-width:40px;min-height:40px}
+body[data-admin-portal="true"] .admin-sidebar .side-nav a{min-height:44px}
+body[data-admin-portal="true"] .admin-nav-heading{color:rgba(247,247,242,.72)}
+body[data-admin-portal="true"] .admin-menu-drawer{
+  max-height:100dvh;
+  padding-bottom:max(22px,env(safe-area-inset-bottom))!important;
+}
+body[data-admin-portal="true"] .admin-menu-drawer .admin-mobile-nav{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+body[data-admin-portal="true"] .admin-menu-overlay:not(.open){display:none!important}
+body[data-admin-portal="true"] .admin-menu-drawer{
+  background:#151515!important;
+  color:#F7F7F2!important;
+}
+body[data-admin-portal="true"] .admin-menu-drawer .drawer-head{color:#F7F7F2!important}
+body[data-admin-portal="true"] .admin-menu-drawer .drawer-close{
+  min-width:44px;
+  min-height:44px;
+  color:#F7F7F2!important;
+  background:rgba(247,247,242,.12)!important;
+}
+body[data-admin-portal="true"] .admin-menu-drawer nav a{
+  min-height:44px;
+  color:#F7F7F2!important;
+}
+body[data-admin-portal="true"] .admin-menu-drawer nav a.active{
+  background:var(--admin-lime)!important;
+  color:var(--admin-ink)!important;
+}
+
+@media(max-width:900px){
+  body[data-admin-portal="true"] .admin-main,
+  body[data-admin-sidebar-collapsed="true"][data-admin-portal="true"] .admin-main{
+    padding-top:76px!important;
+  }
+  body[data-admin-portal="true"] .admin-main .admin-table-tools{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  body[data-admin-portal="true"] .admin-main .admin-table-field:first-child{grid-column:1/-1}
+  body[data-admin-portal="true"] .admin-main .admin-table-hint{
+    display:block;
+    color:var(--u-text-2);
+    font-size:12px;
+    margin:0 0 8px;
+  }
+}
+@media(max-width:760px){
+  /* The older mobile layout hid headers, leaving cells unlabelled.
+     A real scrollable table avoids losing that information or action controls. */
+  body[data-admin-portal="true"] .admin-main .table-wrap table{display:table!important;min-width:720px!important}
+  body[data-admin-portal="true"] .admin-main .table-wrap thead{display:table-header-group!important}
+  body[data-admin-portal="true"] .admin-main .table-wrap tbody{display:table-row-group!important}
+  body[data-admin-portal="true"] .admin-main .table-wrap tr:not([hidden]){display:table-row!important;padding:0!important;border:0!important}
+  body[data-admin-portal="true"] .admin-main .table-wrap td{
+    display:table-cell!important;
+    font-size:13px!important;
+    border-bottom:1px solid var(--u-line)!important;
+  }
+  body[data-admin-portal="true"] .admin-main #content .table-wrap td .btn{min-height:44px!important;font-size:12px!important}
+}
+@media(max-width:360px){
+  body[data-admin-portal="true"] .admin-main .admin-table-tools{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Partner navigation, panels and status readability; the merchant's
+   existing outer navigation remains authoritative. */
+.partner-workspace{
+  --partner-ink:var(--u-text);
+  --partner-muted:var(--u-text-2);
+  --partner-line:var(--u-line);
+  --partner-green:var(--u-text);
+  --partner-lime:var(--u-lime);
+}
+.partner-workspace .partner-hero-copy,
+.partner-workspace .partner-hero-actions,
+.partner-workspace .partner-section,
+.partner-workspace .partner-order-head>div,
+.partner-workspace .partner-order-foot>div,
+.partner-workspace .partner-product>div:nth-child(2){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.partner-workspace .partner-hero-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+.partner-workspace .partner-status{
+  min-height:44px;
+  white-space:normal;
+  text-align:left;
+  color:var(--u-text)!important;
+  background:var(--u-surface-2)!important;
+  border-color:var(--u-line-strong)!important;
+}
+.partner-workspace .partner-status .pulse{flex:0 0 8px}
+.partner-workspace .partner-tabs{
+  margin:12px 0 0;
+  padding:2px 2px 8px!important;
+  flex-wrap:wrap;
+  overflow:visible!important;
+}
+.partner-workspace .partner-tabs button{min-height:44px;flex:0 0 auto}
+.partner-workspace .partner-tabs button[aria-current="page"]{
+  background:var(--u-lime)!important;
+  border-color:var(--u-lime)!important;
+  color:var(--u-ink)!important;
+}
+.partner-workspace .partner-metric-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))!important;
+}
+.partner-workspace .partner-metric{min-height:126px;overflow-wrap:anywhere}
+.partner-workspace .partner-metric strong{font-variant-numeric:tabular-nums}
+.partner-workspace .partner-metric-icon{
+  background:color-mix(in srgb,var(--u-lime) 23%,var(--u-surface-2))!important;
+  color:var(--u-text)!important;
+}
+.partner-workspace .partner-section-head p{margin:5px 0 0;color:var(--u-text-2);line-height:1.55}
+.partner-workspace .partner-order-head,
+.partner-workspace .partner-order-foot{flex-wrap:wrap}
+.partner-workspace .partner-status-chip{
+  flex:0 1 auto;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  color:var(--u-text)!important;
+  background:var(--u-surface-2)!important;
+}
+.partner-workspace .partner-empty,
+.partner-workspace .partner-error{
+  margin:14px auto;
+  max-width:none;
+  line-height:1.55;
+}
+.partner-workspace .partner-empty p,
+.partner-workspace .partner-error p{color:var(--u-text-2)}
+.partner-workspace .partner-loading-label{
+  margin:0;
+  color:var(--u-text);
+  font-size:15px;
+  font-weight:750;
+}
+.partner-workspace .partner-btn{min-height:44px!important;white-space:normal;max-width:100%}
+.partner-workspace .partner-btn:focus-visible,
+.partner-workspace .partner-status:focus-visible,
+.partner-workspace .partner-tabs button:focus-visible{
+  outline:2px solid var(--u-text)!important;
+  outline-offset:3px!important;
+}
+.partner-workspace .partner-form>label{min-width:0;overflow-wrap:anywhere}
+.partner-workspace .partner-form input:not([type="checkbox"]),
+.partner-workspace .partner-form select,
+.partner-workspace .partner-form textarea{max-width:100%;box-sizing:border-box;min-width:0}
+.partner-workspace .partner-product-thumb{flex-shrink:0}
+.partner-workspace .partner-product-actions{max-width:100%;min-width:0}
+@media(max-width:600px){
+  .partner-workspace .partner-metric-grid{
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))!important;
+  }
+  .partner-workspace .partner-hero-actions{width:100%}
+  .partner-workspace .partner-hero-actions>button{flex:1 1 140px;justify-content:center}
+  .partner-workspace .partner-tabs button{flex:1 1 auto}
+  .partner-workspace .partner-product{display:grid!important;align-items:start}
+  .partner-workspace .partner-order-foot>div{width:100%}
+  .partner-workspace .partner-order-foot>div>.partner-btn{flex:1 1 120px}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-admin-portal="true"] .admin-menu-drawer,
+  body[data-admin-portal="true"] .admin-readiness-item,
+  .partner-workspace .partner-status .pulse{animation:none!important;transition:none!important}
+}
