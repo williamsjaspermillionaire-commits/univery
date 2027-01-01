@@ -1,0 +1,25 @@
+/* Semantic aliases extend the existing themes without duplicating colour palettes. */
+:root{
+  --surface-canvas:var(--u-bg);--surface-elevated:var(--u-surface);--surface-glass:var(--u-glass);
+  --text-primary:var(--u-text);--text-secondary:var(--u-text-2);
+  --action-primary:var(--u-lime);--action-secondary:var(--u-surface-2);--border-subtle:var(--u-line);
+  --status-success:#236a3c;--status-error:#a72c25;
+  --motion-spring:cubic-bezier(.22,1,.36,1);--motion-fast:160ms;
+  --radius-control:var(--u-radius-sm);--shadow-elevated:var(--u-shadow);
+}
+html[data-theme=dark]{--status-success:#9cdbac;--status-error:#ffb4ab}
+@media(prefers-color-scheme:dark){html[data-theme=system]{--status-success:#9cdbac;--status-error:#ffb4ab}}
+body .auth-shell .auth-field-error{color:var(--status-error)}
+.public-site :is(.public-photo-card,.public-about-image){position:relative;background:var(--surface-elevated);overflow:hidden}
+.public-site .public-about-image{border-radius:22px}
+.public-site .public-image-caption{z-index:2}
+.public-site .editorial-image-placeholder{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-spring)}
+.public-site img[data-univery-image]{position:relative;z-index:1;transition-property:opacity,transform,filter,clip-path;transition-duration:var(--motion-fast),1s,.7s,1s}
+.public-site [data-image-state=loading] img[data-univery-image]{opacity:0}
+.public-site [data-image-state=ready] img[data-univery-image]{opacity:1}
+.public-site [data-image-state=ready] .editorial-image-placeholder{opacity:0;visibility:hidden}
+.public-site [data-image-state=error] img[data-univery-image]{visibility:hidden}
+.public-site .editorial-image-fallback{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding:24px;color:var(--text-primary);font:650 14px/1.5 var(--sans,system-ui);background:var(--surface-elevated)}
+.public-site .editorial-image-fallback[hidden]{display:none}
+.public-site .public-photo-card[data-image-state=loading]{background:linear-gradient(135deg,var(--surface-elevated),var(--action-secondary))}
+@media(prefers-reduced-motion:reduce){.public-site :is(img[data-univery-image],.editorial-image-placeholder){transition:none!important}}

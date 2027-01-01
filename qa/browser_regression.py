@@ -110,8 +110,16 @@ class BrowserRegression(unittest.TestCase):
         self.assertTrue(any(call[0]=='/rest/v1/rpc/create_order_from_cart' for call in api.calls)); self.assertTrue(any(call[0]=='payment_initialize' for call in api.calls)); self.assertTrue(api.order_created)
         p.locator('.account-menu-trigger').click(); p.get_by_role('button',name='Sign out',exact=True).click(); expect(p.locator('.public-header')).to_be_visible(timeout=15000); self.assertTrue(any(call[0]=='/auth/v1/logout' for call in api.calls))
     def test_pwa_manifest(self):
-        c,p,api=self.context(); self.open_home(p); m=p.request.get(BASE+'/manifest.webmanifest'); self.assertTrue(m.ok); manifest=m.json(); self.assertEqual(manifest['display'],'standalone'); self.assertEqual(manifest['scope'],'/'); self.assertTrue(p.request.get(BASE+'/service-worker.js').ok)
-        for icon in manifest['icons']: self.assertTrue(p.request.get(BASE+icon['src']).ok)
+        c,p,api=self.context(); self.open_home(p)
+        # Use the browser's routed network and bound every resource check.
+        result=p.evaluate('''async()=>{
+            const response=await fetch('/manifest.webmanifest',{signal:AbortSignal.timeout(10000)});
+            const manifest=await response.json();
+            const paths=['/service-worker.js',...manifest.icons.map(icon=>icon.src)];
+            const resources=await Promise.all(paths.map(async path=>(await fetch(path,{signal:AbortSignal.timeout(10000)})).ok));
+            return {ok:response.ok,manifest,resources};
+        }''')
+        self.assertTrue(result['ok']);self.assertEqual(result['manifest']['display'],'standalone');self.assertEqual(result['manifest']['scope'],'/');self.assertTrue(all(result['resources']))
     def test_staff_access(self):
         c,p,api=self.context()
         api.roles=["admin"]
