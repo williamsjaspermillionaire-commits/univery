@@ -13,3 +13,5 @@ The homepage sky photograph in public/flight-sky.jpg is a local copy of the exis
 Manrope variable font is self-hosted under the SIL Open Font License. The license is in public/fonts/Manrope-OFL.txt. Source https://github.com/google/fonts/tree/main/ofl/manrope.
 
 The map uses locally bundled Leaflet 1.9.4 under the BSD 2-Clause license, provided at `/third-party/leaflet-BSD-2-Clause.txt`. OpenStreetMap contributor attribution and a report-map-issue link remain visible on the map. Public standard tiles are used for interactive viewport display under https://operations.osmfoundation.org/policies/tiles/ with normal browser caching and referrer identification. They are not prefetched for offline use. Geoapify remains an optional configured raster/routing provider.
+
+BlurHash 2.0.5 is used under the MIT license for a single low-resolution placeholder derived from the existing local campus-library photograph. Its upstream license is provided at `/third-party/blurhash-LICENSE.txt`. Remote photographs retain their existing Unsplash source links and credits. The social sharing card is original UNIVERY SVG artwork, rendered to PNG for crawler compatibility.

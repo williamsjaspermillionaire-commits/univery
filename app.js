@@ -214,7 +214,9 @@
   function renderWithTransition() {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (typeof document.startViewTransition === "function" && !reduced) {
-      document.startViewTransition(() => render());
+      const transition = document.startViewTransition(() => render());
+      // A newer navigation can skip the animation while the DOM update completes.
+      transition?.ready?.catch(() => {});
     } else {
       render();
     }

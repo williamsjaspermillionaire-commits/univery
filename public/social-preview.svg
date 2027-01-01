@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+ <rect width="1200" height="630" fill="#151515"/>
+ <path d="M0 0h1200v8H0z" fill="#c8ff45"/>
+ <g font-family="DejaVu Sans, sans-serif">
+  <rect x="64" y="56" width="58" height="58" rx="18" fill="#c8ff45"/>
+  <text x="82" y="96" font-size="38" font-weight="bold" fill="#151515">u</text>
+  <text x="140" y="97" font-size="32" font-weight="bold" letter-spacing="-1" fill="#f7f7f2">UNIVERY</text>
+  <text x="64" y="222" font-size="64" font-weight="bold" letter-spacing="-2" fill="#f7f7f2">Your campus.</text>
+  <text x="64" y="302" font-size="64" font-weight="bold" letter-spacing="-2" fill="#f7f7f2">Your essentials.</text>
+  <text x="64" y="382" font-size="64" font-weight="bold" letter-spacing="-2" fill="#c8ff45">Delivered.</text>
+  <text x="67" y="439" font-size="23" fill="#c3c5bc">Food, everyday essentials and local stores.</text>
+  <rect x="64" y="500" width="308" height="52" rx="26" fill="#292b26" stroke="#51564a"/>
+  <text x="89" y="533" font-size="18" font-weight="bold" fill="#f7f7f2">STARTING AT UNIPORT</text>
+  <text x="67" y="591" font-size="20" fill="#c3c5bc">CHOBA · PORT HARCOURT</text>
+  <text x="855" y="591" font-size="20" fill="#c3c5bc">univery.vercel.app</text>
+ </g>
+ <g stroke="#c8ff45" stroke-width="5" stroke-linejoin="round" fill="none">
+  <path d="m824 229 127-67 127 67-127 69z"/>
+  <path d="M824 229v151l127 72 127-72V229M951 298v154M886 196l129 70v62"/>
+  <path d="M796 479h311" opacity=".35"/>
+ </g>
+</svg>
