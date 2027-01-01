@@ -14,8 +14,8 @@ test("PWA manifest provides scalable install metadata and icons", () => {
   assert.equal(manifest.scope, "/");
   assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192" && icon.type === "image/png"));
   assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512" && icon.type === "image/png"));
-  assert.ok(manifest.icons.some((icon) => icon.sizes === "any" && icon.type === "image/svg+xml"));
-  assert.ok(manifest.icons.some((icon) => icon.sizes === "320x320" && icon.type === "image/png"));
+  assert.ok(manifest.icons.every((icon) => icon.purpose === "any"));
+  assert.ok(manifest.icons.every((icon) => !["/univery-pwa.svg", "/univery-mark.png"].includes(icon.src)));
 });
 
 test("document declares Android/Desktop and Apple home-screen metadata", () => {
@@ -55,4 +55,14 @@ test("Firebase messaging reuses the PWA worker registration", () => {
 
 test("main entry imports PWA install and offline support", () => {
   assert.match(main, /import "\.\/pwa\.js"/);
+});
+
+
+test("logo favicon, Apple icon and install icons have their declared raster dimensions", async () => {
+  for (const [file,size] of [["univery-favicon.png",32],["univery-apple-touch.png",180],["univery-app-192.png",192],["univery-app-512.png",512]]) {
+    const png=await readFile(new URL("../public/"+file,import.meta.url));
+    assert.equal(png.subarray(1,4).toString(),"PNG");assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
+  }
+  assert.match(html,/rel="icon"[^>]+href="\/univery-favicon.png"/);
+  assert.match(html,/rel="apple-touch-icon"[^>]+href="\/univery-apple-touch.png"/);
 });

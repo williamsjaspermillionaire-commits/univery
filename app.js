@@ -126,8 +126,54 @@
     data.notifications = [];
     data.drawer = "";
   }
-  let exploreStoreLimit = 12;
-  let exploreProductLimit = 24;
+  const customerBrowse = { stores: 1, products: 1, menu: 1, activeOrders: 1, historyOrders: 1, storeSort: "name", productSort: "name", mapOpen: false };
+  const terminalOrderStatuses = ["delivered", "completed", "cancelled", "rejected"];
+  function pageWindow(total, requested, size) {
+    const pages = Math.max(1, Math.ceil(total / size));
+    const page = Math.min(pages, Math.max(1, Number.isSafeInteger(requested) ? requested : 1));
+    return { total, page, pages, size, start: total ? (page - 1) * size + 1 : 0, end: Math.min(page * size, total) };
+  }
+  function paginateCustomer(items, key, size) {
+    const result = pageWindow(items.length, customerBrowse[key], size);
+    customerBrowse[key] = result.page;
+    return { ...result, items: items.slice((result.page - 1) * size, result.page * size) };
+  }
+  function customerPagination(key, result, label, target) {
+    if (!result.total) return "";
+    const { page, pages, start, end, total } = result;
+    const action = (value) => "App.changeCustomerPage('" + key + "'," + value + ")";
+    const control = (value, text, accessible, disabled = false) => '<button type="button" onclick="' + esc(action(value)) + '" aria-label="' + esc(accessible) + '" aria-controls="' + target + '"' + (disabled ? ' disabled' : '') + '>' + text + '</button>';
+    const visible = [...new Set([1, page - 1, page, page + 1, pages].filter(value => value >= 1 && value <= pages))].sort((a,b) => a-b);
+    let previous = 0;
+    const numbers = visible.map(value => {
+      const gap = previous && value - previous > 1 ? '<span class="customer-page-gap" aria-hidden="true">…</span>' : '';
+      previous = value;
+      return gap + '<button type="button" onclick="' + esc(action(value)) + '" aria-label="' + esc(label) + ', page ' + value + '" aria-controls="' + target + '"' + (value === page ? ' aria-current="page"' : '') + '>' + value + '</button>';
+    }).join('');
+    return '<div class="customer-pagination"><p role="status" aria-live="polite">Showing <strong>' + start + '–' + end + '</strong> of ' + total + ' ' + esc(label.toLowerCase()) + '</p>' + (pages > 1 ? '<nav aria-label="' + esc(label) + ' pagination">' + control(page - 1, '←', 'Previous page of ' + label.toLowerCase(), page === 1) + numbers + control(page + 1, '→', 'Next page of ' + label.toLowerCase(), page === pages) + '</nav>' : '') + '</div>';
+  }
+  function resetCatalogPages() { customerBrowse.stores = 1; customerBrowse.products = 1; }
+  function focusCustomerSection(id) {
+    const heading = document.getElementById(id + '-heading');
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+  function changeCustomerPage(key, page) {
+    const targets = { stores: 'campus-stores', products: 'campus-products', menu: 'store-menu', activeOrders: 'active-orders', historyOrders: 'order-history' };
+    if (!Object.hasOwn(targets, key) || !Number.isSafeInteger(page) || page < 1) return;
+    if ((key === 'activeOrders' || key === 'historyOrders') && liveOrderState.status === 'loading') return;
+    customerBrowse[key] = page;
+    if (key === 'activeOrders' || key === 'historyOrders') {
+      void refreshCustomerData(true).then(() => { if (data.page === 'orders') focusCustomerSection(targets[key]); });
+    } else { render(); focusCustomerSection(targets[key]); }
+  }
+  function sortCustomerResults(key, value) {
+    if (!['storeSort', 'productSort'].includes(key) || !['name', 'price'].includes(value)) return;
+    customerBrowse[key] = value; customerBrowse[key === 'storeSort' ? 'stores' : 'products'] = 1; render();
+  }
+  function toggleCampusMap() { customerBrowse.mapOpen = !customerBrowse.mapOpen; render(); if (customerBrowse.mapOpen) focusCustomerSection('campus-map'); }
+
   let liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" };
   let customerLocation = null;
   let customerLocationRequested = false;
@@ -245,6 +291,7 @@
     if (page === "home" && data.mode === "customer") {
       data.search = "";
       data.category = "All";
+      resetCatalogPages();
     }
     data.drawer = "";
     persist();
@@ -409,45 +456,40 @@
       const queryMatch = !query || (business.name + " " + business.description + " " + business.type).toLocaleLowerCase().includes(query) || matchingBusinessIds.has(business.id);
       return queryMatch && (data.category === "All" || matchingBusinessIds.has(business.id));
     });
-    const visibleBusinesses = isHome ? businesses.slice(0, 3) : businesses.slice(0, exploreStoreLimit);
-    const visibleProducts = isHome ? products.slice(0, 4) : products.slice(0, exploreProductLimit);
+    const named = (a,b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.id.localeCompare(b.id);
+    businesses.sort((a,b) => (customerBrowse.storeSort === 'price' ? (a.deliveryFeeKobo || 0) - (b.deliveryFeeKobo || 0) : 0) || named(a,b));
+    products.sort((a,b) => (customerBrowse.productSort === 'price' ? (a.priceKobo || 0) - (b.priceKobo || 0) : 0) || named(a,b));
+    const storePage = paginateCustomer(businesses, 'stores', 6);
+    const productPage = paginateCustomer(products, 'products', 8);
+    const visibleBusinesses = storePage.items;
+    const visibleProducts = productPage.items;
     const categoryNames = [...new Set(liveCatalog.categories.map((item) => item.name).filter((name) => typeof name === "string" && name.trim()))];
-    const featuredProduct = liveCatalog.products.find((product) => isSafeCloudinaryImageUrl(product.imagePath));
-    const heroPhoto = featuredProduct
-      ? '<img class="live-hero-photo" src="' + esc(featuredProduct.imagePath) + '" loading="lazy" decoding="async" alt="" onerror="var art=this.parentElement;art.classList.remove(\'has-featured-photo\');var label=art.querySelector(\'.live-hero-featured-copy\');if(label)label.remove();this.remove()">'
-      : "";
-    const heroFeatureLabel = featuredProduct
-      ? '<div class="live-hero-featured-copy"><small>AVAILABLE ON CAMPUS</small><strong>' + esc(featuredProduct.name) + '</strong><span>' + esc(featuredProduct.price) + '</span></div>'
-      : "";
     const categoryIcon = (name) => ({Food:"🍲",Groceries:"🛒",Drinks:"🥤",Snacks:"🍪",Essentials:"🧴",Parcels:"📦",Laundry:"🧺",Errands:"🛵"})[name] || "⌕";
     const categoryTiles = categoryNames.slice(0,6).map((name) => '<button class="live-category-tile" type="button" aria-pressed="' + (data.category === name) + '" onclick="App.chooseCategory('+esc(JSON.stringify(name))+')"><span class="live-category-icon" aria-hidden="true">'+categoryIcon(name)+'</span><strong>'+esc(name)+'</strong></button>').join("");
     const filters = ["All", ...categoryNames].map((name) => pill(name, data.category === name, "App.chooseCategory(" + JSON.stringify(name) + ")")).join("");
     const exploreHero = '<section class="live-explore-heading"><span class="live-eyebrow"><i></i> YOUR CAMPUS, OPEN</span><h1>Explore your campus.</h1><p>Search approved stores and items available to your campus.</p></section>';
     const mapSection =
       '<section class="content-section live-map-section"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MAP</span><h2>Places around Choba</h2><p class="live-map-intro">Explore reviewed public landmarks and UNIVERY stores around UNIPORT, Choba, Alakahia and Umoku.</p></div></div><div class="live-campus-directory"><aside class="live-place-sidebar" aria-label="Campus places"><label class="live-place-search"><span aria-hidden="true">⌕</span><input id="campus-place-search" type="search" placeholder="Search places" autocomplete="off" aria-label="Search mapped places"></label><div class="live-place-legend" aria-label="Map pin legend"><span><i aria-hidden="true"></i>Public places</span><span><i class="business" aria-hidden="true"></i>UNIVERY stores</span></div><div class="live-place-categories" aria-label="Filter places">' + ["All","Academic","Library","Accommodation","Food","Groceries","Shops","Laundry","Transport","Services","Health","Sports","Worship","Landmarks","Businesses"].map((name,index)=>'<button type="button" class="live-place-filter'+(index===0?" active":"")+'" data-place-category="'+name.toLowerCase()+'" aria-pressed="'+(index===0?'true':'false')+'">'+name+'</button>').join("") + '</div><div id="campus-place-results" class="live-place-results" aria-live="polite"><p class="live-place-loading">Loading verified places and approved stores…</p></div></aside><div class="live-map-canvas"><div class="live-map-tools"><button id="campus-reset-map" class="live-map-reset" type="button" aria-label="Recenter on campus">Campus</button><button id="campus-locate-me" class="live-map-locate" type="button">Use my location</button></div><div id="campus-explore-map" class="live-order-map" role="application" aria-label="Interactive map of mapped places near Choba, UNIPORT, Alakahia and Umoku"></div><p id="campus-explore-map-summary" class="live-order-map-summary" role="status">Loading verified public places and approved UNIVERY stores…</p></div></div><p class="live-map-attribution-note">Public pins are source-reviewed directory entries; UNIVERY businesses are shown separately. Choose walking, bicycle, motorbike or bus directions inside UNIVERY, or open the destination in Google Maps. Place coverage is not exhaustive, and map visibility does not guarantee delivery availability.</p></section>';
-    const businessMore = isHome && businesses.length > visibleBusinesses.length
-      ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">See all stores <span aria-hidden="true">→</span></button>'
-      : (!isHome && businesses.length > visibleBusinesses.length
-        ? '<button class="text-link" type="button" onclick="App.showMoreStores()">Show more stores <span aria-hidden="true">↓</span></button>'
-        : "");
+    const businessMore = businesses.length > 1 ? '<label class="customer-sort">Sort stores<select id="store-sort" aria-label="Sort stores" onchange="App.sortCustomerResults(\'storeSort\',this.value)"><option value="name"' + (customerBrowse.storeSort === 'name' ? ' selected' : '') + '>Name: A–Z</option><option value="price"' + (customerBrowse.storeSort === 'price' ? ' selected' : '') + '>Lowest delivery fee</option></select></label>' : '';
     const businessSection = visibleBusinesses.length
-      ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">REAL CAMPUS STORES</span><h2>'+ (query ? "Stores matching your search" : "Around your campus") +'</h2></div><div class="live-section-meta">'+businessMore+'<span class="live-section-count">'+businesses.length+' '+(businesses.length===1?"store":"stores")+'</span></div></div><div class="merchant-grid">'+visibleBusinesses.map(liveBusinessCard).join("")+'</div></section>'
+      ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">REAL CAMPUS STORES</span><h2 id="campus-stores-heading" tabindex="-1">'+ (query ? "Stores matching your search" : "Around your campus") +'</h2></div><div class="live-section-meta">'+businessMore+'<span class="live-section-count">'+businesses.length+' '+(businesses.length===1?"store":"stores")+'</span></div></div><div class="merchant-grid">'+visibleBusinesses.map(liveBusinessCard).join("")+'</div>'+customerPagination('stores', storePage, 'Stores', 'campus-stores')+'</section>'
       : liveCatalog.businesses.length
         ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>No matching stores</h2></div></div><div class="live-empty-inline"><p>No approved stores match this search or category. Try changing your filters.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear filters</button></div></section>'
         : liveCatalog.status === "ready"
         ? '<section class="content-section live-section" id="campus-stores"><div class="live-section-heading"><div><span class="eyebrow">CAMPUS MARKETPLACE</span><h2>Stores are joining UNIVERY</h2></div></div><section class="live-empty-card"><div class="live-empty-art" aria-hidden="true"><span class="live-empty-bag">U</span><i></i><i></i></div><div><h3>No approved stores here yet</h3><p>We’re welcoming campus merchants. Once stores are approved, you’ll find their menus and services right here.</p><div class="customer-empty-actions"><button class="btn btn-primary" onclick="App.refreshCatalog()">Check for stores</button><button class="text-link" onclick="App.setPage(\'profile\')">Register as a merchant <span aria-hidden="true">→</span></button></div></div></section></section>'
         : "";
-    const productMore = isHome && products.length > visibleProducts.length
-      ? '<button class="text-link" type="button" onclick="App.setPage(\'explore\')">Browse all items <span aria-hidden="true">→</span></button>'
-      : (!isHome && products.length > visibleProducts.length
-        ? '<button class="text-link" type="button" onclick="App.showMoreProducts()">Show more items <span aria-hidden="true">↓</span></button>'
-        : "");
+    const productMore = products.length > 1 ? '<label class="customer-sort">Sort items<select id="product-sort" aria-label="Sort items" onchange="App.sortCustomerResults(\'productSort\',this.value)"><option value="name"' + (customerBrowse.productSort === 'name' ? ' selected' : '') + '>Name: A–Z</option><option value="price"' + (customerBrowse.productSort === 'price' ? ' selected' : '') + '>Lowest item price</option></select></label>' : '';
     const productSection = visibleProducts.length
-      ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">AVAILABLE NOW</span><h2>'+(query?"Products matching your search":"Available campus items")+'</h2></div><div class="live-section-meta">'+productMore+'<span class="live-section-count">'+products.length+' '+(products.length===1?"item":"items")+'</span></div></div><div class="product-grid">'+visibleProducts.map(liveProductCard).join("")+'</div></section>'
+      ? '<section class="content-section live-section" id="campus-products"><div class="live-section-heading"><div><span class="eyebrow">AVAILABLE NOW</span><h2 id="campus-products-heading" tabindex="-1">'+(query?"Products matching your search":"Available campus items")+'</h2></div><div class="live-section-meta">'+productMore+'<span class="live-section-count">'+products.length+' '+(products.length===1?"item":"items")+'</span></div></div><div class="product-grid">'+visibleProducts.map(liveProductCard).join("")+'</div>'+customerPagination('products', productPage, 'Items', 'campus-products')+'</section>'
       : (liveCatalog.products.length ? '<section class="content-section live-section"><div class="live-section-heading"><div><span class="eyebrow">MARKETPLACE</span><h2>No matching products</h2></div></div><div class="live-empty-inline"><p>Try a different category or search.</p><button class="btn btn-secondary" onclick="App.clearSearch()">Clear search</button></div></section>' : "");
-    const homeHero = isHome
-      ? '<section class="live-hero"><div class="live-hero-copy"><span class="live-eyebrow"><i></i> CAMPUS LIFE, MADE EASIER</span><h1>Good things are<br><em>on the way.</em></h1><p>Meals, little essentials and campus errands. Right where you need them.</p><button class="btn btn-primary live-hero-cta" onclick="App.setPage(\'explore\')">Explore your campus <span aria-hidden="true">→</span></button><div class="live-hero-foot"><span class="live-brand-spark">✦</span><span><small>DELIVERING TO</small><strong>'+esc(runtime.campusLabel||"Your campus")+'</strong></span></div></div><div class="live-hero-art' + (featuredProduct ? ' has-featured-photo' : '') + '" aria-hidden="true">' + heroPhoto + heroFeatureLabel + '<div class="live-orbit live-orbit-a"></div><div class="live-orbit live-orbit-b"></div><div class="live-hero-bag"><span>U</span><small>ON CAMPUS</small></div><div class="live-float-chip live-chip-one">🥡</div><div class="live-float-chip live-chip-two">🥤</div></div><span class="live-hero-campus">'+esc((runtime.campusLabel||"CAMPUS").split("·").pop().trim().toUpperCase())+' <b>✦</b></span></section>'
-      : exploreHero;
+    const address = liveAddressState.addresses.find(item => item.id === data.selectedAddress);
+    const firstName = String(runtime.profile?.full_name || '').trim().split(/\s+/u)[0];
+    const locationBand = '<section class="customer-location-band" aria-label="Delivery location"><button class="customer-location-choice" type="button" onclick="App.openAddresses()">' + icon('pin',20) + '<span><small>DELIVER TO</small><strong>' + esc(address?.label || 'Choose a delivery location') + '</strong><span>' + esc(address?.addressLine1 || runtime.campusLabel || 'Your campus') + '</span></span>' + icon('chevron',16) + '</button><span class="customer-coverage-note">Delivery availability and fees are checked at checkout.</span></section>';
+    const activeOrders = (liveOrderState.activePage?.orders || liveOrderState.orders || []).filter(order => !terminalOrderStatuses.includes(order.status));
+    const activeOrder = activeOrders[0];
+    const orderSummary = activeOrder ? '<section class="customer-active-order"><span class="customer-order-symbol" aria-hidden="true">' + icon('bag',23) + '</span><div><small>YOUR CURRENT ORDER</small><h2>' + esc(customerOrderPresentation(activeOrder).label) + '</h2><p>' + esc(activeOrder.merchant_businesses?.name || 'Campus store') + ' · ' + money(Number(activeOrder.total_kobo || 0)/100) + '</p></div><button type="button" class="btn btn-primary" onclick="App.openLiveOrder(&quot;' + esc(activeOrder.id) + '&quot;)">' + (activeOrder.status === 'awaiting_payment' ? 'Review & pay' : 'View order') + icon('arrow',16) + '</button></section>' : '';
+    const homeHero = isHome ? '<section class="customer-welcome"><div><span class="eyebrow">YOUR CAMPUS, DELIVERED</span><p class="customer-greeting">' + (firstName ? 'Hi, ' + esc(firstName) + '.' : 'Welcome to UNIVERY.') + '</p><h1>What do you need<br><em>on campus today?</em></h1><p>Food and essentials from your campus stores.</p></div><div class="customer-quick-actions"><button type="button" onclick="App.setPage(\'orders\')">' + icon('receipt',21) + '<span>My orders<small>Progress & history</small></span>' + icon('arrow',16) + '</button><button type="button" onclick="App.setPage(\'favorites\')">' + icon('heart',21) + '<span>Saved favourites<small>Your stores & items</small></span>' + icon('arrow',16) + '</button></div></section>' : exploreHero;
+    const mapToggle = '<div class="customer-map-toggle"><div><strong>Find your way around campus</strong><p>Explore public places and campus stores.</p></div><button type="button" id="campus-map-toggle" class="btn btn-secondary" aria-expanded="' + customerBrowse.mapOpen + '" aria-controls="campus-map-panel" onclick="App.toggleCampusMap()">' + icon('pin',17) + (customerBrowse.mapOpen ? 'Hide campus map' : 'Open campus map') + '</button></div><div id="campus-map-panel">' + (customerBrowse.mapOpen ? mapSection.replace('<h2>Places around Choba</h2>', '<h2 id="campus-map-heading" tabindex="-1">Places around Choba</h2>') : '') + '</div>';
     const categorySection = isHome && categoryTiles
       ? '<section class="live-categories"><div class="live-section-heading"><div><span class="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><h2>Shop by category</h2></div></div><div class="live-category-grid">'+categoryTiles+'</div></section>'
       : "";
@@ -457,7 +499,7 @@
       : catalogHasError
         ? '<section class="content-section live-catalog-status" role="alert"><strong>Store listings are temporarily unavailable.</strong><span>'+esc(liveCatalog.error || "The campus map is still available. Try reloading the store listings.")+'</span><button class="btn btn-secondary" onclick="App.refreshCatalog()">Retry listings</button></section>'
         : "";
-    return '<main class="page-content live-marketplace'+(isHome?" live-marketplace-home":" live-marketplace-explore")+'">'+homeHero+categorySection+filterSection+catalogStatusSection+mapSection+businessSection+productSection+'</main>';
+    return '<main class="page-content live-marketplace'+(isHome?" live-marketplace-home":" live-marketplace-explore")+'">'+locationBand+homeHero+(isHome ? orderSummary : '')+categorySection+filterSection+catalogStatusSection+businessSection+productSection+mapToggle+'</main>';
   }
   function liveMerchantView() {
     if (liveCatalog.status === "loading" || liveCatalog.status === "idle") return catalogLoading();
@@ -511,10 +553,11 @@
     const chat = data.mode === "customer" && (runtime.roles || []).includes("customer")
       ? '<div class="store-chat-cta"><button class="btn btn-secondary" onclick="App.startMerchantChat(\'' + esc(business.id) + '\')">Message this store</button><span>Ask the merchant about items before ordering.</span></div>'
       : "";
+    const menuPage = paginateCustomer(products, 'menu', 12);
     const menuBody = products.length
-      ? '<div class="product-grid">' + products.map(liveProductCard).join("") + '</div>'
+      ? '<div class="product-grid">' + menuPage.items.map(liveProductCard).join("") + '</div>' + customerPagination('menu',menuPage,'Menu items','store-menu')
       : '<div class="empty-state store-empty-state"><h3>' + (allProducts.length ? "No matching items" : "No available products") + '</h3><p>' + (allProducts.length ? "Try another search or category." : "This store has no available products right now.") + '</p>' + (allProducts.length ? '<button class="btn btn-secondary" type="button" onclick="App.clearStoreFilters()">Clear store filters</button>' : "") + '</div>';
-    const menu = '<section class="content-section live-store-menu"><div class="store-menu-heading"><div><h2>Menu &amp; products</h2><p>Only available items are shown.</p></div><span>' + allProducts.length + ' items</span></div><div class="store-toolbar"><label class="store-search">' + icon("search", 17) + '<input id="store-search" type="search" aria-label="Search this store" placeholder="Search this menu" value="' + esc(data.storeSearch) + '" oninput="App.searchStore(this.value)"></label><div class="store-category-row" aria-label="Store categories">' + categoryFilters + '</div></div>' + menuBody + '</section>';
+    const menu = '<section class="content-section live-store-menu" id="store-menu"><div class="store-menu-heading"><div><h2 id="store-menu-heading" tabindex="-1">Menu &amp; products</h2><p>Only available items are shown.</p></div><span>' + allProducts.length + ' items</span></div><div class="store-toolbar"><label class="store-search">' + icon("search", 17) + '<input id="store-search" type="search" aria-label="Search this store" placeholder="Search this menu" value="' + esc(data.storeSearch) + '" oninput="App.searchStore(this.value)"></label><div class="store-category-row" aria-label="Store categories">' + categoryFilters + '</div></div>' + menuBody + '</section>';
     return '<main class="page-content live-store-page">' + breadcrumb + hero + favoriteStore + chat + menu + '<p class="catalog-readonly-note">Add products to your bag and check out securely with Paystack.</p></main>';
   }
 
@@ -808,6 +851,15 @@
     }
     render();
   }
+  async function loadCustomerOrderPages(service, userId) {
+    const [activePage, historyPage, selected] = await Promise.all([
+      service.listOrderPage({ userId, scope: 'active', page: customerBrowse.activeOrders, pageSize: 6 }),
+      service.listOrderPage({ userId, scope: 'history', page: customerBrowse.historyOrders, pageSize: 6 }),
+      data.page === 'order' && data.selectedOrder ? service.listOrders({ userId, orderId: data.selectedOrder, limit: 1 }) : []
+    ]);
+    const orders = [...new Map([...activePage.orders, ...historyPage.orders, ...selected].map(order => [order.id, order])).values()];
+    return { orders, activePage, historyPage };
+  }
   async function refreshCustomerData(force = false) {
     if (runtime.preview || !(runtime.roles || []).includes("customer")) return;
     const service = window.UNIVERY_CUSTOMER_COMMERCE;
@@ -827,7 +879,7 @@
     const [addressesResult, cartsResult, ordersResult, refundsResult] = await Promise.allSettled([
       service.listAddresses({ userId, campusId }),
       service.listCarts({ userId, businessIds: liveCatalog.businesses.map((business) => business.id) }),
-      service.listOrders({ userId }),
+      loadCustomerOrderPages(service, userId),
       service.listMyRefundRequests({ userId })
     ]);
     if (runtime.preview || runtime.user?.id !== userId || runtime.profile?.campus_id !== campusId || commerceLoadKey !== loadKey || revision !== commerceRevision) return;
@@ -838,8 +890,12 @@
       ? { status: "ready", carts: cartsResult.value, quotes: {}, error: "" }
       : { status: "error", carts: [], quotes: {}, error: cartsResult.reason?.message || "Could not load your bag." };
     liveOrderState = ordersResult.status === "fulfilled"
-      ? { status: "ready", orders: ordersResult.value, error: "" }
-      : { status: "error", orders: [], error: ordersResult.reason?.message || "Could not load your orders." };
+      ? { status: "ready", ...ordersResult.value, error: "" }
+      : { status: "error", orders: [], error: safeCustomerError(ordersResult.reason, "Could not load your orders. Please retry.") };
+    if (ordersResult.status === "fulfilled") {
+      customerBrowse.activeOrders = ordersResult.value.activePage.page;
+      customerBrowse.historyOrders = ordersResult.value.historyPage.page;
+    }
     liveRefundState = refundsResult.status === "fulfilled"
       ? { status: "ready", refunds: refundsResult.value, error: "" }
       : { status: "error", refunds: [], error: refundsResult.reason?.message || "Could not load refund updates." };
@@ -1030,12 +1086,14 @@
     if (!runtime.preview) {
       if (liveOrderState.status === "loading" || liveOrderState.status === "idle") return '<main class="page-content"><div class="empty-state"><h3>Loading your orders…</h3></div></main>';
       if (liveOrderState.status === "error") return '<main class="page-content"><div class="notice-card"><p>' + esc(liveOrderState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshCustomerData(true)">Try again</button></div></main>';
-      const orders = liveOrderState.orders || [];
-      const activeLive = orders.filter((o) => !["delivered", "completed", "cancelled"].includes(o.status));
-      const pastLive = orders.filter((o) => ["delivered", "completed", "cancelled"].includes(o.status));
-      return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">YOUR ORDERS</span><h1>Orders</h1><p>Real orders from your campus stores.</p></div><button class="btn btn-secondary" onclick="App.setPage(\'explore\')">Explore campus ' + icon("arrow", 15) + '</button></div>' +
-        (activeLive.length ? '<section class="content-section">' + sectionTitle("In progress · " + activeLive.length) + '<div class="order-list">' + activeLive.map(liveOrderCard).join("") + '</div></section>' : '<div class="empty-state orders-empty"><span class="empty-illustration">🥡</span><h3>Your next good thing starts here</h3><p>Your paid orders and their progress will appear here.</p><button class="btn btn-lime" onclick="App.setPage(\'explore\')">Explore campus ' + icon("arrow", 16) + '</button></div>') +
-        (pastLive.length ? '<section class="content-section">' + sectionTitle("Order history") + '<div class="order-list">' + pastLive.map(liveOrderCard).join("") + '</div></section>' : '') + refundStatusSection() + '</main>';
+      const activePage = liveOrderState.activePage;
+      const historyPage = liveOrderState.historyPage;
+      const activeLive = activePage?.orders || [];
+      const pastLive = historyPage?.orders || [];
+      const pager = (key, result, label, target) => result ? customerPagination(key, pageWindow(result.total, result.page, result.pageSize), label, target) : '';
+      return '<main class="page-content customer-orders-page"><div class="page-intro"><div><span class="eyebrow">YOUR ORDERS</span><h1>Orders</h1><p>Track what’s on the way. Find what you loved.</p></div><button class="btn btn-secondary" onclick="App.setPage(\'explore\')">Explore campus ' + icon("arrow",15) + '</button></div>' +
+        (activeLive.length ? '<section class="content-section" id="active-orders"><div class="section-heading"><h2 id="active-orders-heading" tabindex="-1">In progress</h2><span class="customer-order-count">' + activePage.total + ' orders</span></div><div class="order-list">' + activeLive.map(liveOrderCard).join('') + '</div>' + pager('activeOrders', activePage, 'Active orders', 'active-orders') + '</section>' : '<section class="empty-state orders-empty"><h2>Nothing on the way right now</h2><p>Your active orders will appear here, with payment and delivery updates.</p><button class="btn btn-lime" onclick="App.setPage(\'explore\')">Find something on campus ' + icon('arrow',16) + '</button></section>') +
+        (pastLive.length ? '<section class="content-section" id="order-history"><div class="section-heading"><h2 id="order-history-heading" tabindex="-1">Order history</h2><span class="customer-order-count">' + historyPage.total + ' orders</span></div><div class="order-list">' + pastLive.map(liveOrderCard).join('') + '</div>' + pager('historyOrders', historyPage, 'Past orders', 'order-history') + '</section>' : '<section class="customer-history-empty"><h2>Order history</h2><p>Completed, cancelled and declined orders will appear here.</p></section>') + refundStatusSection() + '</main>';
     }
     const active = data.orders.filter((o) => !["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status));
     const past = data.orders.filter((o) => ["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status));
@@ -1817,26 +1875,26 @@
     persist();
   }
   function searchFor(value) {
+    resetCatalogPages();
     data.search = value;
     if (data.mode === "customer" && value.trim()) data.page = "explore";
     else if (data.mode === "customer" && !["home", "explore", "merchant"].includes(data.page)) data.page = "explore";
     render();
   }
   function chooseCategory(value) {
+    resetCatalogPages();
     data.category = value;
     data.page = "explore";
     data.mode = "customer";
     data.search = "";
     render();
   }
-  function clearSearch() { data.search = ""; data.category = "All"; render(); }
-  function showMoreStores() { exploreStoreLimit += 12; render(); }
-  function showMoreProducts() { exploreProductLimit += 24; render(); }
-  function openMerchant(id) { data.activeMerchant = id; data.storeSearch = ""; data.storeCategory = "All"; data.activeProduct = null; data.mode = "customer"; data.page = "merchant"; render(); }
+  function clearSearch() { resetCatalogPages(); data.search = ""; data.category = "All"; render(); }
+  function openMerchant(id) { if (data.activeMerchant !== id) customerBrowse.menu = 1; data.activeMerchant = id; data.storeSearch = ""; data.storeCategory = "All"; data.activeProduct = null; data.mode = "customer"; data.page = "merchant"; render(); }
   function openProduct(id) { data.activeProduct = id; data.mode = "customer"; data.page = "product"; render(); }
-  function searchStore(value) { data.storeSearch = value; render(); }
-  function filterStore(value) { data.storeCategory = value; render(); }
-  function clearStoreFilters() { data.storeSearch = ""; data.storeCategory = "All"; render(); }
+  function searchStore(value) { customerBrowse.menu = 1; data.storeSearch = value; render(); }
+  function filterStore(value) { customerBrowse.menu = 1; data.storeCategory = value; render(); }
+  function clearStoreFilters() { customerBrowse.menu = 1; data.storeSearch = ""; data.storeCategory = "All"; render(); }
   async function addToCart(id) {
     if (!runtime.preview) {
       const product = liveCatalog.products.find((item) => item.id === id);
@@ -2519,7 +2577,7 @@
       return showToast("The install prompt could not be opened. Please try again.");
     },
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
-    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, showMoreStores, showMoreProducts, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
+    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, changeCustomerPage, sortCustomerResults, toggleCampusMap, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
     openOrder, reorderOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), refreshAmbassadorCampaigns: () => refreshAmbassadorCampaigns(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), refreshNotificationPreferences: () => refreshNotificationPreferences(true), updateNotificationPreference, saveQuietHours, toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
@@ -2560,5 +2618,6 @@
     window.history.replaceState({ ...previous, univery: { mode: data.mode, page: data.page } }, "");
   }
   render();
+  if (data.mode === "customer") window.scrollTo({ top: 0, behavior: "instant" });
   if (!runtime.preview) { syncCustomerOrderRealtime(); void syncNotificationRealtime(); void refreshNotifications(); void refreshLiveCatalog(); void refreshFavorites(); void verifyReturnedPayment(); }
 })();

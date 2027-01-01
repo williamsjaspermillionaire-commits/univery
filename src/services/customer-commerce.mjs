@@ -1,3 +1,6 @@
+const ORDER_FIELDS = "id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,service_fee_vat_kobo,total_kobo,delivery_address_snapshot,customer_note,assigned_rider_id,payment_expires_at,created_at,updated_at,order_items(id,product_id,product_name,quantity,unit_price_kobo,line_total_kobo),order_events(id,from_status,to_status,from_payment_status,to_payment_status,created_at),merchant_businesses(name,public_address)";
+const TERMINAL_ORDER_STATUSES = ["delivered", "completed", "cancelled", "rejected"];
+
 const ADDRESS_LIMITS = Object.freeze({ label: 80, line1: 300, line2: 300, instructions: 1000 });
 
 export class CustomerCommerceError extends Error {
@@ -313,14 +316,12 @@ export function createCustomerCommerceService(client) {
     return { removed: false, quantity: data.quantity };
   }
 
-  async function listOrders({ userId, limit = 50 } = {}) {
+  async function listOrders({ userId, limit = 50, orderId = null } = {}) {
     const ownerId = await clientUserId(client, userId);
     const safeLimit = Number.isInteger(limit) ? Math.min(100, Math.max(1, limit)) : 50;
-    const { data, error } = await client.from("orders")
-      .select("id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,service_fee_vat_kobo,total_kobo,delivery_address_snapshot,customer_note,assigned_rider_id,payment_expires_at,created_at,updated_at,order_items(id,product_id,product_name,quantity,unit_price_kobo,line_total_kobo),order_events(id,from_status,to_status,from_payment_status,to_payment_status,created_at),merchant_businesses(name,public_address)")
-      .eq("customer_id", ownerId)
-      .order("created_at", { ascending: false })
-      .limit(safeLimit);
+    let query = client.from("orders").select(ORDER_FIELDS).eq("customer_id", ownerId);
+    if (orderId !== null) query = query.eq("id", requireId(orderId, "Order"));
+    const { data, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(safeLimit);
     if (error) throw queryError(error, "Could not load your orders.");
     let riderIdentities = [];
     if ((data || []).some((order) => order.assigned_rider_id)) {
@@ -332,6 +333,42 @@ export function createCustomerCommerceService(client) {
       ...order,
       rider_public_identity: identitiesByOrder.get(order.id) || null
     }));
+  }
+
+  async function listOrderPage({ userId, scope = "history", page = 1, pageSize = 6 } = {}) {
+    const ownerId = await clientUserId(client, userId);
+    if (!["active", "history"].includes(scope) || !Number.isSafeInteger(page) || page < 1 ||
+        !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 24 || !Number.isSafeInteger((page - 1) * pageSize)) {
+      throw new CustomerCommerceError("Choose a valid order page.", "INVALID_INPUT");
+    }
+    async function fetchPage(selectedPage) {
+      let query = client.from("orders").select(ORDER_FIELDS, { count: "exact" }).eq("customer_id", ownerId);
+      query = scope === "history" ? query.in("status", TERMINAL_ORDER_STATUSES) : query.not("status", "in", "(" + TERMINAL_ORDER_STATUSES.join(",") + ")");
+      const offset = (selectedPage - 1) * pageSize;
+      return query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + pageSize - 1);
+    }
+    let selectedPage = page;
+    let result = await fetchPage(selectedPage);
+    // PostgREST may return 416/PGRST103 when rows disappear from a requested page.
+    if (result.error && ["PGRST103"].includes(result.error.code) && page > 1) {
+      selectedPage = 1; result = await fetchPage(1);
+    }
+    if (result.error) throw queryError(result.error, "Could not load this order page.");
+    if (!Number.isSafeInteger(result.count) || result.count < 0) throw new CustomerCommerceError("Order totals are temporarily unavailable. Please retry.", "ORDER_COUNT_UNAVAILABLE");
+    const total = result.count;
+    const lastPage = Math.max(1, Math.ceil(total / pageSize));
+    if (selectedPage > lastPage) {
+      selectedPage = lastPage;
+      result = await fetchPage(selectedPage);
+      if (result.error) throw queryError(result.error, "Could not load this order page.");
+    }
+    let identities = [];
+    if ((result.data || []).some(order => order.assigned_rider_id)) {
+      const identityResult = await client.rpc("get_my_order_rider_identities");
+      if (!identityResult.error) identities = identityResult.data || [];
+    }
+    const byOrder = new Map(identities.map(identity => [identity.order_id, identity]));
+    return { orders: (result.data || []).map(order => ({ ...order, rider_public_identity: byOrder.get(order.id) || null })), total: result.count ?? total, page: selectedPage, pageSize };
   }
 
   async function requestRefund({ userId, orderId, reason } = {}) {
@@ -390,5 +427,5 @@ export function createCustomerCommerceService(client) {
     return data;
   }
 
-return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, quoteDelivery, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders, listMyRefundRequests, requestRefund });
+return Object.freeze({ listAddresses, addAddress, updateAddress, deleteAddress, listCarts, quoteDelivery, addCartItem, setCartItemQuantity, createOrderFromCart, listOrders, listOrderPage, listMyRefundRequests, requestRefund });
 }

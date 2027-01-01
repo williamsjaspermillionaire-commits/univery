@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "UNIVERY — Campus life, made easier",
+  "name": "UNIVERY \u2014 Campus life, made easier",
   "short_name": "UNIVERY",
   "description": "Campus food, essentials and services delivered.",
   "start_url": "/?source=pwa",
@@ -16,26 +16,14 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/univery-192.png",
+      "src": "/univery-app-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/univery-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/univery-pwa.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/univery-mark.png",
-      "sizes": "320x320",
+      "src": "/univery-app-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
