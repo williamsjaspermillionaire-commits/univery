@@ -32,7 +32,7 @@ class AdminLayout(unittest.TestCase):
         directory=os.getenv('QA_SCREENSHOTS')
         if directory:
             Path(directory).mkdir(parents=True,exist_ok=True)
-            p.screenshot(path=str(Path(directory)/(name+'.jpg')),full_page=True,quality=85)
+            p.screenshot(path=str(Path(directory)/(name+'.jpg')),full_page=True,quality=85,animations="disabled")
     def test_desktop_collapse_keeps_content_clear(self):
         for width,dark in [(1440,True),(1240,False),(1024,True),(901,False)]:
             with self.subTest(width=width,dark=dark):
@@ -67,7 +67,7 @@ class AdminLayout(unittest.TestCase):
                 expect(p.locator('#adminMenuClose')).to_be_focused()
                 box=drawer.bounding_box();self.assertEqual(box['y'],0);self.assertLessEqual(box['x']+box['width'],width)
                 overlay=p.locator('#adminMenuOverlay').bounding_box();self.assertEqual(overlay['height'],900)
-                drawer.locator('a').last.focus();p.keyboard.press('Tab');expect(p.locator('#adminMenuClose')).to_be_focused()
+                drawer.get_by_role('button',name='Log out',exact=True).focus();p.keyboard.press('Tab');expect(p.locator('#adminMenuClose')).to_be_focused()
                 link=drawer.locator('a[href="/admin/campaigns"]');expect(link.locator('.nav-label')).to_be_visible()
                 expect(link.locator('.nav-short')).to_be_hidden()
                 self.capture(p,f'mobile-menu-{width}')
@@ -106,4 +106,27 @@ class AdminLayout(unittest.TestCase):
         expect(p.locator('#admin-live-map path.leaflet-interactive')).to_have_count(1)
         expect(p.locator('#admin-live-map .leaflet-control-attribution')).to_contain_text('OpenStreetMap contributors')
         self.assertFalse(any('geoapify.com' in url for url in requested))
+    def test_navigation_logout_ends_session(self):
+        for width,collapsed in [(1440,False),(1440,True),(390,False)]:
+            with self.subTest(width=width,collapsed=collapsed):
+                p,api=self.open(width)
+                if width<=900:
+                    p.locator('#adminMenuToggle').click()
+                    container=p.locator('.admin-menu-drawer')
+                else:
+                    container=p.locator('.admin-sidebar')
+                    if collapsed:p.locator('#adminSidebarToggle').click()
+                button=container.get_by_role('button',name='Log out',exact=True)
+                expect(button).to_be_visible();box=button.bounding_box()
+                self.assertGreaterEqual(box['width'],44);self.assertGreaterEqual(box['height'],44)
+                self.assertGreaterEqual(box['y'],0);self.assertLessEqual(box['y']+box['height'],900)
+                layout='mobile' if width<=900 else 'collapsed' if collapsed else 'expanded'
+                self.capture(p,'logout-'+layout)
+                if os.getenv('QA_SCREENSHOTS'):
+                    button.screenshot(path=str(Path(os.environ['QA_SCREENSHOTS'])/('button-'+layout+'.png')),animations='disabled')
+                button.click()
+                expect(p).to_have_url(BASE+'/admin/login')
+                expect(p.locator('#login')).to_be_visible()
+                self.assertTrue(any(call[0]=='/auth/v1/logout' and call[1]=='POST' for call in api.calls))
+                expect(p.locator('.admin-sidebar')).to_have_count(0)
 if __name__=='__main__':unittest.main(verbosity=2)
