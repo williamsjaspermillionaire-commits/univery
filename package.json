@@ -10,8 +10,11 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-leaflet": "0.1.4",
     "@supabase/supabase-js": "2.119.2",
     "firebase": "12.19.0",
+    "leaflet": "1.9.4",
+    "maplibre-gl": "6.23.1",
     "three": "0.188.0"
   },
   "devDependencies": {
