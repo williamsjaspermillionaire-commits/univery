@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from "./lib/supabase.js";
 import { isMissingMerchantIdentitySchema, isMissingRiderApplicationSchema } from "./services/identity.js";
-import { createMapService } from "./services/map.mjs";
+import { createMapService, addUniveryBasemap, campusRasterTiles } from "./services/map.mjs";
 import { renderAdminLocations } from "./admin-locations.js";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=value=>{const timestamp=Date.parse(value);return Number.isFinite(timestamp)?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(timestamp):"—"};
@@ -124,7 +124,7 @@ document.addEventListener("click",event=>{
 document.body.dataset.adminSidebarCollapsed="false";
 const OWNER="williamsjaspermillionaire@gmail.com";
 const GEOAPIFY_KEY=import.meta.env.VITE_GEOAPIFY_API_KEY||"";
-const adminPlaceMapService=createMapService({apiKey:GEOAPIFY_KEY});
+const adminPlaceMapService=createMapService({apiKey:GEOAPIFY_KEY,tileProvider:import.meta.env.VITE_MAP_TILE_PROVIDER});
 let adminLiveMap=null;
 let adminLiveMapRequest=0;
 let adminLiveChannel=null;
@@ -136,15 +136,19 @@ function stopAdminChatRealtime(){if(adminChatChannel){supabase.removeChannel(adm
 function stopAdminLiveRealtime(){if(adminLiveRefreshTimer!==null)clearTimeout(adminLiveRefreshTimer);adminLiveRefreshTimer=null;if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}}
 async function mountAdminLiveMap(locations){
   const node=document.getElementById("admin-live-map");
-  if(!node||!window.L)return;
+  if(!node)return;
   const request=++adminLiveMapRequest;
+  if(!window.L){
+    try{(await import("./map-libraries.js")).installMapLibraries();}
+    catch{node.textContent="The map could not load. Rider updates remain listed below.";return;}
+  }
+  if(request!==adminLiveMapRequest||!node.isConnected)return;
   if(adminLiveMap){adminLiveMap.remove();adminLiveMap=null;}
   const fresh=(locations||[]).filter(x=>x.availability==="available"&&Date.now()-new Date(x.updated_at).getTime()<120000&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))&&Math.abs(Number(x.latitude))<=90&&Math.abs(Number(x.longitude))<=180);
   const L=window.L;
-  const map=L.map(node,{scrollWheelZoom:false}).setView([4.9,6.9],12);
+  const map=L.map(node,{scrollWheelZoom:false}).setView([4.899,6.918],15);
   adminLiveMap=map;
-  if(!GEOAPIFY_KEY){node.dataset.mapError="1";return;}
-  L.tileLayer("https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey={apiKey}",{apiKey:GEOAPIFY_KEY,maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a>'}).addTo(map);
+  addUniveryBasemap(map,L,campusRasterTiles(GEOAPIFY_KEY,import.meta.env.VITE_MAP_TILE_PROVIDER));
   if(fresh.length){
     const bounds=[];
     fresh.forEach(row=>{
@@ -153,7 +157,7 @@ async function mountAdminLiveMap(locations){
       bounds.push(point);
     });
     if(bounds.length===1)map.setView(bounds[0],16);else map.fitBounds(bounds,{padding:[28,28],maxZoom:16});
-  }else{
+  }else if(GEOAPIFY_KEY){
     try{
       const params=new URLSearchParams({text:"University of Port Harcourt, Choba, Rivers State, Nigeria",filter:"countrycode:ng",limit:"1",format:"json",apiKey:GEOAPIFY_KEY});
       const response=await fetch("https://api.geoapify.com/v1/geocode/search?"+params);

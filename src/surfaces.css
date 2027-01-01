@@ -193,3 +193,36 @@ body,.public-site{font-family:var(--sans);font-weight:500}
 }
 .univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-caption-title{font-size:14px}
 .univery-airdrop-story .univery-airdrop-sticky .univery-airdrop-caption-detail{font-size:12px}
+
+/* Map controls stay opaque and legible over changing streets and labels. */
+.live-map-section .live-campus-directory{border:1px solid var(--u-line);border-radius:18px;box-shadow:none;overflow:hidden}
+.live-map-section .live-place-sidebar{background:var(--u-surface);padding:20px;gap:16px}
+.live-map-section .live-map-canvas{background:var(--u-surface-2);min-width:0}
+.live-map-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid var(--u-line);background:var(--u-surface)}
+.live-map-tools :is(.live-map-locate,.live-map-reset){min-height:44px;margin:0;border:1px solid var(--u-line-strong);border-radius:10px;padding:8px 14px;background:var(--u-surface);color:var(--u-text);font:700 13px var(--sans);cursor:pointer}
+.live-map-tools .live-map-reset{background:var(--u-surface-2)}
+.live-map-section :is(.live-place-filter,.live-place-directions){min-height:44px;font-size:12px;border-radius:10px}
+.live-map-section .live-place-result-copy strong{font-size:14px;line-height:1.45;white-space:normal}
+.live-map-section .live-place-result-copy small{font-size:12px;line-height:1.5;color:var(--u-text-2)}
+.live-map-section .live-place-result-row{padding-block:4px;border-bottom:1px solid var(--u-line)}
+.live-map-section .live-place-result{border-radius:8px}
+.live-map-section .live-map-attribution-note{font-size:12px;line-height:1.6;max-width:90ch;margin-top:12px}
+.live-map-section .live-map-canvas .live-order-map{min-height:420px;height:520px}
+.univery-map-no-tiles{background-color:var(--u-surface-2,#eff1ec)!important;background-image:linear-gradient(var(--u-line,#d3d8cf) 1px,transparent 1px),linear-gradient(90deg,var(--u-line,#d3d8cf) 1px,transparent 1px)!important;background-size:40px 40px!important}
+.univery-basemap-note{position:absolute;z-index:700;left:72px;right:16px;top:12px;margin:0;padding:10px 12px;border:1px solid var(--u-line,#ccc);border-radius:10px;background:var(--u-surface,#fff);color:var(--u-text,#17231d);font:600 13px/1.5 var(--sans,system-ui);pointer-events:none}
+.univery-coordinate-map button:disabled{opacity:.45;cursor:default!important}
+:is(.live-map-section,.univery-map-review) .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;color:#17241b;background:white}
+:is(.live-map-section,.univery-map-review) .leaflet-control-attribution{background:#fff;color:#243429;font-size:11px;line-height:1.5;max-width:100%}
+:is(.live-map-section,.univery-map-review) .leaflet-control-attribution a{color:#164e79}
+.live-map-section .univery-map-directions-overlay{border:1px solid var(--u-line-strong)!important;border-radius:16px!important;background:var(--u-surface)!important;color:var(--u-text)!important;box-shadow:var(--u-shadow)!important;backdrop-filter:none!important}
+.live-map-section .univery-map-directions-overlay :is(strong,p,small){color:var(--u-text)!important}
+.live-map-section .univery-map-directions-close{width:44px!important;height:44px!important;border-radius:10px!important;background:var(--u-surface-2)!important;color:var(--u-text)!important}
+@media(max-width:600px){
+  .live-map-section .live-place-sidebar{padding:14px}
+  .live-map-section .live-place-results{max-height:240px}
+  .live-map-section .live-map-canvas .live-order-map{height:440px;min-height:360px}
+  .live-map-section .univery-map-directions-overlay{top:auto!important;bottom:12px!important;left:12px!important;right:12px!important;width:auto!important;max-height:75%!important}
+}
+.live-map-section .live-place-filter.active{background:#c8ff45!important;color:#17210c!important;border-color:#99c426!important}
+.live-map-section .live-place-google-directions{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;color:var(--u-text)!important;background:var(--u-surface-2)!important;border:1px solid var(--u-line-strong)!important;border-radius:10px!important;font-size:13px!important;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+:is(.live-map-section,.univery-map-review) .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important}
