@@ -91,16 +91,19 @@ async function startCustomerApp({ customerCatalog = catalog, commerce = null, ca
   return { app: window.App, host };
 }
 
-test("live customer home previews approved listings and shows the campus map on Home and Explore", async () => {
+test("live customer home prioritizes shopping and opens the campus map on demand", async () => {
   const { app, host } = await startCustomerApp();
 
   assert.match(host.innerHTML, /live-marketplace-home/);
   assert.match(host.innerHTML, /Choba Store 1/);
   assert.match(host.innerHTML, /Available campus items/);
-  assert.equal((host.innerHTML.match(/class="merchant-card live-merchant-card"/g) || []).length, 3);
-  assert.equal((host.innerHTML.match(/class="product-card live-product-card"/g) || []).length, 4);
+  assert.equal((host.innerHTML.match(/class="merchant-card live-merchant-card"/g) || []).length, 4);
+  assert.equal((host.innerHTML.match(/class="product-card live-product-card"/g) || []).length, 5);
   assert.equal((host.innerHTML.match(/class="live-category-tile"/g) || []).length, 2);
-  assert.match(host.innerHTML, /campus-explore-map/);
+  assert.doesNotMatch(host.innerHTML, /id="campus-explore-map"/);
+  assert.match(host.innerHTML, /Choose a delivery location/);
+  app.toggleCampusMap();
+  assert.match(host.innerHTML, /id="campus-explore-map"/);
   assert.doesNotMatch(host.innerHTML, /class="filter-pill/);
 
   app.setPage("explore");
@@ -141,7 +144,7 @@ test("search from the customer home opens Explore and shows matching live items"
   app.setPage("home");
   assert.match(host.innerHTML, /live-marketplace-home/);
   assert.doesNotMatch(host.innerHTML, /Products matching your search/);
-  assert.equal((host.innerHTML.match(/class="product-card live-product-card"/g) || []).length, 4);
+  assert.equal((host.innerHTML.match(/class="product-card live-product-card"/g) || []).length, 5);
 });
 
 test("approved live storefront exposes store branding, local search, categories and available products", async () => {
@@ -207,7 +210,13 @@ const syntheticOrder = (status) => ({
 function syntheticCommerce({addresses=[],carts=[],orders=[],quote}={}) {
   return {
     async listAddresses(){return addresses;}, async listCarts(){return carts;},
-    async listOrders(){return orders;}, async listMyRefundRequests(){return [];},
+    async listOrders({orderId}={}){return orderId ? orders.filter(order=>order.id===orderId) : orders;},
+    async listOrderPage({scope,page=1,pageSize=6}){
+      const terminal=['delivered','completed','cancelled','rejected'];
+      const matching=orders.filter(order=>terminal.includes(order.status)===(scope==='history'));
+      const selected=Math.max(1,Math.min(page,Math.ceil(matching.length/pageSize)||1));
+      return {orders:matching.slice((selected-1)*pageSize,selected*pageSize),page:selected,pageSize,total:matching.length};
+    }, async listMyRefundRequests(){return [];},
     async quoteDelivery(){return quote;}
   };
 }
@@ -322,4 +331,46 @@ test("opening a bag before the catalogue arrives recovers its store items", asyn
   await new Promise(setImmediate);
   assert.match(host.innerHTML,/Continue to checkout · ₦2,853\.75/);
   assert.doesNotMatch(host.innerHTML,/Your bag is empty/);
+});
+
+const pagedCatalog = {
+  businesses: Array.from({length:17},(_,i)=>({...catalog.businesses[0],id:'store-'+(i+1),name:'Campus Store '+String(i+1).padStart(2,'0'),deliveryFeeKobo:(17-i)*10000})),
+  categories:[{id:'food',businessId:'store-1',name:'Food'},{id:'drinks',businessId:'store-1',name:'Drinks'}],
+  products:Array.from({length:35},(_,i)=>({...catalog.products[0],id:'product-'+(i+1),name:'Campus Item '+String(i+1).padStart(2,'0'),businessId:'store-1',businessName:'Campus Store 01',categoryId:i===34?'drinks':'food',priceKobo:(35-i)*10000}))
+};
+const countCards=(host,kind)=>(host.innerHTML.match(new RegExp('class="'+kind+'-card live-'+kind+'-card"','g'))||[]).length;
+test('customer catalogue pagination has bounded pages, correct ranges and independent collections',async()=>{
+ const {app,host}=await startCustomerApp({customerCatalog:pagedCatalog});
+ assert.equal(countCards(host,'merchant'),6);assert.equal(countCards(host,'product'),8);
+ assert.match(host.innerHTML,/aria-label="Stores pagination"/);assert.match(host.innerHTML,/Showing <strong>1–6<\/strong> of 17 stores/);
+ app.changeCustomerPage('stores',2);assert.match(host.innerHTML,/Showing <strong>7–12<\/strong> of 17 stores/);assert.equal(countCards(host,'product'),8);
+ app.changeCustomerPage('stores',999);assert.equal(countCards(host,'merchant'),5);assert.match(host.innerHTML,/Showing <strong>13–17<\/strong>/);
+ app.changeCustomerPage('products',5);assert.equal(countCards(host,'product'),3);assert.match(host.innerHTML,/Showing <strong>33–35<\/strong> of 35 items/);
+ const before=host.innerHTML;app.changeCustomerPage('constructor',2);app.changeCustomerPage('products',-1);app.changeCustomerPage('products',NaN);assert.equal(host.innerHTML,before);
+ app.searchFor('Campus Item 35');assert.equal(countCards(host,'product'),1);assert.match(host.innerHTML,/Showing <strong>1–1<\/strong> of 1 items/);
+ app.clearSearch();assert.match(host.innerHTML,/Showing <strong>1–8<\/strong>/);
+});
+test('sorting and category changes reset the corresponding pages without inventing ratings or ETA',async()=>{
+ const {app,host}=await startCustomerApp({customerCatalog:pagedCatalog});
+ app.changeCustomerPage('stores',3);app.sortCustomerResults('storeSort','price');assert.match(host.innerHTML,/Showing <strong>1–6<\/strong>/);
+ assert.ok(host.innerHTML.indexOf('<h3>Campus Store 17</h3>')<host.innerHTML.indexOf('<h3>Campus Store 16</h3>'));
+ app.changeCustomerPage('products',5);app.sortCustomerResults('productSort','price');assert.match(host.innerHTML,/Showing <strong>1–8<\/strong>/);
+ app.chooseCategory('Drinks');assert.equal(countCards(host,'product'),1);assert.equal(countCards(host,'merchant'),1);
+ assert.doesNotMatch(host.innerHTML,/min delivery|★/);
+});
+test('store menu pages preserve the page on detail return and reset for search and filters',async()=>{
+ const {app,host}=await startCustomerApp({customerCatalog:pagedCatalog});
+ app.openMerchant('store-1');assert.equal(countCards(host,'product'),12);app.changeCustomerPage('menu',3);assert.equal(countCards(host,'product'),11);
+ app.openProduct('product-35');app.openMerchant('store-1');assert.match(host.innerHTML,/Showing <strong>25–35<\/strong>/);
+ app.searchStore('Campus Item 35');assert.equal(countCards(host,'product'),1);assert.match(host.innerHTML,/Showing <strong>1–1<\/strong>/);
+ app.clearStoreFilters();app.changeCustomerPage('menu',2);app.filterStore('Drinks');assert.equal(countCards(host,'product'),1);
+});
+test('server-paged orders put rejected orders in history and keep active orders separate',async()=>{
+ const orders=Array.from({length:61},(_,i)=>({...syntheticOrder(i===0?'in_transit':i===1?'rejected':'completed'),id:'order-'+i}));
+ const {app,host}=await startCustomerApp({customerCatalog:pagedCatalog,commerce:syntheticCommerce({orders})});
+ app.setPage('orders');await new Promise(setImmediate);await new Promise(setImmediate);
+ assert.match(host.innerHTML,/Showing <strong>1–6<\/strong> of 60 past orders/);assert.match(host.innerHTML,/In progress/);
+ app.changeCustomerPage('historyOrders',10);await new Promise(setImmediate);await new Promise(setImmediate);
+ assert.match(host.innerHTML,/Showing <strong>55–60<\/strong>/);assert.match(host.innerHTML,/On the way/);
+ app.openLiveOrder('order-60');assert.match(host.innerHTML,/<h1>Your order is complete\.<\/h1>/);
 });

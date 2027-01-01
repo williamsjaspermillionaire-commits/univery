@@ -51,6 +51,14 @@ class FakeApi:
             return send({'message':'Unimplemented QA fixture operation','code':'QA_UNIMPLEMENTED'},400)
         if path.startswith('/rest/v1/'):
             table=path.rsplit('/',1)[-1]; records={'universities':[{'id':UNI,'name':'QA University'}],'campuses':[{'id':C,'university_id':UNI,'name':'QA Campus','campus_type':'main'}],'profiles':[PROFILE],'user_roles':[{'role':'admin','status':'approved'}] if 'role=eq.admin' in url.query and 'admin' in self.roles else [] if 'role=eq.admin' in url.query else [{'role':role,'status':'approved'} for role in self.roles],'role_applications':[],'merchant_businesses':[STORE],'product_categories':[],'products':[PRODUCT],'customer_addresses':[ADDRESS],'shopping_carts':[self.cart],'shopping_cart_items':[self.item],'orders':[ORDER] if self.order_created else []}.get(table,[])
+            if table=='orders':
+                status_filter=q.get('status',[''])[0]
+                terminal={'delivered','completed','cancelled','rejected'}
+                if status_filter.startswith('not.in.'):records=[row for row in records if row['status'] not in terminal]
+                elif status_filter.startswith('in.'):records=[row for row in records if row['status'] in terminal]
+                if 'id' in q:records=[row for row in records if row['id']==q['id'][0].removeprefix('eq.')]
+                count=len(records);offset=int(q.get('offset',[0])[0]);limit=int(q.get('limit',[1000])[0]);records=records[offset:offset+limit]
+                headers['Content-Range']=f'{offset}-{offset+len(records)-1}/{count}' if records else f'*/{count}'
             if table=="user_notifications": records=[{"id":"qa-event","kind":"delivery_assigned","title":"Synthetic delivery update","body":"QA notification","created_at":NOW,"read_at":NOW}]
             if table=="admin_staff_permissions": records=[{"permission":"orders"}]
             if table=="rider_profiles": records=[{"user_id":U,"status":"approved","is_available":False,"vehicle_type":"bike"}]
