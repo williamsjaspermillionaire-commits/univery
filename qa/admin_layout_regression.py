@@ -91,4 +91,19 @@ class AdminLayout(unittest.TestCase):
         self.assertEqual(p.locator('.admin-sidebar').bounding_box()['width'],76)
         p.locator('#adminSidebarToggle').click()
         expect(p.locator('.admin-sidebar a[href="/admin/campaigns"] .nav-label')).to_be_visible()
+    def test_live_map_needs_no_key_and_omits_stale_locations(self):
+        from datetime import datetime,timezone
+        p,api=self.open()
+        requested=[]
+        p.on('request',lambda req:requested.append(req.url))
+        p.context.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8ece2"/></svg>'))
+        now=datetime.now(timezone.utc).isoformat()
+        rows=[{'user_id':'qa-fresh','latitude':4.899,'longitude':6.918,'availability':'available','updated_at':now},
+              {'user_id':'qa-stale','latitude':4.9,'longitude':6.92,'availability':'available','updated_at':'2000-01-01T00:00:00Z'}]
+        p.context.route('**/rest/v1/rider_live_locations*',lambda r:r.fulfill(json=rows,headers={'Access-Control-Allow-Origin':'*'}))
+        p.goto(BASE+'/admin/live')
+        expect(p.locator('#admin-live-map')).to_have_attribute('data-basemap-state','ready')
+        expect(p.locator('#admin-live-map path.leaflet-interactive')).to_have_count(1)
+        expect(p.locator('#admin-live-map .leaflet-control-attribution')).to_contain_text('OpenStreetMap contributors')
+        self.assertFalse(any('geoapify.com' in url for url in requested))
 if __name__=='__main__':unittest.main(verbosity=2)

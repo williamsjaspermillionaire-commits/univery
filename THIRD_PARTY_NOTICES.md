@@ -11,3 +11,5 @@ The public-home 3D scene uses Three.js, distributed under the MIT license. The o
 The homepage sky photograph in public/flight-sky.jpg is a local copy of the existing [Unsplash image](https://images.unsplash.com/photo-1761981532566-81ddefb41639), used under the [Unsplash License](https://unsplash.com/license).
 
 Manrope variable font is self-hosted under the SIL Open Font License. The license is in public/fonts/Manrope-OFL.txt. Source https://github.com/google/fonts/tree/main/ofl/manrope.
+
+The map uses locally bundled Leaflet 1.9.4 under the BSD 2-Clause license, provided at `/third-party/leaflet-BSD-2-Clause.txt`. OpenStreetMap contributor attribution and a report-map-issue link remain visible on the map. Public standard tiles are used for interactive viewport display under https://operations.osmfoundation.org/policies/tiles/ with normal browser caching and referrer identification. They are not prefetched for offline use. Geoapify remains an optional configured raster/routing provider.

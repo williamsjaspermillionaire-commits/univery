@@ -39,12 +39,8 @@ export function clampCampusMapCenter(center, zoom, width, height) {
   const viewportHeight = Math.max(1, Number(height) || 1);
   const boundsNorthWest = projectCampusPoint(CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.west, zoom);
   const boundsSouthEast = projectCampusPoint(CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.east, zoom);
-  const pixelsPerWorldUnit = Math.min(
-    viewportWidth / (boundsSouthEast.x - boundsNorthWest.x),
-    viewportHeight / (boundsSouthEast.y - boundsNorthWest.y)
-  );
-  const viewWidth = viewportWidth / pixelsPerWorldUnit;
-  const viewHeight = viewportHeight / pixelsPerWorldUnit;
+  const viewWidth = viewportWidth;
+  const viewHeight = viewportHeight;
   const requested = projectCampusPoint(center.lat, center.lon, zoom);
   const minX = boundsNorthWest.x + viewWidth / 2;
   const maxX = boundsSouthEast.x - viewWidth / 2;
@@ -59,162 +55,36 @@ export function clampCampusMapCenter(center, zoom, width, height) {
   return { lat: latitude, lon: longitude };
 }
 
-function mountMapLibreFallback(container, { title, businesses = [], places = [], routeBetween = null } = {}) {
-  const maplibre = window.maplibregl;
-  if (!container || !maplibre?.Map) return null;
-  container.replaceChildren();
-  const mapRoot = document.createElement("div");
-  mapRoot.className = "univery-maplibre-fallback";
-  Object.assign(mapRoot.style, { position: "absolute", inset: "0", width: "100%", height: "100%" });
-  container.style.position = "relative";
-  container.style.overflow = "hidden";
-  container.appendChild(mapRoot);
-  const items = normalizeCampusFallbackItems(places, businesses);
-  const map = new maplibre.Map({
-    container: mapRoot,
-    style: "https://tiles.openfreemap.org/styles/positron",
-    center: [6.911, 4.895],
-    zoom: 13,
-    minZoom: 11,
-    maxZoom: 19,
-    maxBounds: [[CAMPUS_PLACE_BOUNDS.west, CAMPUS_PLACE_BOUNDS.south], [CAMPUS_PLACE_BOUNDS.east, CAMPUS_PLACE_BOUNDS.north]],
-    attributionControl: true
-  });
-  let routeOriginMarker = null;
-  let activePopup = null;
-  const modes = [
-    ["walk", "Walking"], ["bicycle", "Bicycle"], ["motorcycle", "Motorbike"],
-    ["bus", "Bus"]
-  ];
-  const googleMode = (mode) => mode === "walk" ? "walking" : mode === "bicycle" ? "bicycling" : mode === "bus" || mode === "transit" ? "transit" : "driving";
-  const showDetails = (item) => {
-    activePopup?.remove();
-    const detail = document.createElement("section");
-    detail.className = "univery-directions-card";
-    const heading = document.createElement("strong");
-    heading.textContent = item.name;
-    const address = document.createElement("p");
-    address.textContent = item.address || (item.kind === "business" ? "UNIVERY business" : "Verified public place");
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", "Choose travel mode");
-    modes.forEach(([value, label]) => {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = label;
-      select.append(option);
-    });
-    const routeButton = document.createElement("button");
-    routeButton.type = "button";
-    routeButton.className = "live-place-directions";
-    routeButton.textContent = "Route in UNIVERY";
-    routeButton.addEventListener("click", async () => {
-      if (typeof routeBetween !== "function") {
-        address.textContent = "In-app routing is unavailable. Open Google Maps instead.";
-        return;
-      }
-      routeButton.disabled = true;
-      routeButton.textContent = "Finding your location…";
-      try {
-        const position = await new Promise((resolve, reject) => {
-          if (!navigator.geolocation) return reject(new Error("Location services are unavailable."));
-          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, maximumAge: 60000, timeout: 15000 });
-        });
-        const origin = { lat: position.coords.latitude, lon: position.coords.longitude };
-        const route = await routeBetween(origin, { lat: item.lat, lon: item.lon }, select.value, "instruction_details");
-        const feature = route?.features?.[0];
-        if (!feature?.geometry) throw new Error("No route is available for this travel mode.");
-        const applyRoute = () => {
-          if (map.getSource("univery-active-route")) {
-            map.getSource("univery-active-route").setData(route);
-          } else {
-            map.addSource("univery-active-route", { type: "geojson", data: route });
-            map.addLayer({ id: "univery-active-route-line", type: "line", source: "univery-active-route", paint: { "line-color": "#8DBD19", "line-width": 5, "line-opacity": 0.95, "line-cap": "round", "line-join": "round" } });
-          }
-          routeOriginMarker?.remove();
-          const originElement = document.createElement("div");
-          Object.assign(originElement.style, { width: "16px", height: "16px", borderRadius: "50%", background: "#2675D8", border: "3px solid white", boxShadow: "0 1px 5px #0008" });
-          routeOriginMarker = new maplibre.Marker({ element: originElement }).setLngLat([origin.lon, origin.lat]).addTo(map);
-          const bounds = new maplibre.LngLatBounds();
-          const geometry = feature.geometry;
-          const lines = geometry.type === "LineString" ? [geometry.coordinates] : geometry.type === "MultiLineString" ? geometry.coordinates : [];
-          lines.flat().forEach((coordinate) => bounds.extend(coordinate));
-          if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 48, maxZoom: 17 });
-        };
-        if (map.isStyleLoaded()) applyRoute();
-        else map.once("load", applyRoute);
-        const properties = feature.properties || {};
-        const km = Number(properties.distance || 0) / 1000;
-        const minutes = Math.max(1, Math.ceil(Number(properties.time || 0) / 60));
-        address.textContent = (km ? km.toFixed(1) + " km" : "Route ready") + " · about " + minutes + " min · " + (modes.find(([value]) => value === select.value)?.[1] || "route");
-        const steps = (properties.legs || []).flatMap((leg) => leg.steps || []).map((step) => typeof step.instruction === "string" ? step.instruction : step.instruction?.text).filter(Boolean);
-        detail.querySelector(".univery-fallback-route-steps")?.remove();
-        const list = document.createElement("ol");
-        list.className = "univery-fallback-route-steps";
-        (steps.length ? steps : ["Follow the highlighted route to " + item.name + "."]).forEach((instruction) => {
-          const li = document.createElement("li"); li.textContent = instruction; list.append(li);
-        });
-        detail.append(list);
-        routeButton.textContent = "Update route";
-      } catch (error) {
-        address.textContent = error?.code === 1 ? "Allow location access to calculate directions." : (error.message || "Route unavailable. Try another mode.");
-        routeButton.textContent = "Try again";
-      } finally {
-        routeButton.disabled = false;
-      }
-    });
-    const googleLink = document.createElement("a");
-    const updateGoogleLink = () => {
-      googleLink.href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(item.lat + "," + item.lon) + "&travelmode=" + googleMode(select.value);
-    };
-    googleLink.textContent = "Google Maps";
-    googleLink.target = "_blank";
-    googleLink.rel = "noopener noreferrer";
-    select.addEventListener("change", () => {
-      updateGoogleLink();
-      routeButton.click();
-    });
-    updateGoogleLink();
-    detail.append(heading, address, select, routeButton, googleLink);
-    if (item.kind === "business" && item.businessId) {
-      const storeButton = document.createElement("button");
-      storeButton.type = "button";
-      storeButton.textContent = "View store";
-      storeButton.addEventListener("click", () => window.App?.openMerchant?.(item.businessId));
-      detail.append(storeButton);
-    }
-    activePopup = new maplibre.Popup({ closeButton: true, maxWidth: "360px", className: "univery-maplibre-directions-popup" })
-      .setLngLat([item.lon, item.lat]).setDOMContent(detail).addTo(map);
-    // A pin tap is the directions action: request GPS and draw the default route.
-    routeButton.click();
-  };
-  items.forEach((item) => {
-    const pin = document.createElement("button");
-    pin.type = "button";
-    pin.className = "campus-map-marker" + (item.kind === "business" ? " business" : "");
-    pin.textContent = item.kind === "business" ? "▣" : "•";
-    pin.setAttribute("aria-label", item.name);
-    new maplibre.Marker({ element: pin, anchor: "bottom" })
-      .setLngLat([item.lon, item.lat]).addTo(map);
-    pin.addEventListener("click", (event) => {
-      event.stopPropagation();
-      showDetails(item);
-    });
-  });
-  return () => map.remove();
+export function campusMinimumZoom(width, height) {
+  const nw=projectCampusPoint(CAMPUS_PLACE_BOUNDS.north,CAMPUS_PLACE_BOUNDS.west,0);
+  const se=projectCampusPoint(CAMPUS_PLACE_BOUNDS.south,CAMPUS_PLACE_BOUNDS.east,0);
+  return Math.ceil(Math.log2(Math.max(Math.max(1,width)/(se.x-nw.x),Math.max(1,height)/(se.y-nw.y))));
 }
 
-function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [], routeBetween = null, skipMapLibre = false } = {}) {
+export function campusRasterTiles(apiKey = "", provider = "osm") {
+  const key = String(apiKey).trim();
+  if (provider === "geoapify" && key) {
+    return "https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=" + encodeURIComponent(key);
+  }
+  return "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+}
+
+function rasterAttribution(tiles) {
+  return '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
+    + (tiles?.startsWith("https://maps.geoapify.com/") ? ' · <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>' : ' · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">Report a map issue</a>');
+}
+
+function mountEmbeddedMapFallback(container, { title = "Map around University of Port Harcourt, Choba", businesses = [], places = [], routeBetween = null, rasterTiles = campusRasterTiles() } = {}) {
   if (!container) return () => {};
-  const mapLibreFallback = skipMapLibre ? null : mountMapLibreFallback(container, { title, businesses, places, routeBetween });
-  if (mapLibreFallback) return mapLibreFallback;
   container.replaceChildren();
   container.style.position = "relative";
   container.style.overflow = "hidden";
   const mapRoot = document.createElement("div");
   mapRoot.className = "univery-coordinate-map";
-  mapRoot.setAttribute("role", "application");
+  mapRoot.setAttribute("role", "region");
+  mapRoot.tabIndex = 0;
   mapRoot.setAttribute("aria-label", title + ". Public-place and UNIVERY business markers are positioned using their latitude and longitude.");
-  Object.assign(mapRoot.style, { position: "absolute", inset: "0", overflow: "hidden", background: "#e8e6df", touchAction: "pan-y" });
+  Object.assign(mapRoot.style, { position: "absolute", inset: "0", overflow: "hidden", background: "#e8e6df", touchAction: "none" });
   container.appendChild(mapRoot);
 
   const items = normalizeCampusFallbackItems(places, businesses);
@@ -227,7 +97,13 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   mapRoot.append(tileLayer, routeLayer, markerLayer);
 
   const attribution = document.createElement("div");
-  attribution.textContent = "© OpenStreetMap contributors · © CARTO (backup tiles)";
+  attribution.innerHTML = rasterAttribution(rasterTiles);
+  const tileWarning = document.createElement("p");
+  tileWarning.className = "univery-basemap-note";
+  tileWarning.setAttribute("role", "status");
+  tileWarning.textContent = "Street map unavailable. Campus pins are still usable. Drag or use arrow keys to move.";
+  tileWarning.hidden = true;
+  mapRoot.append(tileWarning);
   Object.assign(attribution.style, { position: "absolute", right: "5px", bottom: "4px", zIndex: "20", background: "#ffffffdd", color: "#333", padding: "3px 6px", borderRadius: "4px", font: "10px/1.3 sans-serif" });
   mapRoot.appendChild(attribution);
 
@@ -238,7 +114,7 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
     button.type = "button";
     button.textContent = label;
     button.setAttribute("aria-label", accessible);
-    Object.assign(button.style, { width: "34px", height: "34px", border: "1px solid #aaa", borderRadius: "7px", background: "#fff", color: "#151515", fontSize: "20px", cursor: "pointer", boxShadow: "0 1px 5px #0003" });
+    Object.assign(button.style, { width: "44px", height: "44px", border: "1px solid #aaa", borderRadius: "7px", background: "#fff", color: "#151515", fontSize: "20px", cursor: "pointer", boxShadow: "0 1px 5px #0003" });
     button.addEventListener("click", () => { zoom = Math.max(12, Math.min(18, zoom + delta)); render(); });
     return button;
   };
@@ -330,7 +206,7 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
     modeSelect.addEventListener("change", updateGoogleLink);
     modeSelect.addEventListener("change", () => {
       updateGoogleLink();
-      routeButton.click();
+
     });
     detail.append(modeSelect, routeButton, googleLink);
     if (item.kind === "business" && item.businessId) {
@@ -341,27 +217,26 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
       detail.append(open);
     }
     markerLayer.appendChild(detail);
-    // Automatically locate the user and render a walking route on every pin tap.
-    routeButton.click();
+
   };
 
   const render = () => {
     const width = Math.max(1, mapRoot.clientWidth);
     const height = Math.max(1, mapRoot.clientHeight);
+
+    const minimumZoom=Math.max(12,Math.min(18,campusMinimumZoom(width,height)));
+    zoom=Math.max(zoom,minimumZoom);
+    const [zoomIn,zoomOut]=zoomControl.querySelectorAll("button");
+    zoomIn.disabled=zoom>=18;zoomOut.disabled=zoom<=minimumZoom;
+    const viewWidth = width;
+    const viewHeight = height;
     center = clampCampusMapCenter(center, zoom, width, height);
     const centerPoint = projectCampusPoint(center.lat, center.lon, zoom);
-    const boundsA = projectCampusPoint(CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west, zoom);
-    const boundsB = projectCampusPoint(CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east, zoom);
-    const projectedWidth = boundsB.x - boundsA.x;
-    const projectedHeight = boundsA.y - boundsB.y;
-    const pixelsPerWorldUnit = Math.min(width / projectedWidth, height / projectedHeight);
-    const viewWidth = width / pixelsPerWorldUnit;
-    const viewHeight = height / pixelsPerWorldUnit;
     const viewLeft = centerPoint.x - viewWidth / 2;
     const viewTop = centerPoint.y - viewHeight / 2;
     const toScreen = (point) => ({
-      x: (point.x - viewLeft) * pixelsPerWorldUnit,
-      y: (point.y - viewTop) * pixelsPerWorldUnit
+      x: point.x - viewLeft,
+      y: point.y - viewTop
     });
 
     tileLayer.replaceChildren();
@@ -370,16 +245,17 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
     const minTileY = Math.floor(viewTop / 256);
     const maxTileY = Math.floor((viewTop + viewHeight) / 256);
     const tileCount = 2 ** zoom;
-    for (let x = minTileX; x <= maxTileX; x += 1) {
+    for (let x = minTileX; rasterTiles && x <= maxTileX; x += 1) {
       for (let y = minTileY; y <= maxTileY; y += 1) {
         if (y < 0 || y >= tileCount) continue;
         const img = document.createElement("img");
         img.alt = "";
         img.draggable = false;
         img.loading = "eager";
-        img.src = "https://" + "abcd"[Math.abs(x + y) % 4] + ".basemaps.cartocdn.com/light_all/" + zoom + "/" + ((x % tileCount) + tileCount) % tileCount + "/" + y + ".png";
-        Object.assign(img.style, { position: "absolute", width: (256 * pixelsPerWorldUnit) + "px", height: (256 * pixelsPerWorldUnit) + "px", left: ((x * 256 - viewLeft) * pixelsPerWorldUnit) + "px", top: ((y * 256 - viewTop) * pixelsPerWorldUnit) + "px", maxWidth: "none" });
-        img.onerror = () => { img.style.display = "none"; };
+        img.src = rasterTiles.replace("{z}",zoom).replace("{x}",((x % tileCount) + tileCount) % tileCount).replace("{y}",y);
+        Object.assign(img.style, { position: "absolute", width: 256 + "px", height: 256 + "px", left: (x * 256 - viewLeft) + "px", top: (y * 256 - viewTop) + "px", maxWidth: "none" });
+        img.referrerPolicy = "strict-origin-when-cross-origin";
+        img.onerror = () => { img.style.display = "none"; tileWarning.hidden = false; mapRoot.classList.add("univery-map-no-tiles"); };
         tileLayer.appendChild(img);
       }
     }
@@ -422,18 +298,14 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
   };
 
   mapRoot.addEventListener("pointerdown", (event) => {
-    if (event.target.closest("button")) return;
+    if (event.target.closest("button,a,input,select,.univery-coordinate-map-detail")) return;
     dragging = true;
     dragOrigin = { x: event.clientX, y: event.clientY, center: projectCampusPoint(center.lat, center.lon, zoom) };
     mapRoot.setPointerCapture?.(event.pointerId);
   });
   mapRoot.addEventListener("pointermove", (event) => {
     if (!dragging || !dragOrigin) return;
-    const width = Math.max(1, mapRoot.clientWidth);
-    const height = Math.max(1, mapRoot.clientHeight);
-    const boundsA = projectCampusPoint(CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west, zoom);
-    const boundsB = projectCampusPoint(CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east, zoom);
-    const ratio = Math.min(width / (boundsB.x - boundsA.x), height / (boundsA.y - boundsB.y));
+    const ratio = 1;
     const next = {
       x: dragOrigin.center.x - (event.clientX - dragOrigin.x) / ratio,
       y: dragOrigin.center.y - (event.clientY - dragOrigin.y) / ratio
@@ -445,78 +317,64 @@ function mountEmbeddedMapFallback(container, { title = "Map around University of
     center = { lat, lon };
     render();
   });
+  mapRoot.addEventListener("keydown", event => {
+    if(event.target !== mapRoot) return;
+    const delta={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]}[event.key];
+    if(!delta) return;
+    event.preventDefault();
+    const point=projectCampusPoint(center.lat,center.lon,zoom),world=256*2**zoom;
+    center={lon:(point.x+delta[0])/world*360-180,
+      lat:180/Math.PI*Math.atan(Math.sinh(Math.PI-2*Math.PI*(point.y+delta[1])/world))};
+    render();
+  });
   const stopDrag = () => { dragging = false; dragOrigin = null; };
   mapRoot.addEventListener("pointerup", stopDrag);
   mapRoot.addEventListener("pointercancel", stopDrag);
+  const resetButton = document.getElementById("campus-reset-map");
+  const resetView = () => {
+    zoom = 14;
+    center = { lat: (CAMPUS_PLACE_BOUNDS.south + CAMPUS_PLACE_BOUNDS.north) / 2, lon: (CAMPUS_PLACE_BOUNDS.west + CAMPUS_PLACE_BOUNDS.east) / 2 };
+    render();
+  };
+  resetButton?.addEventListener("click", resetView);
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(render) : null;
   resizeObserver?.observe(mapRoot);
   render();
-  return () => { resizeObserver?.disconnect(); mapRoot.remove(); };
+  return () => { resetButton?.removeEventListener("click", resetView); resizeObserver?.disconnect(); mapRoot.remove(); };
 }
-function addUniveryBasemap(map, L, onStatus = () => {}, businesses = [], getPlaces = () => [], routeBetween = null) {
-  let activeLayer = null;
-  let fallbackStarted = false;
-  let tileErrors = 0;
-
-  const addOpenStreetMapFallback = () => {
-    if (fallbackStarted) return;
-    fallbackStarted = true;
-    try {
-      const previousLayer = activeLayer;
-      let osmErrors = 0;
-      let coordinateFallbackStarted = false;
-      activeLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-        maxZoom: 19,
-        subdomains: "abcd",
-        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>'
-      }).addTo(map);
-      activeLayer.on("tileerror", () => {
-        osmErrors += 1;
-        if (osmErrors < 3 || coordinateFallbackStarted || map.getContainer().querySelector(".univery-coordinate-map")) return;
-        coordinateFallbackStarted = true;
-        void Promise.resolve(getPlaces()).then((places) => {
-          if (!map.getContainer().isConnected) return;
-          mountEmbeddedMapFallback(map.getContainer(), { businesses, places: Array.isArray(places) ? places : [], routeBetween, skipMapLibre: true });
-          onStatus("Showing the coordinate-accurate backup map.");
-        }).catch((error) => {
-          console.warn("[map] Public-place data could not be loaded for the tile fallback", {
-            code: error?.code || "unknown",
-            status: error?.status || null
-          });
-          if (map.getContainer().isConnected) {
-            mountEmbeddedMapFallback(map.getContainer(), { businesses, places: [], routeBetween, skipMapLibre: true });
-            onStatus("Showing the backup map; public-place data is temporarily unavailable.");
-          }
-        });
-      });
-      if (previousLayer && map.hasLayer(previousLayer)) map.removeLayer(previousLayer);
-      onStatus("Using the CARTO tile backup.");
-    } catch (error) {
-      console.error("[map] OpenStreetMap fallback failed", error);
-      onStatus("Map tiles could not be loaded. Check your internet connection and refresh.");
+export function addUniveryBasemap(map, L, rasterTiles = campusRasterTiles()) {
+  const node = map.getContainer();
+  const warning = document.createElement("p");
+  warning.className = "univery-basemap-note";
+  warning.setAttribute("role", "status");
+  warning.textContent = "Street map unavailable. Campus pins are still usable.";
+  warning.hidden = true;
+  node.append(warning);
+  const layer = L.tileLayer(rasterTiles, {
+    maxZoom: 19,
+    maxNativeZoom: 19,
+    keepBuffer: 0,
+    updateWhenIdle: true,
+    updateWhenZooming: false,
+    referrerPolicy: "strict-origin-when-cross-origin",
+    attribution: rasterAttribution(rasterTiles)
+  });
+  let errors = 0;
+  layer.on("loading", () => { errors = 0; });
+  layer.on("tileerror", () => {
+    errors += 1;
+    warning.hidden = false;
+    node.classList.add("univery-map-no-tiles");
+    node.dataset.basemapState = "unavailable";
+  });
+  layer.on("load", () => {
+    if (!errors) {
+      warning.hidden = true;
+      node.classList.remove("univery-map-no-tiles");
+      node.dataset.basemapState = "ready";
     }
-  };
-
-  try {
-    if (typeof L.maplibreGL !== "function") {
-      throw new Error("MapLibre GL Leaflet bridge is unavailable.");
-    }
-    activeLayer = L.maplibreGL({
-      style: "https://tiles.openfreemap.org/styles/positron"
-    }).addTo(map);
-    const mapLibreMap = activeLayer.getMaplibreMap?.();
-    mapLibreMap?.on("error", (event) => {
-      if (!event?.error) return;
-      tileErrors += 1;
-      if (tileErrors >= 3) addOpenStreetMapFallback();
-    });
-    onStatus("Using OpenFreeMap · OpenStreetMap data.");
-    return activeLayer;
-  } catch (error) {
-    console.warn("[map] OpenFreeMap could not load; using the CARTO backup", error);
-    addOpenStreetMapFallback();
-    return null;
-  }
+  });
+  return layer.addTo(map);
 }
 
 const GEOCODE_URL = "https://api.geoapify.com/v1/geocode/search";
@@ -594,7 +452,7 @@ export function campusMarkerGroupKind(items) {
   return items.length > 0 && items.every((item) => item.kind === "business") ? "business" : "place";
 }
 
-export function createMapService({ client, apiKey = "", fetchImpl = (...args) => globalThis.fetch(...args) } = {}) {
+export function createMapService({ client, apiKey = "", tileProvider = "osm", fetchImpl = (...args) => globalThis.fetch(...args) } = {}) {
   const key = String(apiKey || "").trim();
   const geocodeCache = new Map();
   const routeCache = new Map();
@@ -768,10 +626,10 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       try {
         const places = await loadCampusPlaces();
         if (summary) summary.textContent = places.length + " verified public places shown in compatibility mode.";
-        return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses, places, routeBetween });
+        return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses, places, routeBetween: apiKey ? routeBetween : null, rasterTiles: campusRasterTiles(apiKey, tileProvider) });
       } catch (error) {
         if (summary) summary.textContent = campusDirectoryErrorMessage(error);
-        return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses, routeBetween });
+        return mountEmbeddedMapFallback(node, { title: "Campus map for UNIPORT Choba", businesses, routeBetween: apiKey ? routeBetween : null, rasterTiles: campusRasterTiles(apiKey, tileProvider) });
       }
     }
     const L = window.L;
@@ -801,15 +659,19 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     window.requestAnimationFrame(() => {
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
-    addUniveryBasemap(map, L, setSummary, businesses, loadCampusPlaces, routeBetween);
     const areaBounds = L.latLngBounds(
       [CAMPUS_PLACE_BOUNDS.south, CAMPUS_PLACE_BOUNDS.west],
       [CAMPUS_PLACE_BOUNDS.north, CAMPUS_PLACE_BOUNDS.east]
     );
     map.setMaxBounds(areaBounds, { padding: [0, 0] });
-    map.setMaxBoundsViscosity(1);
-    map.fitBounds(areaBounds, { padding: [12, 12] });
-    map.setMinZoom(map.getZoom());
+    const updateMinimumZoom=()=>map.setMinZoom(map.getBoundsZoom(areaBounds,true));
+    updateMinimumZoom();
+    const recenter=()=>map.setView([4.899,6.918],Math.max(15,map.getMinZoom()),{animate:false});
+    recenter();
+    addUniveryBasemap(map, L, campusRasterTiles(apiKey, tileProvider));
+    map.on("resize",updateMinimumZoom);
+    const recenterButton=document.getElementById("campus-reset-map");
+    if(recenterButton) recenterButton.onclick=recenter;
     map.on("drag", () => map.panInsideBounds(areaBounds, { animate: false }));
     map.on("zoomend", () => {
       if (map.getZoom() < map.getMinZoom()) map.setZoom(map.getMinZoom(), { animate: false });
@@ -860,12 +722,13 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       const routeButton = document.createElement("button");
       routeButton.type = "button";
       routeButton.className = "live-place-directions";
-      routeButton.textContent = "Route in UNIVERY";
+      routeButton.textContent = apiKey ? "Route in UNIVERY" : "In-app routing unavailable";
+      routeButton.disabled = !apiKey;
+      if (!apiKey) routeButton.title = "Open Google Maps for directions.";
       routeButton.addEventListener("click", () => { void showDirections(item, select.value); });
       const googleLink = googleMapsDirectionsLink(item, "walk");
       select.addEventListener("change", () => {
         googleLink.href = googleMapsDirectionsLink(item, select.value).href;
-        void showDirections(item, select.value);
       });
       wrapper.append(select, routeButton, googleLink);
       return wrapper;
@@ -914,7 +777,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       map.setView([item.lat, item.lon], Math.max(map.getZoom(), 16), { animate: false });
       const marker = markers.find((entry) => entry.item === item);
       if (marker?.marker.getPopup()) marker.marker.openPopup();
-      else void showDirections(item, "walk");
+      else showDirectionsChooser(item);
     }
     async function showDirections(item, mode = "walk") {
       if (!window.navigator.geolocation) {
@@ -1055,7 +918,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
         directions.setAttribute("aria-label", "Choose directions to " + item.name);
         directions.addEventListener("click", () => {
           map.setView([item.lat, item.lon], Math.max(map.getZoom(), 16), { animate: true });
-          void showDirections(item, "walk");
+          showDirectionsChooser(item);
         });
         row.append(button, directions);
         resultList.append(row);
@@ -1087,6 +950,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
             iconAnchor: [items.length > 1 ? 21 : 17, items.length > 1 ? 21 : 17]
           })
         }).addTo(mapLayers);
+        marker.getElement()?.setAttribute("aria-label", items.length === 1 ? items[0].name : items.length + " mapped places. Zoom in to explore.");
         if (items.length === 1) {
           const item = items[0];
           const popup = document.createElement("div");
@@ -1133,7 +997,6 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
           // Use a floating panel above the map instead of a tiny anchored popup.
           marker.on("click", () => {
             showDirectionsChooser(item);
-            void showDirections(item, "walk");
           });
         } else {
           marker.bindTooltip(String(items.length) + " mapped places");
@@ -1287,7 +1150,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
     if (!window.L) {
       const summary = document.getElementById(containerId + "-summary");
       if (summary) summary.textContent = "Showing the delivery area in compatibility mode.";
-      return mountEmbeddedMapFallback(node, { title: "Delivery area map" });
+      return mountEmbeddedMapFallback(node, { title: "Delivery area map", rasterTiles: campusRasterTiles(apiKey, tileProvider) });
     }
     const L = window.L;
     const previousCleanup = mountedLeafletMaps.get(node);
@@ -1314,10 +1177,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       if (active && node.isConnected) map.invalidateSize({ pan: false });
     });
 
-    addUniveryBasemap(map, L, (message) => {
-      const summary = document.getElementById(containerId + "-summary");
-      if (summary) summary.textContent = message;
-    });
+    addUniveryBasemap(map, L, campusRasterTiles(apiKey, tileProvider));
     map.setView([4.895, 6.911], 15);
 
     try {
@@ -1447,7 +1307,7 @@ export function createMapService({ client, apiKey = "", fetchImpl = (...args) =>
       title: "Campus map for UNIPORT Choba",
       businesses,
       places,
-      routeBetween
+      routeBetween: apiKey ? routeBetween : null, rasterTiles: campusRasterTiles(apiKey, tileProvider)
     });
   }
 

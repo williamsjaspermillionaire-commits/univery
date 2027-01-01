@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusFallbackItems, normalizeCampusPlaceFeature, projectCampusPoint, clampCampusMapCenter } from "../src/services/map.mjs";
+import { CAMPUS_PLACE_BOUNDS, campusDirectoryErrorMessage, campusMarkerGroupKind, campusPlaceMatches, createMapService, normalizeCampusFallbackItems, normalizeCampusPlaceFeature, projectCampusPoint, clampCampusMapCenter, campusMinimumZoom, campusRasterTiles } from "../src/services/map.mjs";
 
 test("map remains bounded to the Choba launch corridor", () => {
   assert.deepEqual(CAMPUS_PLACE_BOUNDS, { west: 6.86, south: 4.85, east: 6.99, north: 4.96 });
@@ -282,7 +282,7 @@ test("campus map exposes in-app and Google directions for multiple travel modes"
   assert.match(source, /univery-map-directions-overlay/);
   assert.match(source, /showDirectionsOverlay\(panel\)/);
   assert.match(source, /marker\.on\("click", \(\) => \{/);
-  assert.match(source, /select\.addEventListener\("change", \(\) => \{[\s\S]*?void showDirections\(item, select\.value\)/);
+  assert.match(source, /googleLink\.href = googleMapsDirectionsLink/);
   assert.doesNotMatch(source, /marker\.on\("click", \(\) => window\.App\?\.openMerchant/);
   assert.match(source, /storeButton\.textContent = "View store"/);
   assert.match(source, /Route in UNIVERY/);
@@ -323,30 +323,36 @@ test("public location lookup reports missing directory configuration and admin i
 test("customer campus map applies hard pan bounds to the Choba area", async () => {
   const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
   assert.match(source, /map\.setMaxBounds\(areaBounds,/);
-  assert.match(source, /map\.setMaxBoundsViscosity\(1\)/);
+  assert.match(source, /maxBoundsViscosity: 1/);
+  assert.doesNotMatch(source, /setMaxBoundsViscosity/);
 });
 
 test("campus map has a coordinate-projected tile fallback when Leaflet is unavailable", async () => {
   const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8"));
   assert.match(source, /function mountEmbeddedMapFallback/);
   assert.match(source, /projectCampusPoint\(item\.lat, item\.lon, zoom\)/);
-  assert.match(source, /basemaps\.cartocdn\.com\/light_all/);
+  assert.doesNotMatch(source, /basemaps\.cartocdn\.com/);
+  assert.match(source, /campusRasterTiles/);
   assert.doesNotMatch(source, /openstreetmap\.org\/export\/embed\.html/);
-  assert.match(source, /Showing the coordinate-accurate backup map/);
+  assert.match(source, /Street map unavailable/);
   assert.match(source, /async function mountCampusMapFallback[\s\S]*?places = await loadCampusPlaces\(\)/);
   assert.match(source, /if \(!window\.L\)/);
 });
 
-test("commercial map uses free OpenFreeMap tiles instead of public OSM raster tiles", async () => {
+test("street maps use bundled Leaflet and keyless OSM raster without WebGL", async () => {
   const fs = await import("node:fs/promises");
   const source = await fs.readFile(new URL("../src/services/map.mjs", import.meta.url), "utf8");
   const loader = await fs.readFile(new URL("../src/main.js", import.meta.url), "utf8");
-  assert.match(source, /tiles\.openfreemap\.org\/styles\/positron/);
-  assert.match(source, /L\.maplibreGL/);
-  assert.match(source, /function mountMapLibreFallback/);
-  assert.doesNotMatch(source, /tile\.openstreetmap\.org/);
-  assert.match(loader, /maplibre-gl@2\.2\.1/);
-  assert.match(loader, /maplibre-gl-leaflet@0\.0\.20/);
+  const libraries = await fs.readFile(new URL("../src/map-libraries.js", import.meta.url), "utf8");
+  assert.match(source, /https:\/\/tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png/);
+  assert.match(source, /L\.tileLayer/);
+  assert.doesNotMatch(source + libraries, /maplibre|WebGLRenderingContext/);
+  assert.match(source, /keepBuffer: 0/);
+  assert.match(source, /strict-origin-when-cross-origin/);
+  assert.match(source, /openstreetmap\.org\/copyright/);
+  assert.match(source, /openstreetmap\.org\/fixthemap/);
+  assert.match(loader, /import\("\.\/map-libraries\.js"\)/);
+  assert.doesNotMatch(loader, /cdn.jsdelivr|unpkg.com|cdnjs/);
 });
 
 test("Leaflet marker and pane CSS is served locally, not from a tracking-blocked CDN", async () => {
@@ -357,4 +363,28 @@ test("Leaflet marker and pane CSS is served locally, not from a tracking-blocked
   assert.doesNotMatch(html, /cdnjs\\.cloudflare\\.com/);
   assert.ok(leafletCss.includes(".leaflet-marker-pane"));
   assert.ok(leafletCss.includes(".leaflet-container"));
+});
+
+
+test("the campus fallback keeps street scale and allows centers to move at street zoom",()=>{
+  const requested={lat:4.9,lon:6.92};
+  const center=clampCampusMapCenter(requested,17,390,520);
+  assert.ok(Math.abs(center.lat-requested.lat)<1e-8);
+  assert.ok(Math.abs(center.lon-requested.lon)<1e-8);
+  const next=clampCampusMapCenter({lat:4.904,lon:6.924},17,390,520);
+  assert.notDeepEqual(next,center);
+  const z=campusMinimumZoom(1100,520);
+  const nw=projectCampusPoint(CAMPUS_PLACE_BOUNDS.north,CAMPUS_PLACE_BOUNDS.west,z);
+  const se=projectCampusPoint(CAMPUS_PLACE_BOUNDS.south,CAMPUS_PLACE_BOUNDS.east,z);
+  assert.ok(se.x-nw.x>=1100 && se.y-nw.y>=520);
+});
+
+test("default street maps need no key and an optional configured provider is explicit", () => {
+  const osm = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  assert.equal(campusRasterTiles(), osm);
+  assert.equal(campusRasterTiles('  '), osm);
+  assert.equal(campusRasterTiles('qa&only'), osm);
+  assert.equal(campusRasterTiles('', 'geoapify'), osm);
+  assert.equal(campusRasterTiles('qa&only', 'unknown'), osm);
+  assert.match(campusRasterTiles('qa&only', 'geoapify'), /apiKey=qa%26only$/);
 });
