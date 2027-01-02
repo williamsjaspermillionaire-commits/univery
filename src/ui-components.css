@@ -504,3 +504,31 @@ html[data-theme="dark"] .settings-section button small {
   .cart-drawer .cart-totals .total-line::after,
   .live-cart-store .cart-totals .total-line::after{animation:none!important}
 }
+
+/* App update notice: accessible, dismissible; never obscures bottom navigation. */
+.univery-release-notice {
+  position: fixed;
+  z-index: 11990;
+  top: calc(12px + env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  left: max(12px, env(safe-area-inset-left));
+  max-width: 500px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--u-line-strong);
+  border-radius: 16px;
+  background: var(--u-surface);
+  color: var(--u-text);
+  box-shadow: var(--u-shadow);
+}
+.univery-release-copy { flex: 1 1 180px; min-width: 0; display: grid; gap: 4px; }
+.univery-release-copy strong { font-size: 14px; font-weight: 800; }
+.univery-release-copy span { color: var(--u-text-2); font-size: 13px; line-height: 1.4; }
+.univery-release-refresh, .univery-release-dismiss { min-height: 44px; border-radius: 10px; font: inherit; font-weight: 750; cursor: pointer; }
+.univery-release-refresh { padding: 0 12px; background: var(--u-lime); color: var(--u-ink); border: 1px solid var(--u-lime); }
+.univery-release-dismiss { width: 44px; padding: 0; background: var(--u-surface-2); color: var(--u-text); border: 1px solid var(--u-line); font-size: 20px; }
+.univery-release-notice button:focus-visible { outline: 2px solid var(--u-text) !important; outline-offset: 2px; }
