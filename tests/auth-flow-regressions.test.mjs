@@ -20,9 +20,10 @@ function storage(initial = {}) {
   };
 }
 
-async function harness({ href = "https://univery.example/", recovery = false, signedIn = false, pending = null, accountId = "user-1", signupResult = null } = {}) {
+async function harness({ href = "https://univery.example/", recovery = false, signedIn = false, pending = null, accountId = "user-1", signupResult = null, appleEnabled = false } = {}) {
   let authCallback, authForm, interval, currentHtml = "", identitySet = 0;
-  const updates = [], callbacks = [], uploads = [], navigation = [], toasts = [];
+  const updates = [], callbacks = [], uploads = [], navigation = [], toasts = [], oauthCalls = [];
+  const clickHandlers = new Map();
   const local = storage(pending ? { "univery.pending-avatar.v1": pending } : {});
   const session = storage();
   let url = new URL(href);
@@ -33,7 +34,7 @@ async function harness({ href = "https://univery.example/", recovery = false, si
     get innerHTML() { return currentHtml; },
     querySelector(selector) {
       if (!elements.has(selector)) elements.set(selector, {
-        addEventListener(name, fn) { if (selector === "#auth-form" && name === "submit") authForm = fn; },
+        addEventListener(name, fn) { if (selector === "#auth-form" && name === "submit") authForm = fn; if (name === "click") clickHandlers.set(selector,fn); },
         querySelector() { return null; },
         querySelectorAll() { return []; },
         focus() {}, setAttribute() {}, disabled: false
@@ -59,6 +60,7 @@ async function harness({ href = "https://univery.example/", recovery = false, si
         return { data: { session: signedIn || recovery ? { user } : null }, error: null };
       },
       async getUser() { return { data: { user }, error: null }; },
+      async signInWithOAuth(options) { oauthCalls.push(options); return { data: {}, error: null }; },
       async signUp(input) { callbacks.push(input.options.emailRedirectTo); return signupResult || { data: { user, session: null }, error: null }; },
       async updateUser(input) { updates.push(input); return { data: { user }, error: null }; }
     },
@@ -69,6 +71,7 @@ async function harness({ href = "https://univery.example/", recovery = false, si
     window, localStorage: local, document: { getElementById: () => host }, URL, URLSearchParams,
     Date: fakeDate, Blob, atob, console, FormData: class { constructor(form) { this.values = form.values; } entries() { return Object.entries(this.values); } },
     authStorage: {}, setRememberSession() {}, errorMessage: () => "Request failed",
+    getAppleProviderAvailability: async () => appleEnabled,
     measurePasswordStrength, normalizeNigerianPhone, safeRedirectTarget,
     getCampusOptions: async () => [],
     getIdentity: async () => ({
@@ -81,7 +84,8 @@ async function harness({ href = "https://univery.example/", recovery = false, si
   vm.runInContext(source, context);
   await context.testStartAuthentication(mock);
   return {
-    window, local, host, get html() { return currentHtml; }, updates, callbacks, uploads, navigation, toasts,
+    window, local, host, get html() { return currentHtml; }, updates, callbacks, uploads, navigation, toasts, oauthCalls,
+    click: selector => clickHandlers.get(selector)?.(),
     get identitySet() { return identitySet; },
     emit: (event) => authCallback(event, { user }),
     tick(seconds) { fakeDate.time = now + seconds * 1000; interval?.(); },
@@ -135,4 +139,21 @@ test("verified matching account uploads pending photo and clears the private loc
   const ui = await harness({ signedIn: true, pending });
   assert.deepEqual(ui.uploads, ["user-1/avatar.jpg"]);
   assert.equal(ui.local.getItem("univery.pending-avatar.v1"), null);
+});
+
+test("Apple social button stays disabled until provider is enabled, then uses the existing callback", async () => {
+  const off = await harness({appleEnabled:false});
+  off.window.UNIVERY_OPEN_AUTH("register", "merchant");
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(off.host.querySelector('[data-action="apple"]').disabled,true);
+  await off.click('[data-action="apple"]');
+  assert.equal(off.oauthCalls.length,0);
+  const on = await harness({appleEnabled:true});
+  on.window.UNIVERY_OPEN_AUTH("register", "merchant");
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(on.host.querySelector('[data-action="apple"]').disabled,false);
+  await on.click('[data-action="apple"]');
+  assert.equal(on.oauthCalls.length,1);
+  assert.equal(on.oauthCalls[0].provider,"apple");
+  assert.equal(new URL(on.oauthCalls[0].options.redirectTo).searchParams.get("partner"),"merchant");
 });

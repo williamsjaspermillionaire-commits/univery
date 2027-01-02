@@ -18,3 +18,21 @@
 html[data-theme="dark"] .auth-shell .auth-card-inner .auth-field input[aria-invalid="true"],html[data-theme="dark"] .auth-shell .auth-card-inner .auth-field select[aria-invalid="true"]{border-color:#ffb9a9!important;box-shadow:0 0 0 1px #ffb9a9}
 html[data-theme="dark"] .auth-shell .auth-card-inner .auth-field-error{color:#ffb9a9!important}
 @media(max-width:760px),(pointer:coarse){.auth-shell .auth-card-inner .auth-field input,.auth-shell .auth-card-inner .auth-field select{font-size:16px!important}}
+
+/* Apple-provided button artwork: preserve its aspect ratio; no external image request. */
+.auth-shell .auth-apple-provider { display: grid; gap: 7px; margin-top: 10px; min-width: 0; }
+.auth-shell .auth-apple { box-sizing: border-box; display: flex; width: 100%; min-height: 50px; align-items: center; justify-content: center; border: 1px solid #000; border-radius: 10px; background: #000; color: #fff; padding: 0; overflow: hidden; cursor: pointer; }
+.auth-shell .auth-apple img { display: block; width: 100%; max-width: 375px; height: auto; object-fit: contain; }
+.auth-shell .auth-apple .apple-button-white { display: none; }
+.auth-shell .auth-apple:disabled { opacity: .56; cursor: not-allowed; }
+.auth-shell .auth-apple:focus-visible { outline: 2px solid var(--u-text); outline-offset: 3px; }
+.auth-shell .auth-provider-note { color: var(--u-text-2); font-size: 12px; line-height: 1.45; }
+.auth-shell .auth-provider-note[hidden] { display: none; }
+html[data-theme="dark"] .auth-shell .auth-apple { background: #fff; border-color: #fff; color: #000; }
+html[data-theme="dark"] .auth-shell .auth-apple .apple-button-black { display: none; }
+html[data-theme="dark"] .auth-shell .auth-apple .apple-button-white { display: block; }
+@media(prefers-color-scheme:dark) {
+  html[data-theme="system"] .auth-shell .auth-apple { background: #fff; border-color: #fff; color: #000; }
+  html[data-theme="system"] .auth-shell .auth-apple .apple-button-black { display: none; }
+  html[data-theme="system"] .auth-shell .auth-apple .apple-button-white { display: block; }
+}
