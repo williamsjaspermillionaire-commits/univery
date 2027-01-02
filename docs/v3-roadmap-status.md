@@ -10,8 +10,8 @@ Base: `914e873cc9b722f946d6accac4123c6ace9a027f`. Branch: `feat/v3-roadmap-p0`.
 | 02 | Complete and verify notification delivery. | Implemented locally; provider verification blocked | Consent-aware queue, bounded retries, lease fencing, sender and device readiness; SQL concurrency/RLS tests, 369 Node tests, two browser viewports, build and PWA checks. No credentials or scheduler configured and no real push sent. See qa/notification-delivery/README.md. |
 | 03 | Expose payment recovery and reconciliation. | Implemented locally; provider verification blocked | Owned-order status check, finance-only paginated exception queue, private audit/throttle. 378 Node tests, PostgreSQL grants/filter/queue checks, two browser cases across 390/dark and 1440/light, build/PWA and eight existing workflows passed. Sandbox/provider and reviewed migration remain release gates. See qa/payment-recovery/README.md. |
 | 04 | Close the support/refund loop. | Implemented locally; reviewed integration required | Durable order-linked cases, public/internal conversations, safe retries, reopening and generic inbox links; refund safeguards preserved. 384 Node tests, PostgreSQL ownership/privacy/idempotency checks, mobile/desktop browser cases plus existing eight workflows, build/PWA passed. See qa/support-cases/README.md. |
-| 05 | Make tracking uncertainty and failed handovers explicit. | In progress | Inspecting map freshness expiry, reconnection and existing handover issue reporting. |
-| 06 | Compress the signed-in mobile header. | Queued | Not implemented by this phase yet. |
+| 05 | Make tracking uncertainty and failed handovers explicit. | Implemented locally; reviewed integration required | Saved pins, bounded non-blocking routes, silence expiry/connectivity states, actual GPS-fix timestamps (old heartbeat removed), permission-loss cleanup and safe handover cases. 394 Node tests, isolated PostgreSQL role/state/idempotency checks, four Chromium cases, production/PWA build and existing eight workflows passed. See qa/tracking/README.md. |
+| 06 | Compress the signed-in mobile header. | In progress | Next: prioritize delivery location, active order, a compact category strip and the first store at 390×844. |
 | 07 | Give delivery location a campus-specific flow. | Queued | Not implemented by this phase yet. |
 | 08 | Show early eligibility and fee feedback. | Queued | Not implemented by this phase yet. |
 | 09 | Standardize useful store cards. | Queued | Not implemented by this phase yet. |
@@ -20,7 +20,7 @@ Base: `914e873cc9b722f946d6accac4123c6ace9a027f`. Branch: `feat/v3-roadmap-p0`.
 | 12 | Add a persistent but unobtrusive bag summary. | Queued | Not implemented by this phase yet. |
 | 13 | Make checkout one clear review screen. | Queued | Not implemented by this phase yet. |
 | 14 | Design distinct loading, empty, error and offline states. | Queued | Not implemented by this phase yet. |
-| 15 | Make tracking an order workspace. | Queued | Not implemented by this phase yet. |
+| 15 | Make tracking an order workspace. | Queued | Prioritize current state/map/actions and support history; preserve an immutable pickup snapshot for future orders rather than relying on current storefront coordinates. |
 | 16 | Show approved closed stores deliberately. | Queued | Not implemented by this phase yet. |
 | 17 | Consolidate the visual system. | In progress | Fixed admin reduced-motion transition overlay and duplicate filtering on server-paginated payment tables; full system audit still queued. |
 | 18 | Strengthen accessibility and input handling. | In progress | Support drawer scrolling, readable dark-mode form controls, draft/focus retention and native staff dialog verified. Full-platform audit still queued. |

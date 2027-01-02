@@ -1,4 +1,4 @@
-const ORDER_FIELDS = "id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,service_fee_vat_kobo,total_kobo,delivery_address_snapshot,customer_note,assigned_rider_id,payment_expires_at,created_at,updated_at,order_items(id,product_id,product_name,quantity,unit_price_kobo,line_total_kobo),order_events(id,from_status,to_status,from_payment_status,to_payment_status,created_at),merchant_businesses(name,public_address)";
+const ORDER_FIELDS = "id,business_id,campus_id,status,payment_status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,service_fee_vat_kobo,total_kobo,delivery_address_snapshot,customer_note,assigned_rider_id,payment_expires_at,created_at,updated_at,order_items(id,product_id,product_name,quantity,unit_price_kobo,line_total_kobo),order_events(id,from_status,to_status,from_payment_status,to_payment_status,created_at),merchant_businesses(name,public_address,latitude,longitude,location_accuracy_m)";
 const TERMINAL_ORDER_STATUSES = ["delivered", "completed", "cancelled", "rejected"];
 
 const ADDRESS_LIMITS = Object.freeze({ label: 80, line1: 300, line2: 300, instructions: 1000 });

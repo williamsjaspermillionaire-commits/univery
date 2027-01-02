@@ -1,3 +1,4 @@
+import { deliveryPoint, createRiderLocationMonitor, describeRiderLocation } from "./tracking-state.mjs";
 const mountedLeafletMaps = new WeakMap();
 
 export function normalizeCampusFallbackItems(places = [], businesses = []) {
@@ -502,7 +503,7 @@ export function createMapService({ client, apiKey = "", tileProvider = "osm", fe
       apiKey: key
     });
     if (details) params.set("details", details);
-    const response = await fetchImpl(ROUTING_URL + "?" + params.toString());
+    const response = await fetchImpl(ROUTING_URL + "?" + params.toString(), { signal: globalThis.AbortSignal?.timeout?.(12000) });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
       throw new Error(error.message || "A road route could not be calculated.");
@@ -1149,6 +1150,8 @@ export function createMapService({ client, apiKey = "", tileProvider = "osm", fe
     if (!node) return () => {};
     if (!window.L) {
       const summary = document.getElementById(containerId + "-summary");
+      const freshness = document.getElementById(containerId + "-rider-status");
+      if (freshness) freshness.textContent = "Rider location is unavailable in compatibility mode. This map shows the delivery area only.";
       if (summary) summary.textContent = "Showing the delivery area in compatibility mode.";
       return mountEmbeddedMapFallback(node, { title: "Delivery area map", rasterTiles: campusRasterTiles(apiKey, tileProvider) });
     }
@@ -1164,10 +1167,18 @@ export function createMapService({ client, apiKey = "", tileProvider = "osm", fe
     let cleaned = false;
     let routeLayer = null;
     let initialRiderPositionApplied = false;
+    let riderMonitor = null;
+    const visibilityRefresh = () => { if (!document.hidden) riderMonitor?.refresh(); };
+    const connectionLost = () => riderMonitor?.setConnection("offline");
+    const connectionRestored = () => riderMonitor?.setConnection(channel?.state === "joined" ? "connected" : "connecting");
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
       active = false;
+      riderMonitor?.dispose();
+      document.removeEventListener("visibilitychange", visibilityRefresh);
+      window.removeEventListener("offline", connectionLost);
+      window.removeEventListener("online", connectionRestored);
       if (channel) client?.removeChannel(channel);
       map.remove();
       if (mountedLeafletMaps.get(node) === cleanup) mountedLeafletMaps.delete(node);
@@ -1181,42 +1192,33 @@ export function createMapService({ client, apiKey = "", tileProvider = "osm", fe
     map.setView([4.895, 6.911], 15);
 
     try {
-      const campusLabel = String(window.UNIVERY_CONTEXT?.campusLabel || "University of Port Harcourt, Choba");
-      const campus = await geocode(campusLabel + ", Port Harcourt, Rivers State, Nigeria") || { lat: 4.895, lon: 6.911, confidence: 0, formatted: "University of Port Harcourt, Choba" };
-      if (!active) return cleanup;
-      map.setView([campus.lat, campus.lon], 15);
-
+      const campus = {lat:4.895,lon:6.911};
       const merchant = order.merchant_businesses || {};
       const address = order.delivery_address_snapshot || {};
-      const pickupText = [merchant.public_address, campusLabel, "Port Harcourt, Nigeria"].filter(Boolean).join(", ");
-      const dropoffText = [address.address_line1, address.address_line2, address.label, campusLabel, "Port Harcourt, Nigeria"].filter(Boolean).join(", ");
-      const [pickupResult, dropoffResult] = await Promise.all([
-        geocode(pickupText, campus),
-        geocode(dropoffText, campus)
-      ]);
-      if (!active) return cleanup;
-      const pickupTrusted = Boolean(pickupResult && pickupResult.confidence >= 0.35);
-      const dropoffTrusted = Boolean(dropoffResult && dropoffResult.confidence >= 0.35);
-      const pickup = pickupTrusted ? pickupResult : campus;
-      const dropoff = dropoffTrusted ? dropoffResult : campus;
+      const savedPickup = deliveryPoint(merchant);
+      const savedDropoff = deliveryPoint(address);
+      const pickupTrusted = !!savedPickup;
+      const dropoffTrusted = !!savedDropoff;
+      const pickup = savedPickup || campus;
+      const dropoff = savedDropoff || campus;
 
       const pickupMarker = L.circleMarker([pickup.lat, pickup.lon], {
         radius: 9, color: "#171816", weight: 2, fillColor: "#C8FF45", fillOpacity: 1
-      }).addTo(map).bindTooltip(pickupTrusted ? "Store pickup" : "Approximate campus pickup area");
+      }).addTo(map).bindTooltip(pickupTrusted ? "Saved store pickup pin" : "Approximate pickup area · confirm with store");
       const dropoffMarker = L.circleMarker([dropoff.lat, dropoff.lon], {
         radius: 9, color: "#FFFFFF", weight: 2, fillColor: "#171816", fillOpacity: 1
-      }).addTo(map).bindTooltip(dropoffTrusted ? "Delivery location" : "Approximate campus delivery area");
+      }).addTo(map).bindTooltip(dropoffTrusted ? "Saved delivery pin" : "Delivery pin unavailable · campus area only");
 
       let bounds = L.latLngBounds([pickupMarker.getLatLng(), dropoffMarker.getLatLng()]);
       const summary = document.getElementById(containerId + "-summary");
       const canRoute = pickupTrusted && dropoffTrusted;
       if (!canRoute) {
-        if (summary) summary.textContent = "Exact pickup or hostel location could not be confirmed. Campus-area markers only; confirm the landmark with your rider.";
+        if (summary) summary.textContent = "One or both saved pins are unavailable. Approximate areas are shown for missing pins; confirm the location with the store or rider.";
       } else if (summary) {
-        summary.textContent = "Finding the best campus road route…";
+        summary.textContent = "Finding a road route between the saved pins…";
       }
 
-      if (canRoute) {
+      if (canRoute) void (async () => {
         try {
           const route = await routeBetween(pickup, dropoff);
           if (!active) return cleanup;
@@ -1229,57 +1231,67 @@ export function createMapService({ client, apiKey = "", tileProvider = "osm", fe
             if (summary) {
               const km = Number(properties.distance || 0) / 1000;
               const minutes = Math.ceil(Number(properties.time || 0) / 60);
-              summary.textContent = km > 0 ? km.toFixed(1) + " km · about " + minutes + " min by road" : "Route calculated";
+              summary.textContent = Number.isFinite(km) && km > 0 ? km.toFixed(1) + " km road route" + (minutes > 0 && Number.isFinite(minutes) ? " · " + minutes + " min travel estimate (excludes preparation and waiting)" : " · arrival time unavailable") : "Pins shown · arrival time unavailable";
             }
-          }
+          } else if (summary) summary.textContent = "Saved pickup and delivery pins shown. Road directions are unavailable; no arrival estimate is available.";
         } catch {
-          if (summary) summary.textContent = "Pickup and delivery pins shown. Road route is temporarily unavailable.";
+          if (active && summary) summary.textContent = "Pickup and delivery pins shown. Road route is temporarily unavailable; no arrival estimate is available.";
         }
-      }
+      })();
 
       map.fitBounds(bounds.pad(0.22), { maxZoom: 17 });
       const riderId = order.assigned_rider_id;
-      const updateRider = (row) => {
-        const locationTime = Date.parse(row?.updated_at || "");
-        if (!active || !row || row.availability !== "available" || !Number.isFinite(locationTime) || Date.now() - locationTime > 120000 || locationTime - Date.now() > 30000) {
+      const eligible = order.payment_status === "paid" && !["delivered","completed","cancelled","rejected"].includes(order.status);
+      const statusNode = document.getElementById(containerId + "-rider-status");
+      riderMonitor = createRiderLocationMonitor({riderId,enabled:eligible,onChange(state){
+        if (!active) return;
+        const copy = describeRiderLocation(state);
+        if (statusNode) {
+          const title = statusNode.querySelector("strong"),detail = statusNode.querySelector("small");
+          if (title && title.textContent !== copy.title) title.textContent = copy.title;
+          if (detail) detail.textContent = copy.detail;
+        }
+        if (!state.visible) {
           if (riderMarker) { map.removeLayer(riderMarker); riderMarker = null; }
           return;
         }
-        const point = [Number(row.latitude), Number(row.longitude)];
-        if (!Number.isFinite(point[0]) || !Number.isFinite(point[1])) return;
+        const point = [state.point.lat,state.point.lon];
         if (!riderMarker) {
-          riderMarker = L.circleMarker(point, {
-            radius: 10, color: "#FFFFFF", weight: 3, fillColor: "#2F7D4A", fillOpacity: 1
-          }).addTo(map).bindTooltip("Your rider · live GPS");
-          if (!initialRiderPositionApplied) {
-            bounds.extend(riderMarker.getLatLng());
-            map.fitBounds(bounds.pad(0.22), { maxZoom: 17 });
-            initialRiderPositionApplied = true;
-          }
-        } else {
-          riderMarker.setLatLng(point);
-        }
-      };
-
-      if (riderId && client) {
-        const { data: location } = await client.from("rider_live_locations")
-          .select("user_id,latitude,longitude,availability,updated_at")
-          .eq("user_id", riderId)
-          .maybeSingle();
-        if (!active) return cleanup;
-        updateRider(location);
-        channel = client.channel("univery-order-rider-" + order.id)
-          .on("postgres_changes", {
-            event: "*",
-            schema: "public",
-            table: "rider_live_locations",
-            filter: "user_id=eq." + riderId
-          }, (payload) => updateRider(payload.new || null))
-          .subscribe();
+          riderMarker = L.circleMarker(point,{radius:10,color:"#FFFFFF",weight:3,fillColor:"#2F7D4A",fillOpacity:1}).addTo(map).bindTooltip("Rider · last device-shared position");
+          if (!initialRiderPositionApplied) { bounds.extend(riderMarker.getLatLng());map.fitBounds(bounds.pad(0.22),{maxZoom:17});initialRiderPositionApplied=true; }
+        } else riderMarker.setLatLng(point);
+      }});
+      document.addEventListener("visibilitychange",visibilityRefresh);
+      window.addEventListener("offline",connectionLost);
+      window.addEventListener("online",connectionRestored);
+      riderMonitor.refresh();
+      if (riderId && client && eligible && ["rider_assigned","picked_up","in_transit","arriving","delivery_pending_confirmation"].includes(order.status)) {
+        try {
+          let locationVersion = 0;
+          channel = client.channel("univery-order-rider-"+order.id)
+            .on("postgres_changes",{event:"*",schema:"public",table:"rider_live_locations",filter:"user_id=eq."+riderId},payload=>{
+              if (!active) return;
+              riderMonitor.setConnection(navigator.onLine === false ? "offline" : "connected");
+              locationVersion++;
+              riderMonitor.update(payload.new?.user_id ? payload.new : null);
+            }).subscribe(status=>{if(active)riderMonitor.setConnection(navigator.onLine === false ? "offline" : status === "SUBSCRIBED" ? "connected" : ["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status) ? "disconnected" : "connecting");});
+          const versionAtRead = locationVersion;
+          void (async()=>{
+            try {
+              const {data:location,error}=await client.from("rider_live_locations").select("user_id,latitude,longitude,availability,accuracy_m,updated_at").eq("user_id",riderId).maybeSingle();
+              if(!active||locationVersion!==versionAtRead)return;
+              if(error)riderMonitor.setConnection("error");else riderMonitor.update(location);
+            } catch {if(active)riderMonitor.setConnection("error");}
+          })();
+        } catch { if (active) riderMonitor.setConnection("error"); }
       }
       window.requestAnimationFrame(() => { if (active) map.invalidateSize(); });
     } catch {
-      if (active) node.textContent = "The delivery map couldn't load right now. Please try again later.";
+      if (active) {
+        node.textContent = "The delivery map couldn't load right now. Please try again later.";
+        const statusNode = document.getElementById(containerId + "-rider-status");
+        if (statusNode) statusNode.textContent = "Rider location is unavailable. Use order progress or contact support.";
+      }
     }
     return cleanup;
   }

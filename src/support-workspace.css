@@ -9,3 +9,4 @@
 .support-drawer:not(.security-drawer) .support-intro,.support-drawer:not(.security-drawer) .support-order-ref{font-size:13px;color:var(--text-secondary,var(--muted));line-height:1.6}
 .support-drawer:not(.security-drawer) .support-order-ref{background:var(--surface-elevated,var(--panel));border-color:var(--border-subtle,var(--line));overflow-wrap:anywhere}
 .support-workspace .text-link{color:var(--text-primary,var(--ink));font-size:13px;line-height:1.5;text-decoration:underline;text-underline-offset:3px}
+.support-case-reply select{min-height:46px;width:100%;padding:12px;border:1px solid var(--border-subtle,var(--line));border-radius:12px;background:var(--surface-elevated,var(--panel));color:inherit;font:inherit;font-size:16px}

@@ -200,9 +200,8 @@
   let customerOrderRefreshTimer = null;
   let editingAddressId = null;
   let riderLocationWatchId = null;
-  let riderLocationHeartbeatId = null;
+  let riderLocationGeneration = 0;
   let riderLocationSharing = false;
-  let riderLastPosition = null;
   let liveMapNode = null;
   let liveMapCleanup = null;
   let chatState = { status: "idle", conversations: [], activeId: null, messages: [], channel: null, error: "", query: "", filter: "all" };
@@ -1169,15 +1168,16 @@
         ? '<img src="' + esc(riderPhotoUrl) + '" alt="' + esc(riderIdentity?.first_name || "Assigned rider") + ' profile photo" style="width:100%;height:100%;object-fit:cover;border-radius:50%">'
         : esc((riderIdentity?.first_name || "U").charAt(0).toUpperCase())) + '</div><div class="rider-copy"><small>YOUR ASSIGNED RIDER</small><strong>' + esc(riderIdentity?.first_name || "UNIVERY rider") + '</strong><span>' + esc(riderVehicle || (riderIdentity ? "Verified rider" : "Rider assigned · loading identity details")) + '</span></div></div>'
       : "";
+    const handoverAction = paid && ["rider_assigned","picked_up","in_transit","arriving","delivery_pending_confirmation"].includes(order.status) ? '<button class="btn btn-secondary" onclick="window.UNIVERY_REPORT_HANDOVER?.(&quot;' + esc(order.id) + '&quot;)">Report a handover problem</button>' : "";
     const locationNote = ["delivered", "completed", "cancelled", "rejected"].includes(order.status)
       ? "Live rider tracking has ended for this order."
       : order.assigned_rider_id && ["rider_assigned", "picked_up", "in_transit", "arriving"].includes(order.status)
-        ? "A rider has been assigned. Their live GPS position will appear when active location sharing is available."
-        : "Live rider tracking starts when a rider accepts the delivery and shares GPS.";
+        ? "A rider has been assigned. Check the device-update time below. A shared position is not continuous tracking or a guaranteed arrival time."
+        : "A recent device-shared location can appear after rider assignment. Order progress remains available when location updates are missing.";
     return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'orders\')">← Back to orders</button><div class="order-detail-heading"><div><span class="eyebrow">ORDER ' + esc(order.id.slice(0, 8).toUpperCase()) + '</span><h1>' + presentation.heading + '</h1><p>' + esc(merchant.name || "Campus store") + " · " + fmtTime(order.created_at) + '</p></div>' + customerOrderBadge(order) + '</div>' + riderCard +
-      '<div class="order-detail-layout"><section class="detail-main"><div class="detail-panel tracking-panel"><div class="tracking-content"><div class="tracking-title"><div><span class="eyebrow">ORDER PROGRESS</span><h2>' + esc(presentation.label) + '</h2></div></div><div class="timeline">' + timeline + '</div>' + (paid && order.assigned_rider_id && ["rider_assigned","picked_up","in_transit","arriving","delivery_pending_confirmation"].includes(order.status) ? '<div class=\"delivery-code-card\"><span class=\"code-lock\">' + icon("shield",18) + '</span><div><small>DELIVERY VERIFICATION</small><p>Only share your PIN with the assigned rider at handoff.</p><button class=\"btn btn-secondary\" onclick=\"App.showDeliveryCode(&quot;' + esc(order.id) + '&quot;)\">Reveal delivery PIN</button></div></div>' : '') + '</div><div class="live-order-map-shell"><div class="live-order-map" id="order-map-' + esc(order.id) + '" role="img" aria-label="Map showing store pickup, delivery location and rider location"></div><p class="live-order-map-summary" id="order-map-' + esc(order.id) + '-summary">Loading campus map…</p></div><p class="customer-tracking-note">' + esc(locationNote) + '</p></div>' +
+      '<div class="order-detail-layout"><section class="detail-main"><div class="detail-panel tracking-panel"><div class="tracking-content"><div class="tracking-title"><div><span class="eyebrow">ORDER PROGRESS</span><h2>' + esc(presentation.label) + '</h2></div></div><div class="timeline">' + timeline + '</div>' + (paid && order.assigned_rider_id && ["rider_assigned","picked_up","in_transit","arriving","delivery_pending_confirmation"].includes(order.status) ? '<div class=\"delivery-code-card\"><span class=\"code-lock\">' + icon("shield",18) + '</span><div><small>DELIVERY VERIFICATION</small><p>Only share your PIN with the assigned rider at handoff.</p><button class=\"btn btn-secondary\" onclick=\"App.showDeliveryCode(&quot;' + esc(order.id) + '&quot;)\">Reveal delivery PIN</button></div></div>' : '') + '</div><div class="live-order-map-shell"><div class="live-order-map" id="order-map-' + esc(order.id) + '" role="img" aria-label="Map showing store pickup, delivery location and rider location"></div><p class="live-order-map-summary" id="order-map-' + esc(order.id) + '-summary">Loading campus map…</p><div class="live-rider-freshness" id="order-map-' + esc(order.id) + '-rider-status"><strong role="status" aria-live="polite">Checking rider location availability…</strong><small></small></div></div><p class="customer-tracking-note">' + esc(locationNote) + '</p></div>' +
       '<div class="detail-panel"><div class="panel-title"><h2>Items</h2><span>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items</span></div>' + items.map((item) => '<div class="receipt-line"><span>' + esc(item.product_name) + ' <small>× ' + item.quantity + '</small></span><strong>' + money(Number(item.line_total_kobo || 0) / 100) + '</strong></div>').join("") + '<div class="receipt-line"><span>Delivery fee</span><strong>' + money(Number(order.delivery_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>UNIVERY service fee</span><strong>' + money(Number(order.service_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>VAT</span><strong>' + money(Number(order.service_fee_vat_kobo || 0) / 100) + '</strong></div><div class="receipt-line receipt-total"><span>Total</span><strong>' + money(Number(order.total_kobo || 0) / 100) + '</strong></div><small class="payment-note">' + (order.payment_status === "refunded" ? "Payment refunded" : paid ? "Payment confirmed" : "Payment pending · fulfilment locked") + '</small>' + paymentRecoveryControls(order) + '</div></section>' +
-      '<aside class="detail-side"><div class="detail-panel delivery-address"><div class="panel-title"><h2>Delivery to</h2>' + icon("pin", 18) + '</div><strong>' + esc(address.label || "Campus address") + '</strong><p>' + esc([address.address_line1, address.address_line2].filter(Boolean).join(" · ")) + '</p><small>' + esc(address.delivery_instructions || "") + '</small></div><div class="detail-panel"><div class="panel-title"><h2>Pickup from</h2>' + icon("store", 18) + '</div><strong>' + esc(merchant.name || "Campus store") + '</strong><p>' + esc(merchant.public_address || "Store pickup location not added yet") + '</p></div><div class="detail-panel help-panel"><span class="help-mark">' + icon("help", 20) + '</span><h3>Need a hand?</h3><p>Tell us what happened and we’ll look into it.</p><button class="text-link" onclick="App.openSupport(\'' + esc(order.id) + '\')">Get help with this order ' + icon("arrow", 15) + '</button></div></aside></div></main>';
+      '<aside class="detail-side"><div class="detail-panel delivery-address"><div class="panel-title"><h2>Delivery to</h2>' + icon("pin", 18) + '</div><strong>' + esc(address.label || "Campus address") + '</strong><p>' + esc([address.address_line1, address.address_line2].filter(Boolean).join(" · ")) + '</p><small>' + esc(address.delivery_instructions || "") + '</small></div><div class="detail-panel"><div class="panel-title"><h2>Pickup from</h2>' + icon("store", 18) + '</div><strong>' + esc(merchant.name || "Campus store") + '</strong><p>' + esc(merchant.public_address || "Store pickup location not added yet") + '</p></div><div class="detail-panel help-panel"><span class="help-mark">' + icon("help", 20) + '</span><h3>Need a hand?</h3><p>Tell us what happened and we’ll look into it.</p><button class="text-link" onclick="App.openSupport(\'' + esc(order.id) + '\')">Get help with this order ' + icon("arrow", 15) + '</button>' + handoverAction + '</div></aside></div></main>';
   }
   function pageOrderDetail() {
     if (!runtime.preview) return liveOrderDetail();
@@ -2486,31 +2486,25 @@
     if (runtime.preview || !window.Partner) { showToast("Partner application needs a connected account."); return; }
     window.Partner.applicationForm(role);
   }
-  async function writeRiderLocation(position, availability = "available") {
+  async function writeRiderLocation(position) {
     const client = window.UNIVERY_SUPABASE;
     const userId = runtime.user?.id;
     if (!client || !userId || !(runtime.roles || []).includes("rider")) throw new Error("Approved rider access is required.");
-    const coords = position.coords;
-    const payload = {
-      user_id: userId,
-      latitude: coords.latitude,
-      longitude: coords.longitude,
-      accuracy_m: Number.isFinite(coords.accuracy) ? coords.accuracy : null,
-      availability,
-      updated_at: now()
-    };
+    const payload = window.UNIVERY_BUILD_RIDER_LOCATION(position, {userId});
     const { error } = await client.from("rider_live_locations").upsert(payload, { onConflict: "user_id" });
     if (error) throw error;
-    riderLastPosition = position;
+  }
+  async function markRiderLocationOffline(userId = runtime.user?.id) {
+    if (!userId || !window.UNIVERY_SUPABASE || !(runtime.roles || []).includes("rider")) return;
+    await window.UNIVERY_SUPABASE.from("rider_live_locations").update({availability:"offline"}).eq("user_id", userId);
   }
   function toggleRiderLocationSharing() {
     if (riderLocationSharing) {
+      riderLocationGeneration++;
       if (riderLocationWatchId !== null) navigator.geolocation.clearWatch(riderLocationWatchId);
-      if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
       riderLocationWatchId = null;
-      riderLocationHeartbeatId = null;
       riderLocationSharing = false;
-      if (riderLastPosition) void writeRiderLocation(riderLastPosition, "offline").catch(() => {});
+      void markRiderLocationOffline().catch(() => {});
       showToast("Live location sharing stopped."); window.Partner?.refresh?.();
       return;
     }
@@ -2519,44 +2513,37 @@
       return;
     }
     riderLocationSharing = true;
+    const generation = ++riderLocationGeneration;
+    const watchOwner = runtime.user?.id;
     riderLocationWatchId = navigator.geolocation.watchPosition(
-      (position) => { void writeRiderLocation(position, "available").catch((error) => showToast(safeCustomerError(error, "Could not update your location."))); },
+      (position) => { if (generation !== riderLocationGeneration || !riderLocationSharing || runtime.user?.id !== watchOwner) return; void writeRiderLocation(position).catch((error) => showToast(safeCustomerError(error, "Could not update your location."))); },
       (error) => {
+        if (generation !== riderLocationGeneration || runtime.user?.id !== watchOwner) return;
+        riderLocationGeneration++;
         if (riderLocationWatchId !== null) navigator.geolocation.clearWatch(riderLocationWatchId);
-        if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
         riderLocationWatchId = null;
-        riderLocationHeartbeatId = null;
         riderLocationSharing = false;
-        showToast(safeCustomerError(error, "Location permission was not granted.")); window.Partner?.refresh?.();
+        void markRiderLocationOffline(watchOwner).catch(() => {});
+        showToast(error?.code === 1 ? "Location permission was lost. Sharing stopped; enable permission and restart when ready." : "GPS updates stopped. Check your connection and location permission before restarting."); window.Partner?.refresh?.();
       },
       { enableHighAccuracy: true, maximumAge: 12000, timeout: 20000 }
     );
-    riderLocationHeartbeatId = window.setInterval(() => {
-      if (riderLocationSharing && riderLastPosition) {
-        void writeRiderLocation(riderLastPosition, "available").catch((error) => showToast(safeCustomerError(error, "Could not refresh your live location.")));
-      }
-    }, 45000);
     showToast("Location sharing requested. Keep this screen open while on duty.");
   }
   window.addEventListener("pagehide", () => {
+    riderLocationGeneration++;
     if (riderLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(riderLocationWatchId);
-    if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
     riderLocationWatchId = null;
-    riderLocationHeartbeatId = null;
     riderLocationSharing = false;
   });
   async function signOut() {
     if (!window.UNIVERY_SIGN_OUT) { showToast("Sign out is unavailable right now."); return; }
     try {
+      riderLocationGeneration++;
+      void markRiderLocationOffline().catch(() => {});
       if (riderLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(riderLocationWatchId);
-      if (riderLocationHeartbeatId !== null) window.clearInterval(riderLocationHeartbeatId);
       riderLocationWatchId = null;
-      riderLocationHeartbeatId = null;
-      const wasSharingLocation = riderLocationSharing;
       riderLocationSharing = false;
-      if (wasSharingLocation && riderLastPosition) {
-        await writeRiderLocation(riderLastPosition, "offline").catch(() => {});
-      }
       stopCustomerOrderRealtime();
       if (chatState.channel && window.UNIVERY_SUPABASE) { await window.UNIVERY_SUPABASE.removeChannel(chatState.channel); chatState.channel = null; }
       window.UNIVERY_PARTNER_WORKSPACE?.stopRealtime?.();

@@ -1,3 +1,5 @@
+import { buildRiderLocationPayload } from "./services/tracking-state.mjs";
+import { openDeliveryHandoverReport } from "./delivery-handover.mjs";
 import "./accessibility.js";
 import "./pwa.js";
 import "./motion-effects.js";
@@ -27,6 +29,7 @@ async function ensureLeaflet() {
 }
 
 window.UNIVERY_FIREBASE = firebaseApp;
+window.UNIVERY_BUILD_RIDER_LOCATION = buildRiderLocationPayload;
 window.UNIVERY_IS_SAFE_CLOUDINARY_IMAGE_URL = isSafeCloudinaryImageUrl;
 
 if (window.location.pathname.startsWith("/admin")) {
@@ -38,6 +41,7 @@ if (window.location.pathname.startsWith("/admin")) {
   window.UNIVERY_PUSH = createPushNotificationService(supabase);
   window.UNIVERY_SUPPORT = createSupportCaseService(supabase);
   window.UNIVERY_SUPPORT_UI = createSupportWorkspace(window.UNIVERY_SUPPORT);
+  window.UNIVERY_REPORT_HANDOVER = orderId => openDeliveryHandoverReport({service:window.UNIVERY_SUPPORT,ownerId:window.UNIVERY_CONTEXT?.user?.id,orderId});
   window.UNIVERY_OPEN_SUPPORT_HISTORY = (ticketId=null) => openSupportCaseDialog({service:window.UNIVERY_SUPPORT,ownerId:window.UNIVERY_CONTEXT?.user?.id,ticketId});
   window.UNIVERY_MAP = createMapService({ client: supabase, apiKey: import.meta.env.VITE_GEOAPIFY_API_KEY, tileProvider: import.meta.env.VITE_MAP_TILE_PROVIDER });
   window.UNIVERY_NOTIFICATIONS = createNotificationService(supabase);

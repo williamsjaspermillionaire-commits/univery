@@ -38,3 +38,13 @@
 .customer-app-shell .order-card-controls .order-card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .customer-app-shell .order-card-controls button { white-space:normal; }
 @media (max-width:700px) { .customer-app-shell .order-card-controls { flex-basis:auto; width:100%; } }
+.live-rider-freshness{display:grid;gap:6px;padding:14px 16px;border-top:1px solid var(--border-subtle);background:var(--surface-elevated);color:var(--text-primary)}.live-rider-freshness strong{font-size:13px;line-height:1.5}.live-rider-freshness small{font-size:12px;line-height:1.6;color:var(--text-secondary)}
+/* Keep handover instructions and status labels readable over both theme palettes. */
+.customer-app-shell .page-content .customer-order-status{color:var(--text-primary)!important}
+.customer-app-shell .page-content .customer-order-status:is(.customer-status-active,.customer-status-action,.customer-status-complete,.customer-status-terminal){color:var(--u-ink)!important}
+.customer-app-shell .page-content .customer-order-status>span{color:inherit!important}
+.customer-app-shell .tracking-panel .delivery-code-card{background:var(--surface-elevated);border-color:var(--border-subtle);border-radius:14px;padding:14px;color:var(--text-primary)}
+.customer-app-shell .tracking-panel .delivery-code-card :is(p,small,strong){color:var(--text-primary)!important;font-size:13px;line-height:1.6}
+.customer-app-shell .tracking-panel .delivery-code-card .code-lock{color:var(--u-ink)!important;flex-shrink:0}
+.customer-app-shell .detail-side .help-panel .text-link,.customer-app-shell .page-content>.back-link{color:var(--text-primary)!important;font-size:13px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.customer-app-shell .detail-side .help-panel p{font-size:13px;color:var(--text-secondary)!important;line-height:1.6}
