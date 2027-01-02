@@ -1,0 +1,309 @@
+/* Account access: conventional form-first layout. Only login/register;
+   recovery, verification, onboarding and admin remain unchanged. */
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) {
+  --account-width: 450px;
+  --account-focus: #537b13;
+  --account-accent: #365b0a;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: none !important;
+  width: 100%;
+  height: auto !important;
+  min-height: 100svh !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 28px 20px !important;
+  background: var(--u-bg) !important;
+  color: var(--u-text);
+}
+body .auth-shell[data-auth-screen="register"] {
+  --account-width: 560px;
+  justify-content: flex-start;
+}
+html[data-theme="dark"] body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) {
+  --account-focus: var(--u-lime);
+  --account-accent: var(--u-lime);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme="system"] body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) {
+    --account-focus: var(--u-lime);
+    --account-accent: var(--u-lime);
+  }
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-card {
+  display: block !important;
+  width: min(100%, var(--account-width)) !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  max-width: var(--account-width) !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--u-text) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-card-inner {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  column-gap: 12px;
+  width: 100%;
+  min-width: 0;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: clamp(22px,4vw,32px);
+  background: var(--u-surface) !important;
+  color: var(--u-text) !important;
+  border: 1px solid var(--u-line) !important;
+  border-radius: 22px;
+  box-shadow: 0 10px 36px rgba(10,20,10,.055);
+  backdrop-filter: none;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-card-inner > * {
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-appearance {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  margin: 0 !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-brand {
+  grid-column: 1;
+  grid-row: 1;
+  max-width: 100%;
+  width: 142px !important;
+  height: 44px !important;
+  margin: 0 0 0 !important;
+  align-self: center;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) :is(.auth-visual,.auth-eyebrow) {
+  display: none !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-card h1 {
+  margin: 28px 0 0 !important;
+  font-size: clamp(28px,5vw,34px) !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.045em !important;
+  color: var(--u-text) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-copy {
+  margin: 6px 0 18px !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+  color: var(--u-text-2) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  margin: 0 0 20px !important;
+  padding: 4px !important;
+  border: 1px solid var(--u-line) !important;
+  border-radius: 12px !important;
+  background: var(--u-surface-2) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-tabs button {
+  min-height: 44px !important;
+  font-size: 14px !important;
+  color: var(--u-text-2) !important;
+  border-radius: 9px !important;
+  white-space: normal;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-tabs button[aria-selected="true"] {
+  background: var(--u-surface) !important;
+  color: var(--u-text) !important;
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgba(0,0,0,.12) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-form {
+  display: grid;
+  gap: 16px;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-form-section {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-field {
+  gap: 7px;
+  min-width: 0;
+  font-size: 14px !important;
+  color: var(--u-text) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-card-inner label {
+  color: var(--u-text) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-field :is(input,select,textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 50px;
+  height: 50px !important;
+  font-size: 16px !important;
+  border-radius: 10px !important;
+  background: var(--u-surface) !important;
+  color: var(--u-text) !important;
+  border-color: var(--u-line-strong) !important;
+  box-shadow: none !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-field input::placeholder {
+  color: var(--u-text-3) !important;
+  opacity: 1;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-field :is(input,select):focus {
+  outline: 2px solid var(--account-focus) !important;
+  outline-offset: 1px;
+  box-shadow: none !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-field :is(input,select)[aria-invalid="true"] {
+  border-color: var(--status-error, #a73f35) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-reveal {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--u-text-2) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-check {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px !important;
+  line-height: 1.45;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-checkmark {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+  border-color: var(--u-line-strong);
+  background: var(--u-surface);
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-submit {
+  display: flex !important;
+  justify-content: center !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  background: var(--u-lime) !important;
+  color: var(--u-ink) !important;
+  border: 1px solid var(--u-lime) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-submit::after { display: none; }
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-submit:disabled { opacity: .62; cursor: not-allowed; }
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-divider {
+  font-size: 12px;
+  color: var(--u-text-3) !important;
+  margin: 17px 0;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-divider::before,
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-divider::after {
+  background: var(--u-line-strong);
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-google {
+  min-height: 50px !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) :is(.auth-link,.auth-inline-link) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  font-size: 13px !important;
+  color: var(--account-accent) !important;
+  text-underline-offset: 3px;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) :is(.auth-field-error,.auth-inline-error,.auth-message) {
+  font-size: 13px;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-footnote {
+  margin: 12px 0 0 !important;
+  color: var(--u-text-2) !important;
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+body .auth-shell[data-auth-screen="register"] :is(.password-strength,.password-strength-heading strong,.password-rules li,.auth-avatar-field small) {
+  font-size: 12px !important;
+  color: var(--u-text-2);
+  line-height: 1.45;
+}
+body .auth-shell[data-auth-screen="register"] .password-rules li.is-met { color: var(--account-accent) !important; }
+body .auth-shell[data-auth-screen="register"] .password-rules { gap: 5px 12px; }
+body .auth-shell[data-auth-screen="register"] .auth-avatar-field label {
+  min-height: 60px;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px dashed var(--u-line-strong);
+  border-radius: 10px;
+}
+body .auth-shell[data-auth-screen="register"] .auth-avatar-field:focus-within {
+  outline: 2px solid var(--account-focus);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+@media(max-width:600px) {
+  body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) {
+    padding: max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom)) !important;
+    justify-content: flex-start;
+    background: var(--u-surface) !important;
+  }
+  body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-card-inner {
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-card h1 { margin-top: 24px !important; }
+}
+@media(max-width:360px) {
+  body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) { padding-inline: 16px !important; }
+  body .auth-shell[data-auth-screen="register"] .password-rules { grid-template-columns: minmax(0,1fr); }
+}
+@media(prefers-reduced-motion:reduce) {
+  body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) :is(.auth-submit,.auth-google,.auth-tabs button,.auth-field input) {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+
+/* Preserve clearly visible native-state indicators in all appearance modes. */
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-check input:checked + .auth-checkmark {
+  border-color: var(--u-lime) !important;
+  background: var(--u-lime) !important;
+  color: var(--u-ink) !important;
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-check input:checked + .auth-checkmark::after {
+  color: var(--u-ink);
+}
+body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-check input:focus-visible + .auth-checkmark {
+  outline: 2px solid var(--account-focus) !important;
+  outline-offset: 3px;
+}
+html[data-theme="dark"] body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-brand {
+  background-color: #f7f7f2;
+  border-radius: 8px;
+  background-position: center;
+  background-size: contain;
+}
+@media(prefers-color-scheme:dark) {
+  html[data-theme="system"] body .auth-shell:is([data-auth-screen="login"],[data-auth-screen="register"]) .auth-brand {
+    background-color: #f7f7f2;
+    border-radius: 8px;
+    background-position: center;
+    background-size: contain;
+  }
+}
+
