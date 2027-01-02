@@ -21,7 +21,11 @@ test("support tickets cannot reference another user's order",()=>{
  assert.match(migration,/insert into public\.audit_logs/i);
 });
 test("customer, merchant and rider dashboards submit through the secure RPC",()=>{
- assert.match(app,/rpc\("submit_support_ticket"/);
+ assert.match(app,/UNIVERY_SUPPORT\.submit\(/);
+ const supportService=fs.readFileSync(path.join(__dirname,"../src/services/support-cases.mjs"),"utf8");
+ assert.match(supportService,/rpc\('create_my_support_case'/);
+ const wrapper=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20270102115717_v3_persistent_support_cases.sql"),"utf8");
+ assert.match(wrapper,/public\.submit_support_ticket\(p_order_id,p_category,'normal',p_subject,p_message\)/);
  assert.match(partner,/rpc\("submit_support_ticket"/);
  assert.match(partner,/partnerHelpPage\("merchant"\)/);
  assert.match(partner,/partnerHelpPage\("rider"\)/);

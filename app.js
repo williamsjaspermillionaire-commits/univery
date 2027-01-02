@@ -1060,10 +1060,16 @@
       (tone === "complete" ? "✓" : tone === "action" ? "!" : tone === "terminal" ? "×" : "•") +
       '</span>' + esc(label) + '</span>';
   }
+  function paymentRecoveryControls(order) {
+    if (["paid", "refunded"].includes(order.payment_status)) return "";
+    const check = '<button class="btn btn-secondary btn-full" onclick="App.checkOrderPayment(&quot;' + esc(order.id) + '&quot;)">Already paid? Check status</button>';
+    if (order.status !== "awaiting_payment") return check;
+    return '<button class="btn btn-lime btn-full" onclick="App.payExistingOrder(&quot;' + esc(order.id) + '&quot;)">Continue payment</button>' + check + '<button class="btn btn-secondary btn-full" onclick="App.cancelPendingOrder(&quot;' + esc(order.id) + '&quot;)">Cancel unpaid order</button>';
+  }
   function liveOrderCard(order) {
     const merchant = order.merchant_businesses || {};
     const items = order.order_items || [];
-    const unpaid = order.payment_status !== "paid";
+    const unpaid = !["paid", "refunded"].includes(order.payment_status);
     const existingRefund = (liveRefundState.refunds || []).find(r => r.order_id === order.id && r.status !== "rejected");
     const refundAction = order.status === "cancelled" && order.payment_status === "paid" && !existingRefund ? '<button class="btn btn-secondary" onclick="App.requestRefund(&quot;' + esc(order.id) + '&quot;)">Request refund review</button>' : "";
     const reorderAction = ["delivered", "completed"].includes(order.status) ? '<button class="btn btn-secondary order-view" onclick="App.reorderOrder(&quot;' + esc(order.id) + '&quot;)">Order again</button>' : "";
@@ -1072,7 +1078,7 @@
       : order.status === "delivery_pending_confirmation"
         ? '<div class="order-card-actions"><button class="btn btn-lime order-view" onclick="App.confirmDelivery(&quot;' + esc(order.id) + '&quot;)">Confirm I received it</button><small>Only confirm if the rider handed you the order.</small></div>'
         : '<button class="btn btn-secondary order-view" onclick="App.openLiveOrder(&quot;' + esc(order.id) + '&quot;)">Track order ' + icon("arrow", 15) + '</button>' + refundAction;
-    return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong>' + customerOrderBadge(order) + '</div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + actions + reorderAction + '</article>';
+    return '<article class="order-card"><div class="order-card-main"><div class="order-symbol ' + (unpaid ? "" : "live") + '">U</div><div class="order-card-copy"><div class="order-card-heading"><strong>' + esc(merchant.name || "Campus delivery") + '</strong>' + customerOrderBadge(order) + '</div><p>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items · ' + money(Number(order.total_kobo || 0) / 100) + ' · ' + fmtTime(order.created_at) + '</p><div class="order-card-items">' + items.map((item) => esc(item.product_name) + ' × ' + item.quantity).join(" · ") + '</div>' + (unpaid ? '<small class="payment-note">Payment not confirmed yet. Fulfilment is locked.</small>' : '') + '</div></div>' + '<div class="order-card-controls">' + actions + (unpaid ? '<button class="btn btn-secondary" onclick="App.checkOrderPayment(&quot;' + esc(order.id) + '&quot;)">Already paid? Check status</button>' : '') + reorderAction + '</div></article>';
   }
   function refundStatusSection() {
     if (liveRefundState.status === "loading" || liveRefundState.status === "idle") return '<section class="content-section"><div class="empty-state"><h3>Loading refund updates…</h3></div></section>';
@@ -1108,7 +1114,7 @@
       if (liveNotificationsState.status === "error") return '<main class="page-content"><div class="notice-card"><p>' + esc(liveNotificationsState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshNotifications()">Try again</button></div></main>';
       const items = liveNotificationsState.notifications || [];
       return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">UPDATES</span><h1>Activity</h1><p>Real order and delivery updates from UNIVERY.</p></div>' + (items.some(item => !item.read_at) ? button("Mark all read", "App.clearNotifications()", "btn-secondary") : "") + '</div>' +
-        (items.length ? '<div class="activity-list">' + items.map((n) => '<article class="activity-row ' + (n.read_at ? "is-read" : "is-unread") + '"><span class="activity-icon">' + icon(n.kind === "rider_assigned" || n.kind === "delivery_assigned" ? "bike" : "receipt", 18) + '</span><div><strong>' + esc(n.title) + '</strong><p>' + esc(n.body) + '</p><small>' + fmtTime(n.created_at) + '</small></div>' + (!n.read_at ? '<button class="text-link" onclick="App.markNotificationRead(\'' + esc(n.id) + '\')">Mark read</button>' : '<i></i>') + '</article>').join("") + '</div>' : '<div class="empty-state"><span>✦</span><h3>All quiet here</h3><p>Order and delivery updates will appear here.</p></div>') + '</main>';
+        (items.length ? '<div class="activity-list">' + items.map((n) => '<article class="activity-row ' + (n.read_at ? "is-read" : "is-unread") + '"><span class="activity-icon">' + icon(n.kind === "rider_assigned" || n.kind === "delivery_assigned" ? "bike" : "receipt", 18) + '</span><div><strong>' + esc(n.title) + '</strong><p>' + esc(n.body) + '</p><small>' + fmtTime(n.created_at) + '</small>' + (n.entity_type === "support_ticket" && n.entity_id ? '<button class="text-link" onclick="App.openSupportCase(&quot;' + esc(n.entity_id) + '&quot;)">View support case</button>' : '') + '</div>' + (!n.read_at ? '<button class="text-link" onclick="App.markNotificationRead(\'' + esc(n.id) + '\')">Mark read</button>' : '<i></i>') + '</article>').join("") + '</div>' : '<div class="empty-state"><span>✦</span><h3>All quiet here</h3><p>Order and delivery updates will appear here.</p></div>') + '</main>';
     }
     const items = data.notifications.length ? data.notifications : [];
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">UPDATES</span><h1>Activity</h1><p>Order updates and campus news, all in one place.</p></div>' + (items.length ? button("Mark all read", "App.clearNotifications()", "btn-secondary") : "") + "</div>" +
@@ -1170,7 +1176,7 @@
         : "Live rider tracking starts when a rider accepts the delivery and shares GPS.";
     return '<main class="page-content"><button class="back-link" onclick="App.setPage(\'orders\')">← Back to orders</button><div class="order-detail-heading"><div><span class="eyebrow">ORDER ' + esc(order.id.slice(0, 8).toUpperCase()) + '</span><h1>' + presentation.heading + '</h1><p>' + esc(merchant.name || "Campus store") + " · " + fmtTime(order.created_at) + '</p></div>' + customerOrderBadge(order) + '</div>' + riderCard +
       '<div class="order-detail-layout"><section class="detail-main"><div class="detail-panel tracking-panel"><div class="tracking-content"><div class="tracking-title"><div><span class="eyebrow">ORDER PROGRESS</span><h2>' + esc(presentation.label) + '</h2></div></div><div class="timeline">' + timeline + '</div>' + (paid && order.assigned_rider_id && ["rider_assigned","picked_up","in_transit","arriving","delivery_pending_confirmation"].includes(order.status) ? '<div class=\"delivery-code-card\"><span class=\"code-lock\">' + icon("shield",18) + '</span><div><small>DELIVERY VERIFICATION</small><p>Only share your PIN with the assigned rider at handoff.</p><button class=\"btn btn-secondary\" onclick=\"App.showDeliveryCode(&quot;' + esc(order.id) + '&quot;)\">Reveal delivery PIN</button></div></div>' : '') + '</div><div class="live-order-map-shell"><div class="live-order-map" id="order-map-' + esc(order.id) + '" role="img" aria-label="Map showing store pickup, delivery location and rider location"></div><p class="live-order-map-summary" id="order-map-' + esc(order.id) + '-summary">Loading campus map…</p></div><p class="customer-tracking-note">' + esc(locationNote) + '</p></div>' +
-      '<div class="detail-panel"><div class="panel-title"><h2>Items</h2><span>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items</span></div>' + items.map((item) => '<div class="receipt-line"><span>' + esc(item.product_name) + ' <small>× ' + item.quantity + '</small></span><strong>' + money(Number(item.line_total_kobo || 0) / 100) + '</strong></div>').join("") + '<div class="receipt-line"><span>Delivery fee</span><strong>' + money(Number(order.delivery_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>UNIVERY service fee</span><strong>' + money(Number(order.service_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>VAT</span><strong>' + money(Number(order.service_fee_vat_kobo || 0) / 100) + '</strong></div><div class="receipt-line receipt-total"><span>Total</span><strong>' + money(Number(order.total_kobo || 0) / 100) + '</strong></div><small class="payment-note">' + (paid ? "Payment confirmed" : "Payment pending · fulfilment locked") + '</small>' + (!paid ? '<button class="btn btn-lime btn-full" onclick="App.payExistingOrder(\'' + esc(order.id) + '\')">Continue payment</button><button class="btn btn-secondary btn-full" onclick="App.cancelPendingOrder(\'' + esc(order.id) + '\')">Cancel unpaid order</button>' : '') + '</div></section>' +
+      '<div class="detail-panel"><div class="panel-title"><h2>Items</h2><span>' + items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + ' items</span></div>' + items.map((item) => '<div class="receipt-line"><span>' + esc(item.product_name) + ' <small>× ' + item.quantity + '</small></span><strong>' + money(Number(item.line_total_kobo || 0) / 100) + '</strong></div>').join("") + '<div class="receipt-line"><span>Delivery fee</span><strong>' + money(Number(order.delivery_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>UNIVERY service fee</span><strong>' + money(Number(order.service_fee_kobo || 0) / 100) + '</strong></div><div class="receipt-line"><span>VAT</span><strong>' + money(Number(order.service_fee_vat_kobo || 0) / 100) + '</strong></div><div class="receipt-line receipt-total"><span>Total</span><strong>' + money(Number(order.total_kobo || 0) / 100) + '</strong></div><small class="payment-note">' + (order.payment_status === "refunded" ? "Payment refunded" : paid ? "Payment confirmed" : "Payment pending · fulfilment locked") + '</small>' + paymentRecoveryControls(order) + '</div></section>' +
       '<aside class="detail-side"><div class="detail-panel delivery-address"><div class="panel-title"><h2>Delivery to</h2>' + icon("pin", 18) + '</div><strong>' + esc(address.label || "Campus address") + '</strong><p>' + esc([address.address_line1, address.address_line2].filter(Boolean).join(" · ")) + '</p><small>' + esc(address.delivery_instructions || "") + '</small></div><div class="detail-panel"><div class="panel-title"><h2>Pickup from</h2>' + icon("store", 18) + '</div><strong>' + esc(merchant.name || "Campus store") + '</strong><p>' + esc(merchant.public_address || "Store pickup location not added yet") + '</p></div><div class="detail-panel help-panel"><span class="help-mark">' + icon("help", 20) + '</span><h3>Need a hand?</h3><p>Tell us what happened and we’ll look into it.</p><button class="text-link" onclick="App.openSupport(\'' + esc(order.id) + '\')">Get help with this order ' + icon("arrow", 15) + '</button></div></aside></div></main>';
   }
   function pageOrderDetail() {
@@ -1188,20 +1194,24 @@
   }
   async function refreshPushStatus() {
     if (runtime.preview || !window.UNIVERY_PUSH?.getStatus) return;
+    const requestedUser = runtime.user?.id;
     pushStatus = { ...pushStatus, loading: true };
     render();
     try {
       // Refresh an already-authorized browser token without prompting again.
       if (window.UNIVERY_PUSH.refresh) await window.UNIVERY_PUSH.refresh().catch(() => {});
       const result = await window.UNIVERY_PUSH.getStatus();
-      pushStatus = { loading: false, enabled: result.enabled === true, count: Number(result.count || 0) };
+      if (runtime.user?.id !== requestedUser) return;
+      pushStatus = { ...result, loading: false, enabled: result.enabled === true, count: Number(result.count || 0) };
     } catch (_) {
-      pushStatus = { loading: false, enabled: false, count: 0 };
+      if (runtime.user?.id !== requestedUser) return;
+      pushStatus = { loading: false, enabled: false, count: 0, statusUnavailable: true };
     }
     render();
   }
   async function togglePushNotifications() {
     if (runtime.preview || !window.UNIVERY_PUSH) return showToast("Sign in to manage notifications.");
+    if (pushStatus.statusUnavailable) return refreshPushStatus();
     try {
       pushStatus = { ...pushStatus, loading: true };
       render();
@@ -1212,8 +1222,9 @@
       } else {
         const result = await window.UNIVERY_PUSH.subscribe();
         if (!result.enabled) throw new Error(result.permission === "denied" ? "Notifications are blocked in your browser settings." : "Notifications could not be enabled on this device.");
-        pushStatus = { loading: false, enabled: true, count: 1 };
-        showToast("Device registered. Push delivery is not active yet.");
+        const status = await window.UNIVERY_PUSH.getStatus();
+        pushStatus = { ...status, loading: false };
+        showToast(status.deliveryEnabled ? "Push sending is available on this device." : "Device registered. Push sending is not available yet.");
       }
     } catch (error) {
       pushStatus = { loading: false, enabled: false, count: 0 };
@@ -1270,7 +1281,7 @@
     const addressLabel = address ? [address.addressLine1, address.addressLine2].filter(Boolean).join(" · ") : "Add a delivery point";
     const installSetting = runtime.preview ? "" : '<div class="settings-section install-app-section"><h3>Get the app</h3><button type="button" onclick="App.installApp()">' + icon("arrow", 18) + '<span><strong>Install UNIVERY</strong><small>Add UNIVERY to your home screen for quicker access</small></span>' + icon("chevron", 16) + '</button></div>';
     const settings = '<section class="settings-list"><div class="settings-section"><h3>Campus & delivery</h3><button onclick="App.toggleCampus()">' + icon("pin", 18) + '<span><strong>University and campus</strong><small>' + esc(data.campus) + '</small></span>' + icon("chevron", 16) + '</button><button onclick="App.addAddress()">' + icon("store", 18) + '<span><strong>Saved addresses</strong><small>' + esc(addressLabel) + '</small></span>' + icon("plus", 17) + '</button></div>' +
-      notificationPreferencesMarkup() + '<div class="settings-section"><h3>Preferences</h3><button onclick="App.setPage(\'favorites\')">' + icon("heart", 18) + '<span><strong>Saved items</strong><small>Stores and products you bookmarked</small></span>' + icon("chevron", 16) + '</button>' + appearanceSetting() + '<button onclick="App.togglePushNotifications()">' + icon("bell", 18) + '<span><strong>Push alerts</strong><small>' + (pushStatus.loading ? "Checking…" : pushStatus.enabled ? "Device registered · push delivery not active" : "Off · register this device") + '</small></span>' + (pushStatus.enabled ? '<span class="toggle-on"></span>' : icon("chevron", 16)) + '</button><button onclick="App.openSecuritySettings()">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
+      notificationPreferencesMarkup() + '<div class="settings-section"><h3>Preferences</h3><button onclick="App.setPage(\'favorites\')">' + icon("heart", 18) + '<span><strong>Saved items</strong><small>Stores and products you bookmarked</small></span>' + icon("chevron", 16) + '</button>' + appearanceSetting() + '<button onclick="App.togglePushNotifications()">' + icon("bell", 18) + '<span><strong>Push alerts</strong><small>' + (pushStatus.loading ? "Checking…" : pushStatus.statusUnavailable ? "Status unavailable · tap to retry" : pushStatus.enabled ? (pushStatus.deliveryEnabled ? "On this device · sender available" : "Registered · sending unavailable") : "Off on this device") + '</small></span>' + (pushStatus.enabled ? '<span class="toggle-on"></span>' : icon("chevron", 16)) + '</button><button onclick="App.openSecuritySettings()">' + icon("user", 18) + '<span><strong>Security & privacy</strong><small>Account access and data controls</small></span>' + icon("chevron", 16) + '</button></div>' +
       installSetting + '<div class="settings-section"><h3>More</h3><button onclick="App.openSupport()">' + icon("help", 18) + '<span><strong>Help & support</strong><small>We’re here when you need us</small></span>' + icon("chevron", 16) + '</button></div></section>';
     const techLearningPanel = '<section class="detail-panel tech-learning-panel"><span class="eyebrow">GROW YOUR SKILLS</span><h2>Learn a tech skill</h2><p>Interested in cybersecurity, programming or another technology skill? Tell us what you want to learn and our team will follow up.</p><button type="button" class="btn btn-lime" onclick="App.openTechSkillForm()">Explore learning options ' + icon("arrow", 16) + '</button></section>';
     const techLearningDialog = '<dialog class="tech-learning-dialog" id="tech-skill-dialog" aria-labelledby="tech-skill-title"><form class="tech-learning-form" onsubmit="App.sendTechSkillRequest(event)"><div class="tech-learning-heading"><div><span class="eyebrow">UNIVERY LEARNING</span><h2 id="tech-skill-title">What would you like to learn?</h2><p>Complete this short form. WhatsApp will open with your application ready to send.</p></div><button type="button" class="tech-learning-close" onclick="App.closeTechSkillForm()" aria-label="Close">×</button></div><label for="tech-skill-name">Your name</label><input id="tech-skill-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Enter your name"><label for="tech-skill-contact">Your phone or email</label><input id="tech-skill-contact" name="contact" type="text" maxlength="120" required placeholder="How can we reach you?"><label for="tech-skill-choice">Choose a skill</label><select id="tech-skill-choice" name="skill" required><option value="">Select a learning path</option><option>Cybersecurity & ethical hacking</option><option>Web development</option><option>Software development & programming</option><option>Data analysis</option><option>Networking & ICT</option><option>Roblox development</option><option>Data annotation</option><option>UI/UX design</option><option>Cloud computing & DevOps</option><option>Other tech skill</option></select><label for="tech-skill-level">Current experience</label><select id="tech-skill-level" name="level" required><option value="">Choose your level</option><option>Complete beginner</option><option>Basic knowledge</option><option>Intermediate</option><option>Advanced</option></select><label for="tech-skill-goal">What do you want to achieve? (optional)</label><textarea id="tech-skill-goal" name="goal" rows="3" maxlength="600" placeholder="Tell us what you hope to learn or build"></textarea><div class="tech-learning-actions"><button type="button" class="btn btn-secondary" onclick="App.closeTechSkillForm()">Cancel</button><button type="submit" class="btn btn-lime">Continue to WhatsApp ' + icon("arrow", 16) + '</button></div><small>Your details are shared with UNIVERY only when you choose to send the WhatsApp message.</small></form></dialog>';
@@ -1345,11 +1356,11 @@
     const completed = orders.filter((o) => ["DELIVERED", "COMPLETED"].includes(o.status)).length;
     const active = orders.filter((o) => !["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status)).length;
     const placedToday = orders.filter((o) => new Date(o.createdAt).toDateString() === new Date().toDateString()).length;
-    return '<main class="page-content"><div class="admin-welcome"><div><span class="eyebrow">OPERATIONS · UNIPORT</span><h1>Campus overview</h1><p>Live records created in this local demo.</p></div><span class="demo-mode-badge"><i></i> LOCAL DEMO DATA</span></div><div class="admin-kpis"><div class="admin-kpi"><span>Orders today</span><strong>' + placedToday + '</strong><small>From this device</small></div><div class="admin-kpi"><span>In progress</span><strong>' + active + '</strong><small>Active orders</small></div><div class="admin-kpi"><span>Completed</span><strong>' + completed + '</strong><small>Successful deliveries</small></div><div class="admin-kpi"><span>Order value</span><strong>' + money(paid) + '</strong><small>All orders · demo checkout</small></div></div><div class="admin-content-grid"><section><div class="section-heading"><h2>Recent orders</h2><button class="text-link" onclick="App.setPage(\'orders\')">All orders ' + icon("arrow", 15) + "</button></div>" + (orders.length ? '<div class="admin-order-list">' + orders.slice().reverse().slice(0, 5).map((o) => '<button class="admin-order-row" onclick="App.openOrder(\'' + o.id + '\')"><span class="admin-order-id">' + esc(o.id) + '</span><span>' + esc(merchantName(o.merchantId)) + '</span><span>' + fmtTime(o.createdAt) + '</span><span class="status-pill status-' + o.status.toLowerCase() + '">' + esc(statusLabel(o.status)) + '</span><strong>' + money(o.total) + '</strong></button>').join("") + '</div>' : '<div class="empty-state compact-empty"><span class="empty-illustration">◫</span><h3>No orders yet</h3><p>Order activity will appear here as it happens.</p></div>') + '</section><aside class="campus-admin-panel"><div class="panel-title"><div><span class="eyebrow">CAMPUS CONFIG</span><h2>UNIPORT · Choba</h2></div>' + icon("pin", 18) + "</div><p>Configure available demo categories. Planned services cannot be enabled here.</p>" + categories.map(adminServiceRow).join("") + "</aside></div></main>";
+    return '<main class="page-content"><div class="admin-welcome"><div><span class="eyebrow">OPERATIONS · UNIPORT</span><h1>Campus overview</h1><p>Live records created in this local demo.</p></div><span class="demo-mode-badge"><i></i> LOCAL DEMO DATA</span></div><div class="admin-kpis"><div class="admin-kpi"><span>Orders today</span><strong>' + placedToday + '</strong><small>From this device</small></div><div class="admin-kpi"><span>In progress</span><strong>' + active + '</strong><small>Active orders</small></div><div class="admin-kpi"><span>Completed</span><strong>' + completed + '</strong><small>Successful deliveries</small></div><div class="admin-kpi"><span>Order value</span><strong>' + money(paid) + '</strong><small>All orders · demo checkout</small></div></div><div class="admin-content-grid"><section><div class="section-heading"><h2>Recent orders</h2><button class="text-link" onclick="App.setPage(\'orders\')">All orders ' + icon("arrow", 15) + "</button></div>" + (orders.length ? '<div class="admin-order-list">' + orders.slice().reverse().slice(0, 5).map((o) => '<button class="admin-order-row" onclick="App.openOrder(\'' + o.id + '\')"><span class="admin-order-id">' + esc(o.id) + '</span><span>' + esc(runtime.preview ? merchantName(o.merchantId) : o.merchant_businesses?.name || "Campus store") + '</span><span>' + fmtTime(o.createdAt) + '</span><span class="status-pill status-' + o.status.toLowerCase() + '">' + esc(statusLabel(o.status)) + '</span><strong>' + money(o.total) + '</strong></button>').join("") + '</div>' : '<div class="empty-state compact-empty"><span class="empty-illustration">◫</span><h3>No orders yet</h3><p>Order activity will appear here as it happens.</p></div>') + '</section><aside class="campus-admin-panel"><div class="panel-title"><div><span class="eyebrow">CAMPUS CONFIG</span><h2>UNIPORT · Choba</h2></div>' + icon("pin", 18) + "</div><p>Configure available demo categories. Planned services cannot be enabled here.</p>" + categories.map(adminServiceRow).join("") + "</aside></div></main>";
   }
   function pageAdminOrders() {
     const orders = data.orders.slice().reverse();
-    return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">OPERATIONS</span><h1>Orders</h1><p>Review campus order activity and status history.</p></div></div>' + (orders.length ? '<div class="admin-order-table"><div class="admin-table-head"><span>ORDER</span><span>MERCHANT</span><span>CREATED</span><span>STATUS</span><span>VALUE</span></div>' + orders.map((o) => '<button class="admin-order-row" onclick="App.openOrder(\'' + o.id + '\')"><span class="admin-order-id">' + esc(o.id) + '</span><span>' + esc(merchantName(o.merchantId)) + '</span><span>' + fmtTime(o.createdAt) + '</span><span class="status-pill status-' + o.status.toLowerCase() + '">' + esc(statusLabel(o.status)) + '</span><strong>' + money(o.total) + "</strong></button>").join("") + "</div>" : '<div class="empty-state"><h3>No orders to review</h3><p>Orders placed on this device will appear in operations.</p></div>') + "</main>";
+    return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">OPERATIONS</span><h1>Orders</h1><p>Review campus order activity and status history.</p></div></div>' + (orders.length ? '<div class="admin-order-table"><div class="admin-table-head"><span>ORDER</span><span>MERCHANT</span><span>CREATED</span><span>STATUS</span><span>VALUE</span></div>' + orders.map((o) => '<button class="admin-order-row" onclick="App.openOrder(\'' + o.id + '\')"><span class="admin-order-id">' + esc(o.id) + '</span><span>' + esc(runtime.preview ? merchantName(o.merchantId) : o.merchant_businesses?.name || "Campus store") + '</span><span>' + fmtTime(o.createdAt) + '</span><span class="status-pill status-' + o.status.toLowerCase() + '">' + esc(statusLabel(o.status)) + '</span><strong>' + money(o.total) + "</strong></button>").join("") + "</div>" : '<div class="empty-state"><h3>No orders to review</h3><p>Orders placed on this device will appear in operations.</p></div>') + "</main>";
   }
   function pageAdminCampus() {
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">OPERATIONS</span><h1>Campus setup</h1><p>Availability and operating settings for the selected campus.</p></div><span class="status-pill">ACTIVE CAMPUS</span></div><div class="campus-config-grid"><section class="detail-panel"><span class="eyebrow">CAMPUS PROFILE</span><h2>University of Port Harcourt</h2><p>Choba campus · Rivers State, Nigeria</p><div class="config-facts"><div><small>Currency</small><strong>Nigerian Naira (NGN)</strong></div><div><small>Campus status</small><strong>Operating · Demo</strong></div><div><small>Customer service hours</small><strong>8:00 am – 10:00 pm</strong></div><div><small>Delivery zones</small><strong>Choba campus locations</strong></div></div></section><section class="detail-panel"><span class="eyebrow">SERVICE CATEGORIES</span><h2>What customers can order</h2><p>Changes update customer category discovery locally. Planned services are not available in this demo.</p>' + categories.map(adminServiceRow).join("") + "</section></div></main>";
@@ -1793,20 +1804,22 @@
     return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer support-drawer security-drawer" role="dialog" aria-modal="true" aria-label="Account security"><div class="drawer-head"><div><span class="eyebrow">ACCOUNT PROTECTION</span><h2>Security & privacy</h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close security settings">' + icon("close", 20) + '</button></div><p class="support-intro">Manage your sign-in details. Email changes require confirmation before they take effect.</p><form class="support-form" onsubmit="App.changeAccountPassword(event)"><h3>Change password</h3><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="At least 8 characters"></label><label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="Enter it again"></label><button class="btn btn-lime btn-full" type="submit">Update password</button></form><form class="support-form" onsubmit="App.changeAccountEmail(event)"><h3>Change email address</h3><label>Current email<input value="' + esc(email) + '" disabled></label><label>New email<input name="email" type="email" autocomplete="email" required placeholder="new-address@example.com"></label><button class="btn btn-secondary btn-full" type="submit">Send email change confirmation</button></form><div class="security-session-actions"><h3>Other sessions</h3><p class="support-intro">Sign out other devices while keeping this device signed in.</p><button class="btn btn-secondary btn-full" type="button" onclick="App.signOutOtherSessions()">Sign out other sessions</button></div></aside>';
   }
   function renderSupportDrawer() {
-    const o = data.supportOrder ? byId(data.orders, data.supportOrder) : null;
+    const o = data.supportOrder ? byId(runtime.preview ? data.orders : liveOrderState.orders, data.supportOrder) : null;
     return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div>' +
       '<aside class="drawer support-drawer" role="dialog" aria-modal="true" aria-label="UNIVERY support">' +
       '<div class="drawer-head"><div><span class="eyebrow">WE’RE HERE TO HELP</span><h2>Contact support</h2></div>' +
-      '<button class="icon-btn" onclick="App.closeDrawer()">' + icon("close", 20) + '</button></div>' +
+      '<button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close support">' + icon("close", 20) + '</button></div>' +
       '<p class="support-intro">Tell us what’s going on. We’ll keep your request attached to the right order.</p>' +
-      (o ? '<div class="support-order-ref">ORDER ' + esc(o.id) + ' · ' + esc(merchantName(o.merchantId)) + '</div>' : '') +
-      '<form class="support-form" onsubmit="App.submitSupport(event)">' +
-      '<label>Your email or phone<input name="contact" required placeholder="How can we reach you?"></label>' +
-      '<label>What happened?<select name="topic"><option>Missing or incorrect item</option><option>Delivery issue</option><option>Payment question</option><option>Something else</option></select></label>' +
-      '<label>Tell us a little more<textarea name="message" required rows="4" placeholder="Include the details that will help us look into it."></textarea></label>' +
+      (o ? '<div class="support-order-ref">ORDER ' + esc(o.id) + ' · ' + esc(runtime.preview ? merchantName(o.merchantId) : o.merchant_businesses?.name || "Campus store") + '</div>' : '') +
+      (!runtime.preview ? '<div id="support-case-history"></div><h3 class="support-case-create-heading">Create a new case</h3>' : '') +
+      '<form class="support-form" onsubmit="App.submitSupport(event)" oninput="App.updateSupportDraft(event)">' +
+      '<label>Contact preference <span>(optional)</span><input id="support-create-contact" name="contact" maxlength="120" value="' + esc(supportDraft.contact) + '" placeholder="Use my account contact details"></label>' +
+      '<label>What happened?<select id="support-create-topic" name="topic">' + ["Missing or incorrect item","Delivery issue","Payment question","Something else"].map(topic=>'<option' + (supportDraft.topic===topic?' selected':'') + '>' + topic + '</option>').join('') + '</select></label>' +
+      '<label>Tell us a little more<textarea id="support-create-message" name="message" required maxlength="3800" rows="4" placeholder="Include the details that will help us look into it.">' + esc(supportDraft.message) + '</textarea></label>' +
       '<button class="btn btn-lime btn-full">Send support request</button></form>' +
       '<small class="demo-disclaimer">' + (runtime.preview ? 'Requests are saved in this demo on this device only.' : 'Your request is sent securely to UNIVERY support.') + '</small></aside>';
   }  function render() {
+    const supportScroll = document.querySelector(".support-drawer")?.scrollTop || 0;
     const activeId = document.activeElement && document.activeElement.id;
     const start = activeId && document.activeElement.selectionStart;
     const host = document.getElementById("app");
@@ -1871,6 +1884,12 @@
       liveMapCleanup = null;
       liveMapNode = null;
     }
+    const supportRoot = document.getElementById("support-case-history");
+    if (supportRoot && runtime.user?.id) window.UNIVERY_SUPPORT_UI?.mount(supportRoot, { ownerId: runtime.user.id, onViewOrders: () => { data.drawer=""; data.page="orders"; render(); } });
+    else window.UNIVERY_SUPPORT_UI?.unmount();
+    const supportDrawer = document.querySelector(".support-drawer");
+    if (supportDrawer) supportDrawer.scrollTop = supportScroll;
+    if (activeId?.startsWith("support-")) { const control=document.getElementById(activeId); control?.focus({preventScroll:true}); if (Number.isInteger(start) && control?.setSelectionRange) { try { control.setSelectionRange(start,start); } catch (_) {} } }
     document.body.classList.toggle("drawer-open", !!data.drawer);
     persist();
   }
@@ -2054,6 +2073,27 @@
       showToast(safeCustomerError(error, "Could not cancel this order."));
     }
   }
+  const pendingPaymentChecks = new Set();
+  async function checkOrderPayment(orderId) {
+    if (pendingPaymentChecks.has(orderId)) return;
+    pendingPaymentChecks.add(orderId);
+    const ownerId = runtime.user?.id;
+    try {
+      const { data: sessionData, error } = await window.UNIVERY_SUPABASE.auth.getSession();
+      if (error || !sessionData?.session?.access_token) throw new Error("Sign in again to check payment.");
+      const response = await fetch("/api/paystack/verify", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionData.session.access_token },
+        body: JSON.stringify({ orderId }), signal: AbortSignal.timeout(25000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (runtime.user?.id !== ownerId) return;
+      await refreshCustomerData(true);
+      render();
+      showToast(safeCustomerError({message: result.message || result.error}, "Payment could not be checked. Contact support if debited before paying again."));
+    } catch (error) {
+      if (runtime.user?.id === ownerId) showToast(safeCustomerError(error, "Payment could not be checked. Refresh Orders before paying again."));
+    } finally { pendingPaymentChecks.delete(orderId); }
+  }
   async function payExistingOrder(orderId) {
     try {
       const { data: sessionData, error: sessionError } = await window.UNIVERY_SUPABASE.auth.getSession();
@@ -2108,12 +2148,12 @@
         body: JSON.stringify({ reference })
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || result.status !== "paid") throw new Error(result.error || "Paystack has not confirmed this payment yet.");
+      if (!response.ok || result.status !== "paid") throw new Error(result.message || result.error || "Paystack has not confirmed this payment yet.");
       data.page = "orders";
       data.drawer = "";
       await refreshCustomerData(true);
       render();
-      showToast("Payment confirmed. Your order is now with the store.");
+      showToast("Payment confirmed. Check the order for fulfilment or refund updates.");
     } catch (error) {
       data.page = "orders";
       await refreshCustomerData(true);
@@ -2366,7 +2406,21 @@
       }, 250);
     });
   }
+  let supportDraftRequestId = null;
+  let supportSubmitting = false;
+  let supportDraft = {contact:"",topic:"Missing or incorrect item",message:""};
+  function updateSupportDraft(event) {
+    if (supportSubmitting) return;
+    const key=event.target.name;
+    if (["contact","topic","message"].includes(key)) { supportDraft[key]=event.target.value; supportDraftRequestId=null; }
+  }
+  function openSupportCase(ticketId) {
+    if (data.mode !== "customer" && window.UNIVERY_OPEN_SUPPORT_HISTORY) return window.UNIVERY_OPEN_SUPPORT_HISTORY(ticketId);
+    openSupport();
+    window.UNIVERY_SUPPORT_UI?.select(ticketId);
+  }
   function openSupport(orderId) {
+    supportDraftRequestId = null;
     data.supportOrder = orderId || null;
     data.drawer = "support";
     render();
@@ -2378,25 +2432,36 @@
     if (!runtime.preview) {
       const client = window.UNIVERY_SUPABASE;
       if (!client || !runtime.user?.id || !(runtime.roles || []).includes("customer")) return showToast("Sign in with an approved customer account to contact support.");
+      if (supportSubmitting) return;
+      supportSubmitting = true;
+      form.querySelectorAll("input,select,textarea,button").forEach(control => control.disabled=true);
+      const requestOwner = runtime.user.id;
       try {
         const topic = String(fd.get("topic") || "general").trim();
         const category = topic.toLowerCase().includes("payment") ? "payment" : topic.toLowerCase().includes("delivery") ? "delivery" : "general";
-        const message = String(fd.get("message") || "").trim() + (fd.get("contact") ? "\\nContact: " + String(fd.get("contact")).trim() : "");
-        const { data: ticketId, error } = await client.rpc("submit_support_ticket", {
-          p_order_id: data.supportOrder || null,
-          p_category: category,
-          p_priority: "normal",
-          p_subject: topic,
-          p_message: message
+        const message = String(fd.get("message") || "").trim() + (fd.get("contact") ? "\nContact: " + String(fd.get("contact")).trim() : "");
+        const submit = form.querySelector('button[type="submit"],button:last-child');
+        if (submit) { submit.disabled = true; submit.textContent = "Sending…"; }
+        supportDraftRequestId ||= window.UNIVERY_SUPPORT.newRequest();
+        const ticketId = await window.UNIVERY_SUPPORT.submit({
+          orderId: data.supportOrder || null, category, subject: topic, message, requestId: supportDraftRequestId
         });
-        if (error) throw error;
-        data.drawer = "";
+        if (runtime.user?.id !== requestOwner) return;
+        supportDraftRequestId = null;
+        supportDraft={contact:"",topic:"Missing or incorrect item",message:""};
+        window.UNIVERY_SUPPORT_UI?.select(ticketId);
+        data.drawer = "support";
         data.notifications.unshift({ icon: "help", title: "Support request received", body: "Ticket " + ticketId + " has been sent to UNIVERY support.", at: now() });
         persist();
         render();
-        return showToast("Your support request has been sent.");
+        return showToast("Your support case is saved. Replies and status updates will stay here.");
       } catch (error) {
         return showToast(safeCustomerError(error, "We could not send your support request."));
+      } finally {
+        supportSubmitting = false;
+        document.querySelectorAll(".support-drawer .support-form input,.support-drawer .support-form select,.support-drawer .support-form textarea,.support-drawer .support-form button").forEach(control=>control.disabled=false);
+        const submit = form.querySelector('button[type="submit"],button:last-child');
+        if (submit) { submit.disabled = false; submit.textContent = "Send support request"; }
       }
     }
     const ticket = { id: "SUP-" + Date.now().toString().slice(-6), topic: fd.get("topic"), contact: fd.get("contact"), message: fd.get("message"), order: data.supportOrder || null, at: now() };
@@ -2503,6 +2568,7 @@
   }
   function setIdentity(nextRuntime) {
     if (runtime.user?.id !== nextRuntime.user?.id) { window.location.reload(); return; }
+    if (runtime.user?.id !== nextRuntime.user?.id) { window.UNIVERY_SUPPORT_UI?.unmount({clear:true}); supportDraftRequestId=null; supportSubmitting=false; }
     runtime = nextRuntime;
     syncCustomerOrderRealtime();
     void syncNotificationRealtime();
@@ -2577,8 +2643,8 @@
       return showToast("The install prompt could not be opened. Please try again.");
     },
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
-    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, changeCustomerPage, sortCustomerResults, toggleCampusMap, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
-    openOrder, reorderOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
+    openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, checkOrderPayment, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, changeCustomerPage, sortCustomerResults, toggleCampusMap, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
+    openOrder, reorderOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, openSupportCase, updateSupportDraft, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), refreshAmbassadorCampaigns: () => refreshAmbassadorCampaigns(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), refreshNotificationPreferences: () => refreshNotificationPreferences(true), updateNotificationPreference, saveQuietHours, toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("univery:leaflet-ready", () => {
