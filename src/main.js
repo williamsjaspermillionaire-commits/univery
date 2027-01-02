@@ -7,6 +7,8 @@ import { renderMissingConfiguration, startAuthentication } from "./auth.js";
 import { createCatalogService, isSafeCloudinaryImageUrl } from "./services/catalog.mjs";
 import { createCustomerCommerceService } from "./services/customer-commerce.mjs";
 import { createReferralService } from "./services/referrals.mjs";
+import { createSupportCaseService } from "./services/support-cases.mjs";
+import { createSupportWorkspace, openSupportCaseDialog } from "./support-workspace.mjs";
 import { createPushNotificationService } from "./services/push-notifications.js";
 import { createMapService } from "./services/map.mjs";
 import { createNotificationService } from "./services/notifications.mjs";
@@ -34,6 +36,9 @@ if (window.location.pathname.startsWith("/admin")) {
   window.UNIVERY_CUSTOMER_COMMERCE = createCustomerCommerceService(supabase);
   window.UNIVERY_REFERRALS = createReferralService(supabase);
   window.UNIVERY_PUSH = createPushNotificationService(supabase);
+  window.UNIVERY_SUPPORT = createSupportCaseService(supabase);
+  window.UNIVERY_SUPPORT_UI = createSupportWorkspace(window.UNIVERY_SUPPORT);
+  window.UNIVERY_OPEN_SUPPORT_HISTORY = (ticketId=null) => openSupportCaseDialog({service:window.UNIVERY_SUPPORT,ownerId:window.UNIVERY_CONTEXT?.user?.id,ticketId});
   window.UNIVERY_MAP = createMapService({ client: supabase, apiKey: import.meta.env.VITE_GEOAPIFY_API_KEY, tileProvider: import.meta.env.VITE_MAP_TILE_PROVIDER });
   window.UNIVERY_NOTIFICATIONS = createNotificationService(supabase);
   // Authentication and the marketplace must not wait for an optional map bundle.

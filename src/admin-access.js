@@ -1,3 +1,5 @@
+import { createSupportCaseService } from "./services/support-cases.mjs";
+import { openSupportCaseDialog } from "./support-workspace.mjs";
 import { renderAdminPayments } from "./admin-payments.js";
 import { supabase, isSupabaseConfigured } from "./lib/supabase.js";
 import { isMissingMerchantIdentitySchema, isMissingRiderApplicationSchema } from "./services/identity.js";
@@ -307,9 +309,10 @@ support:async()=>{
   const ticketRows=tickets.map(x=>tr([
     esc(x.id),esc(x.user_id||"—"),esc(x.order_id||"—"),esc(x.category||"general"),esc(x.subject),esc(x.message||"—"),esc(x.priority),esc(x.status),
     '<select class="control" data-ticket-assign="'+x.id+'"><option value="">Unassigned</option>'+admins.map(a=>'<option value="'+a.user_id+'" '+(a.user_id===x.assigned_to?"selected":"")+'>'+esc(a.full_name||"Admin")+'</option>').join("")+'</select>',
-    btn("Assign",'data-assign-ticket="'+x.id+'"')+" "+btn("Update status",'data-ticket="'+x.id+'"')
+    btn("Assign",'data-assign-ticket="'+x.id+'"')+" "+btn("Update status",'data-ticket="'+x.id+'"')+" "+btn("Conversation / reply",'data-support-thread="'+x.id+'"')
   ]));
   root.innerHTML=section("Create support ticket","Log a customer/order issue. Assignment is limited to approved administrators.",form)+section("Support queue","Assign a case to an approved admin and move it through its status lifecycle.",tbl(["Ticket","Customer","Order","Category","Subject","Message","Priority","Status","Assigned","Actions"],ticketRows));
+  root.querySelectorAll("[data-support-thread]").forEach(button=>button.onclick=()=>openSupportCaseDialog({service:createSupportCaseService(supabase),ownerId:user.id,ticketId:button.dataset.supportThread,title:"Support conversation"}));
   document.getElementById("ticket").onsubmit=async e=>{
     e.preventDefault();
     const data=new FormData(e.currentTarget),customer=String(data.get("user_id")||"").trim(),order=String(data.get("order_id")||"").trim();
@@ -334,7 +337,7 @@ support:async()=>{
     const status=prompt("Status: open, in_progress, waiting, resolved, closed",ticket.status);
     if(!["open","in_progress","waiting","resolved","closed"].includes(status)||status===ticket.status)return;
     if(!confirm("Change ticket status from "+ticket.status+" to "+status+"?"))return;
-    const resolution=["resolved","closed"].includes(status)?prompt("Resolution note (optional, max 2,000 characters):"):null;
+    const resolution=["resolved","closed"].includes(status)?prompt("Internal resolution note (optional, max 2,000 characters). Use Conversation / reply for customer-visible updates:"):null;
     if(resolution&&resolution.length>2000)return alert("Resolution note is too long.");
     const {error}=await supabase.rpc("admin_update_support_ticket",{p_ticket_id:ticket.id,p_next_status:status,p_resolution:resolution});
     if(error)return alert(error.message);

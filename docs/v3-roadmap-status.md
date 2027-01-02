@@ -9,8 +9,8 @@ Base: `914e873cc9b722f946d6accac4123c6ace9a027f`. Branch: `feat/v3-roadmap-p0`.
 | 01 | Replace snapshot-derived business totals with server aggregates. | Implemented; local verification passed | PostgreSQL 17 integration/RLS fixture, 357 Node tests, production build, two new browser cases and existing workflow suite; reviewed migration/deployment still required. See qa/partner-summaries/README.md. |
 | 02 | Complete and verify notification delivery. | Implemented locally; provider verification blocked | Consent-aware queue, bounded retries, lease fencing, sender and device readiness; SQL concurrency/RLS tests, 369 Node tests, two browser viewports, build and PWA checks. No credentials or scheduler configured and no real push sent. See qa/notification-delivery/README.md. |
 | 03 | Expose payment recovery and reconciliation. | Implemented locally; provider verification blocked | Owned-order status check, finance-only paginated exception queue, private audit/throttle. 378 Node tests, PostgreSQL grants/filter/queue checks, two browser cases across 390/dark and 1440/light, build/PWA and eight existing workflows passed. Sandbox/provider and reviewed migration remain release gates. See qa/payment-recovery/README.md. |
-| 04 | Close the support/refund loop. | In progress | Inspecting order-linked persistent cases, customer follow-ups and resolution visibility. |
-| 05 | Make tracking uncertainty and failed handovers explicit. | Queued | Not implemented by this phase yet. |
+| 04 | Close the support/refund loop. | Implemented locally; reviewed integration required | Durable order-linked cases, public/internal conversations, safe retries, reopening and generic inbox links; refund safeguards preserved. 384 Node tests, PostgreSQL ownership/privacy/idempotency checks, mobile/desktop browser cases plus existing eight workflows, build/PWA passed. See qa/support-cases/README.md. |
+| 05 | Make tracking uncertainty and failed handovers explicit. | In progress | Inspecting map freshness expiry, reconnection and existing handover issue reporting. |
 | 06 | Compress the signed-in mobile header. | Queued | Not implemented by this phase yet. |
 | 07 | Give delivery location a campus-specific flow. | Queued | Not implemented by this phase yet. |
 | 08 | Show early eligibility and fee feedback. | Queued | Not implemented by this phase yet. |
@@ -23,7 +23,7 @@ Base: `914e873cc9b722f946d6accac4123c6ace9a027f`. Branch: `feat/v3-roadmap-p0`.
 | 15 | Make tracking an order workspace. | Queued | Not implemented by this phase yet. |
 | 16 | Show approved closed stores deliberately. | Queued | Not implemented by this phase yet. |
 | 17 | Consolidate the visual system. | In progress | Fixed admin reduced-motion transition overlay and duplicate filtering on server-paginated payment tables; full system audit still queued. |
-| 18 | Strengthen accessibility and input handling. | Queued | Not implemented by this phase yet. |
+| 18 | Strengthen accessibility and input handling. | In progress | Support drawer scrolling, readable dark-mode form controls, draft/focus retention and native staff dialog verified. Full-platform audit still queued. |
 | 19 | Merchant order board with explicit work states. | Queued | Not implemented by this phase yet. |
 | 20 | Merchant setup and stock controls. | Queued | Not implemented by this phase yet. |
 | 21 | Rider offer and active-delivery workspace. | Queued | Not implemented by this phase yet. |

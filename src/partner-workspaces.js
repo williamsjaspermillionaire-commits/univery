@@ -323,7 +323,7 @@ function merchantReviewsPage(){
 }
 function partnerHelpPage(role){
  const isRider=role==="rider";
- return '<section class="partner-section partner-help-page"><div class="partner-section-head"><div><span class="partner-eyebrow">UNIVERY SUPPORT</span><h2>'+(isRider?"Rider safety & support":"Merchant support")+'</h2><p>'+(isRider?"Report a delivery problem, safety concern, route issue or dispatch difficulty.":"Get help with orders, payouts, your storefront or customer issues.")+'</p></div></div><div class="partner-help-grid"><article><strong>Need help with an active order?</strong><p>Include the order ID and current stage so operations can investigate quickly.</p></article><article><strong>Urgent safety concern?</strong><p>Choose urgent priority and include only the details needed for the operations team to respond.</p></article></div><button class="partner-btn primary" type="button" onclick="Partner.openSupport()">Create support ticket</button><p class="muted">Your ticket is linked to your signed-in account. Operations verifies your role and store or rider access before accepting the ticket.</p></section>';
+ return '<section class="partner-section partner-help-page"><div class="partner-section-head"><div><span class="partner-eyebrow">UNIVERY SUPPORT</span><h2>'+(isRider?"Rider safety & support":"Merchant support")+'</h2><p>'+(isRider?"Report a delivery problem, safety concern, route issue or dispatch difficulty.":"Get help with orders, payouts, your storefront or customer issues.")+'</p></div></div><div class="partner-help-grid"><article><strong>Need help with an active order?</strong><p>Include the order ID and current stage so operations can investigate quickly.</p></article><article><strong>Urgent safety concern?</strong><p>Choose urgent priority and include only the details needed for the operations team to respond.</p></article></div><button class="partner-btn primary" type="button" onclick="Partner.openSupport()">Create support ticket</button><button class="partner-btn" type="button" onclick="window.UNIVERY_OPEN_SUPPORT_HISTORY?.()">View support cases</button><p class="muted">Your ticket is linked to your signed-in account. Operations verifies your role and store or rider access before accepting the ticket.</p></section>';
 }
 function openPartnerSupport(orderId=null){
  const roles=ctx().roles||[],role=roles.includes("rider")?"rider":roles.includes("merchant")?"merchant":null;
@@ -339,7 +339,7 @@ function openPartnerSupport(orderId=null){
   try{
    const {data,error}=await supabase().rpc("submit_support_ticket",{p_order_id:String(fd.get("order_id")||"")||null,p_category:String(fd.get("category")),p_priority:String(fd.get("priority")),p_subject:String(fd.get("subject")||"").trim(),p_message:String(fd.get("message")||"").trim()});
    if(error)throw error;
-   close();window.App?.showToast?.("Support ticket "+String(data).slice(0,8)+" submitted.");
+   close();window.UNIVERY_OPEN_SUPPORT_HISTORY?.(data);window.App?.showToast?.("Support ticket "+String(data).slice(0,8)+" submitted.");
   }catch(error){if(status)status.textContent=error.message||"Could not submit your support request.";submit.disabled=false;submit.textContent="Send to UNIVERY operations"}
  });
  document.body.append(modal);modal.querySelector(".partner-modal-close").focus();

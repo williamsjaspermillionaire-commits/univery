@@ -1114,7 +1114,7 @@
       if (liveNotificationsState.status === "error") return '<main class="page-content"><div class="notice-card"><p>' + esc(liveNotificationsState.error) + '</p><button class="btn btn-secondary" onclick="App.refreshNotifications()">Try again</button></div></main>';
       const items = liveNotificationsState.notifications || [];
       return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">UPDATES</span><h1>Activity</h1><p>Real order and delivery updates from UNIVERY.</p></div>' + (items.some(item => !item.read_at) ? button("Mark all read", "App.clearNotifications()", "btn-secondary") : "") + '</div>' +
-        (items.length ? '<div class="activity-list">' + items.map((n) => '<article class="activity-row ' + (n.read_at ? "is-read" : "is-unread") + '"><span class="activity-icon">' + icon(n.kind === "rider_assigned" || n.kind === "delivery_assigned" ? "bike" : "receipt", 18) + '</span><div><strong>' + esc(n.title) + '</strong><p>' + esc(n.body) + '</p><small>' + fmtTime(n.created_at) + '</small></div>' + (!n.read_at ? '<button class="text-link" onclick="App.markNotificationRead(\'' + esc(n.id) + '\')">Mark read</button>' : '<i></i>') + '</article>').join("") + '</div>' : '<div class="empty-state"><span>✦</span><h3>All quiet here</h3><p>Order and delivery updates will appear here.</p></div>') + '</main>';
+        (items.length ? '<div class="activity-list">' + items.map((n) => '<article class="activity-row ' + (n.read_at ? "is-read" : "is-unread") + '"><span class="activity-icon">' + icon(n.kind === "rider_assigned" || n.kind === "delivery_assigned" ? "bike" : "receipt", 18) + '</span><div><strong>' + esc(n.title) + '</strong><p>' + esc(n.body) + '</p><small>' + fmtTime(n.created_at) + '</small>' + (n.entity_type === "support_ticket" && n.entity_id ? '<button class="text-link" onclick="App.openSupportCase(&quot;' + esc(n.entity_id) + '&quot;)">View support case</button>' : '') + '</div>' + (!n.read_at ? '<button class="text-link" onclick="App.markNotificationRead(\'' + esc(n.id) + '\')">Mark read</button>' : '<i></i>') + '</article>').join("") + '</div>' : '<div class="empty-state"><span>✦</span><h3>All quiet here</h3><p>Order and delivery updates will appear here.</p></div>') + '</main>';
     }
     const items = data.notifications.length ? data.notifications : [];
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">UPDATES</span><h1>Activity</h1><p>Order updates and campus news, all in one place.</p></div>' + (items.length ? button("Mark all read", "App.clearNotifications()", "btn-secondary") : "") + "</div>" +
@@ -1356,11 +1356,11 @@
     const completed = orders.filter((o) => ["DELIVERED", "COMPLETED"].includes(o.status)).length;
     const active = orders.filter((o) => !["COMPLETED", "CANCELLED", "REJECTED"].includes(o.status)).length;
     const placedToday = orders.filter((o) => new Date(o.createdAt).toDateString() === new Date().toDateString()).length;
-    return '<main class="page-content"><div class="admin-welcome"><div><span class="eyebrow">OPERATIONS · UNIPORT</span><h1>Campus overview</h1><p>Live records created in this local demo.</p></div><span class="demo-mode-badge"><i></i> LOCAL DEMO DATA</span></div><div class="admin-kpis"><div class="admin-kpi"><span>Orders today</span><strong>' + placedToday + '</strong><small>From this device</small></div><div class="admin-kpi"><span>In progress</span><strong>' + active + '</strong><small>Active orders</small></div><div class="admin-kpi"><span>Completed</span><strong>' + completed + '</strong><small>Successful deliveries</small></div><div class="admin-kpi"><span>Order value</span><strong>' + money(paid) + '</strong><small>All orders · demo checkout</small></div></div><div class="admin-content-grid"><section><div class="section-heading"><h2>Recent orders</h2><button class="text-link" onclick="App.setPage(\'orders\')">All orders ' + icon("arrow", 15) + "</button></div>" + (orders.length ? '<div class="admin-order-list">' + orders.slice().reverse().slice(0, 5).map((o) => '<button class="admin-order-row" onclick="App.openOrder(\'' + o.id + '\')"><span class="admin-order-id">' + esc(o.id) + '</span><span>' + esc(merchantName(o.merchantId)) + '</span><span>' + fmtTime(o.createdAt) + '</span><span class="status-pill status-' + o.status.toLowerCase() + '">' + esc(statusLabel(o.status)) + '</span><strong>' + money(o.total) + '</strong></button>').join("") + '</div>' : '<div class="empty-state compact-empty"><span class="empty-illustration">◫</span><h3>No orders yet</h3><p>Order activity will appear here as it happens.</p></div>') + '</section><aside class="campus-admin-panel"><div class="panel-title"><div><span class="eyebrow">CAMPUS CONFIG</span><h2>UNIPORT · Choba</h2></div>' + icon("pin", 18) + "</div><p>Configure available demo categories. Planned services cannot be enabled here.</p>" + categories.map(adminServiceRow).join("") + "</aside></div></main>";
+    return '<main class="page-content"><div class="admin-welcome"><div><span class="eyebrow">OPERATIONS · UNIPORT</span><h1>Campus overview</h1><p>Live records created in this local demo.</p></div><span class="demo-mode-badge"><i></i> LOCAL DEMO DATA</span></div><div class="admin-kpis"><div class="admin-kpi"><span>Orders today</span><strong>' + placedToday + '</strong><small>From this device</small></div><div class="admin-kpi"><span>In progress</span><strong>' + active + '</strong><small>Active orders</small></div><div class="admin-kpi"><span>Completed</span><strong>' + completed + '</strong><small>Successful deliveries</small></div><div class="admin-kpi"><span>Order value</span><strong>' + money(paid) + '</strong><small>All orders · demo checkout</small></div></div><div class="admin-content-grid"><section><div class="section-heading"><h2>Recent orders</h2><button class="text-link" onclick="App.setPage(\'orders\')">All orders ' + icon("arrow", 15) + "</button></div>" + (orders.length ? '<div class="admin-order-list">' + orders.slice().reverse().slice(0, 5).map((o) => '<button class="admin-order-row" onclick="App.openOrder(\'' + o.id + '\')"><span class="admin-order-id">' + esc(o.id) + '</span><span>' + esc(runtime.preview ? merchantName(o.merchantId) : o.merchant_businesses?.name || "Campus store") + '</span><span>' + fmtTime(o.createdAt) + '</span><span class="status-pill status-' + o.status.toLowerCase() + '">' + esc(statusLabel(o.status)) + '</span><strong>' + money(o.total) + '</strong></button>').join("") + '</div>' : '<div class="empty-state compact-empty"><span class="empty-illustration">◫</span><h3>No orders yet</h3><p>Order activity will appear here as it happens.</p></div>') + '</section><aside class="campus-admin-panel"><div class="panel-title"><div><span class="eyebrow">CAMPUS CONFIG</span><h2>UNIPORT · Choba</h2></div>' + icon("pin", 18) + "</div><p>Configure available demo categories. Planned services cannot be enabled here.</p>" + categories.map(adminServiceRow).join("") + "</aside></div></main>";
   }
   function pageAdminOrders() {
     const orders = data.orders.slice().reverse();
-    return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">OPERATIONS</span><h1>Orders</h1><p>Review campus order activity and status history.</p></div></div>' + (orders.length ? '<div class="admin-order-table"><div class="admin-table-head"><span>ORDER</span><span>MERCHANT</span><span>CREATED</span><span>STATUS</span><span>VALUE</span></div>' + orders.map((o) => '<button class="admin-order-row" onclick="App.openOrder(\'' + o.id + '\')"><span class="admin-order-id">' + esc(o.id) + '</span><span>' + esc(merchantName(o.merchantId)) + '</span><span>' + fmtTime(o.createdAt) + '</span><span class="status-pill status-' + o.status.toLowerCase() + '">' + esc(statusLabel(o.status)) + '</span><strong>' + money(o.total) + "</strong></button>").join("") + "</div>" : '<div class="empty-state"><h3>No orders to review</h3><p>Orders placed on this device will appear in operations.</p></div>') + "</main>";
+    return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">OPERATIONS</span><h1>Orders</h1><p>Review campus order activity and status history.</p></div></div>' + (orders.length ? '<div class="admin-order-table"><div class="admin-table-head"><span>ORDER</span><span>MERCHANT</span><span>CREATED</span><span>STATUS</span><span>VALUE</span></div>' + orders.map((o) => '<button class="admin-order-row" onclick="App.openOrder(\'' + o.id + '\')"><span class="admin-order-id">' + esc(o.id) + '</span><span>' + esc(runtime.preview ? merchantName(o.merchantId) : o.merchant_businesses?.name || "Campus store") + '</span><span>' + fmtTime(o.createdAt) + '</span><span class="status-pill status-' + o.status.toLowerCase() + '">' + esc(statusLabel(o.status)) + '</span><strong>' + money(o.total) + "</strong></button>").join("") + "</div>" : '<div class="empty-state"><h3>No orders to review</h3><p>Orders placed on this device will appear in operations.</p></div>') + "</main>";
   }
   function pageAdminCampus() {
     return '<main class="page-content"><div class="page-intro"><div><span class="eyebrow">OPERATIONS</span><h1>Campus setup</h1><p>Availability and operating settings for the selected campus.</p></div><span class="status-pill">ACTIVE CAMPUS</span></div><div class="campus-config-grid"><section class="detail-panel"><span class="eyebrow">CAMPUS PROFILE</span><h2>University of Port Harcourt</h2><p>Choba campus · Rivers State, Nigeria</p><div class="config-facts"><div><small>Currency</small><strong>Nigerian Naira (NGN)</strong></div><div><small>Campus status</small><strong>Operating · Demo</strong></div><div><small>Customer service hours</small><strong>8:00 am – 10:00 pm</strong></div><div><small>Delivery zones</small><strong>Choba campus locations</strong></div></div></section><section class="detail-panel"><span class="eyebrow">SERVICE CATEGORIES</span><h2>What customers can order</h2><p>Changes update customer category discovery locally. Planned services are not available in this demo.</p>' + categories.map(adminServiceRow).join("") + "</section></div></main>";
@@ -1804,20 +1804,22 @@
     return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div><aside class="drawer support-drawer security-drawer" role="dialog" aria-modal="true" aria-label="Account security"><div class="drawer-head"><div><span class="eyebrow">ACCOUNT PROTECTION</span><h2>Security & privacy</h2></div><button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close security settings">' + icon("close", 20) + '</button></div><p class="support-intro">Manage your sign-in details. Email changes require confirmation before they take effect.</p><form class="support-form" onsubmit="App.changeAccountPassword(event)"><h3>Change password</h3><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="At least 8 characters"></label><label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="Enter it again"></label><button class="btn btn-lime btn-full" type="submit">Update password</button></form><form class="support-form" onsubmit="App.changeAccountEmail(event)"><h3>Change email address</h3><label>Current email<input value="' + esc(email) + '" disabled></label><label>New email<input name="email" type="email" autocomplete="email" required placeholder="new-address@example.com"></label><button class="btn btn-secondary btn-full" type="submit">Send email change confirmation</button></form><div class="security-session-actions"><h3>Other sessions</h3><p class="support-intro">Sign out other devices while keeping this device signed in.</p><button class="btn btn-secondary btn-full" type="button" onclick="App.signOutOtherSessions()">Sign out other sessions</button></div></aside>';
   }
   function renderSupportDrawer() {
-    const o = data.supportOrder ? byId(data.orders, data.supportOrder) : null;
+    const o = data.supportOrder ? byId(runtime.preview ? data.orders : liveOrderState.orders, data.supportOrder) : null;
     return '<div class="drawer-backdrop" onclick="App.closeDrawer()"></div>' +
       '<aside class="drawer support-drawer" role="dialog" aria-modal="true" aria-label="UNIVERY support">' +
       '<div class="drawer-head"><div><span class="eyebrow">WE’RE HERE TO HELP</span><h2>Contact support</h2></div>' +
-      '<button class="icon-btn" onclick="App.closeDrawer()">' + icon("close", 20) + '</button></div>' +
+      '<button class="icon-btn" onclick="App.closeDrawer()" aria-label="Close support">' + icon("close", 20) + '</button></div>' +
       '<p class="support-intro">Tell us what’s going on. We’ll keep your request attached to the right order.</p>' +
-      (o ? '<div class="support-order-ref">ORDER ' + esc(o.id) + ' · ' + esc(merchantName(o.merchantId)) + '</div>' : '') +
-      '<form class="support-form" onsubmit="App.submitSupport(event)">' +
-      '<label>Your email or phone<input name="contact" required placeholder="How can we reach you?"></label>' +
-      '<label>What happened?<select name="topic"><option>Missing or incorrect item</option><option>Delivery issue</option><option>Payment question</option><option>Something else</option></select></label>' +
-      '<label>Tell us a little more<textarea name="message" required rows="4" placeholder="Include the details that will help us look into it."></textarea></label>' +
+      (o ? '<div class="support-order-ref">ORDER ' + esc(o.id) + ' · ' + esc(runtime.preview ? merchantName(o.merchantId) : o.merchant_businesses?.name || "Campus store") + '</div>' : '') +
+      (!runtime.preview ? '<div id="support-case-history"></div><h3 class="support-case-create-heading">Create a new case</h3>' : '') +
+      '<form class="support-form" onsubmit="App.submitSupport(event)" oninput="App.updateSupportDraft(event)">' +
+      '<label>Contact preference <span>(optional)</span><input id="support-create-contact" name="contact" maxlength="120" value="' + esc(supportDraft.contact) + '" placeholder="Use my account contact details"></label>' +
+      '<label>What happened?<select id="support-create-topic" name="topic">' + ["Missing or incorrect item","Delivery issue","Payment question","Something else"].map(topic=>'<option' + (supportDraft.topic===topic?' selected':'') + '>' + topic + '</option>').join('') + '</select></label>' +
+      '<label>Tell us a little more<textarea id="support-create-message" name="message" required maxlength="3800" rows="4" placeholder="Include the details that will help us look into it.">' + esc(supportDraft.message) + '</textarea></label>' +
       '<button class="btn btn-lime btn-full">Send support request</button></form>' +
       '<small class="demo-disclaimer">' + (runtime.preview ? 'Requests are saved in this demo on this device only.' : 'Your request is sent securely to UNIVERY support.') + '</small></aside>';
   }  function render() {
+    const supportScroll = document.querySelector(".support-drawer")?.scrollTop || 0;
     const activeId = document.activeElement && document.activeElement.id;
     const start = activeId && document.activeElement.selectionStart;
     const host = document.getElementById("app");
@@ -1882,6 +1884,12 @@
       liveMapCleanup = null;
       liveMapNode = null;
     }
+    const supportRoot = document.getElementById("support-case-history");
+    if (supportRoot && runtime.user?.id) window.UNIVERY_SUPPORT_UI?.mount(supportRoot, { ownerId: runtime.user.id, onViewOrders: () => { data.drawer=""; data.page="orders"; render(); } });
+    else window.UNIVERY_SUPPORT_UI?.unmount();
+    const supportDrawer = document.querySelector(".support-drawer");
+    if (supportDrawer) supportDrawer.scrollTop = supportScroll;
+    if (activeId?.startsWith("support-")) { const control=document.getElementById(activeId); control?.focus({preventScroll:true}); if (Number.isInteger(start) && control?.setSelectionRange) { try { control.setSelectionRange(start,start); } catch (_) {} } }
     document.body.classList.toggle("drawer-open", !!data.drawer);
     persist();
   }
@@ -2398,7 +2406,21 @@
       }, 250);
     });
   }
+  let supportDraftRequestId = null;
+  let supportSubmitting = false;
+  let supportDraft = {contact:"",topic:"Missing or incorrect item",message:""};
+  function updateSupportDraft(event) {
+    if (supportSubmitting) return;
+    const key=event.target.name;
+    if (["contact","topic","message"].includes(key)) { supportDraft[key]=event.target.value; supportDraftRequestId=null; }
+  }
+  function openSupportCase(ticketId) {
+    if (data.mode !== "customer" && window.UNIVERY_OPEN_SUPPORT_HISTORY) return window.UNIVERY_OPEN_SUPPORT_HISTORY(ticketId);
+    openSupport();
+    window.UNIVERY_SUPPORT_UI?.select(ticketId);
+  }
   function openSupport(orderId) {
+    supportDraftRequestId = null;
     data.supportOrder = orderId || null;
     data.drawer = "support";
     render();
@@ -2410,25 +2432,36 @@
     if (!runtime.preview) {
       const client = window.UNIVERY_SUPABASE;
       if (!client || !runtime.user?.id || !(runtime.roles || []).includes("customer")) return showToast("Sign in with an approved customer account to contact support.");
+      if (supportSubmitting) return;
+      supportSubmitting = true;
+      form.querySelectorAll("input,select,textarea,button").forEach(control => control.disabled=true);
+      const requestOwner = runtime.user.id;
       try {
         const topic = String(fd.get("topic") || "general").trim();
         const category = topic.toLowerCase().includes("payment") ? "payment" : topic.toLowerCase().includes("delivery") ? "delivery" : "general";
-        const message = String(fd.get("message") || "").trim() + (fd.get("contact") ? "\\nContact: " + String(fd.get("contact")).trim() : "");
-        const { data: ticketId, error } = await client.rpc("submit_support_ticket", {
-          p_order_id: data.supportOrder || null,
-          p_category: category,
-          p_priority: "normal",
-          p_subject: topic,
-          p_message: message
+        const message = String(fd.get("message") || "").trim() + (fd.get("contact") ? "\nContact: " + String(fd.get("contact")).trim() : "");
+        const submit = form.querySelector('button[type="submit"],button:last-child');
+        if (submit) { submit.disabled = true; submit.textContent = "Sending…"; }
+        supportDraftRequestId ||= window.UNIVERY_SUPPORT.newRequest();
+        const ticketId = await window.UNIVERY_SUPPORT.submit({
+          orderId: data.supportOrder || null, category, subject: topic, message, requestId: supportDraftRequestId
         });
-        if (error) throw error;
-        data.drawer = "";
+        if (runtime.user?.id !== requestOwner) return;
+        supportDraftRequestId = null;
+        supportDraft={contact:"",topic:"Missing or incorrect item",message:""};
+        window.UNIVERY_SUPPORT_UI?.select(ticketId);
+        data.drawer = "support";
         data.notifications.unshift({ icon: "help", title: "Support request received", body: "Ticket " + ticketId + " has been sent to UNIVERY support.", at: now() });
         persist();
         render();
-        return showToast("Your support request has been sent.");
+        return showToast("Your support case is saved. Replies and status updates will stay here.");
       } catch (error) {
         return showToast(safeCustomerError(error, "We could not send your support request."));
+      } finally {
+        supportSubmitting = false;
+        document.querySelectorAll(".support-drawer .support-form input,.support-drawer .support-form select,.support-drawer .support-form textarea,.support-drawer .support-form button").forEach(control=>control.disabled=false);
+        const submit = form.querySelector('button[type="submit"],button:last-child');
+        if (submit) { submit.disabled = false; submit.textContent = "Send support request"; }
       }
     }
     const ticket = { id: "SUP-" + Date.now().toString().slice(-6), topic: fd.get("topic"), contact: fd.get("contact"), message: fd.get("message"), order: data.supportOrder || null, at: now() };
@@ -2535,6 +2568,7 @@
   }
   function setIdentity(nextRuntime) {
     if (runtime.user?.id !== nextRuntime.user?.id) { window.location.reload(); return; }
+    if (runtime.user?.id !== nextRuntime.user?.id) { window.UNIVERY_SUPPORT_UI?.unmount({clear:true}); supportDraftRequestId=null; supportSubmitting=false; }
     runtime = nextRuntime;
     syncCustomerOrderRealtime();
     void syncNotificationRealtime();
@@ -2610,7 +2644,7 @@
     },
     setMode, setPage, setTheme: (preference) => { applyThemePreference(preference); showToast("Appearance updated."); }, openAuth: (screen) => { if (typeof window.UNIVERY_OPEN_AUTH === "function") window.UNIVERY_OPEN_AUTH(screen); else showToast("Account access is temporarily unavailable."); }, startPreview: () => { runtime = { preview: true, roles: ["customer"], campusLabel: "University of Port Harcourt · Choba" }; accountStorageKey = STORAGE_KEY; data = initialData(); data.mode = "customer"; data.page = "home"; liveCatalog = { status: "idle", businesses: [], categories: [], products: [], error: "" }; render(); }, exitPreview: () => { window.location.reload(); }, searchFor, chooseCategory, clearSearch, openMerchant, openProduct, searchStore, filterStore, clearStoreFilters, addToCart, changeQty,
     openCart, closeDrawer, checkout, checkoutCart, payExistingOrder, checkOrderPayment, cancelPendingOrder, openLiveOrder, confirmDelivery, showDeliveryCode, changeCustomerPage, sortCustomerResults, toggleCampusMap, showToast, advanceMerchant, assignRider, verifyPickup, verifyDelivery,
-    openOrder, reorderOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
+    openOrder, reorderOrder, requestRefund, toggleCampus, addAddress, openAddresses, editAddress, cancelAddressEdit, selectAddress, saveAddress, removeAddress, refreshCustomerData, toggleService, clearNotifications, openSupport, openSupportCase, updateSupportDraft, submitSupport, openSecuritySettings, changeAccountPassword, changeAccountEmail, signOutOtherSessions,
     copyReferral, submitProductReview, refreshProductReviews: (id) => refreshProductReviews(id, true), refreshAmbassadorData: () => refreshAmbassadorData(true), refreshAmbassadorCampaigns: () => refreshAmbassadorCampaigns(true), toggleStore, applyForRole, signOut, setIdentity, openAdminConsole, exitAdminConsole, toggleRiderLocationSharing, isRiderLocationSharing: () => riderLocationSharing, refreshPartnerWorkspace: () => { if (data.mode === "merchant" || data.mode === "rider") render(); }, togglePushNotifications, refreshNotifications: () => refreshNotifications(true), refreshFavorites: () => refreshFavorites(true), refreshNotificationPreferences: () => refreshNotificationPreferences(true), updateNotificationPreference, saveQuietHours, toggleFavorite, markNotificationRead, openChat, backToChats, sendChatMessage, startMerchantChat, uploadProfilePhoto, filterChatList, setChatFilter, toggleChatEmoji, insertChatEmoji, refreshCatalog: refreshLiveCatalog
   };
   window.addEventListener("univery:leaflet-ready", () => {
