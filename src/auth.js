@@ -1,5 +1,5 @@
 import "./auth-presentation.css";
-import { authStorage, errorMessage } from "./lib/supabase.js";
+import { authStorage, errorMessage, getAppleProviderAvailability } from "./lib/supabase.js";
 import { rememberSession as setRememberSession } from "./lib/auth-storage.mjs";
 import { measurePasswordStrength } from "./password-strength.mjs";
 import { getCampusOptions, getIdentity, applyForRole, normalizeNigerianPhone, safeRedirectTarget, saveOnboardingProgress } from "./services/identity.js";
@@ -33,6 +33,9 @@ const state = {
 };
 
 let supabaseClient;
+let appleAvailability = null;
+let appleCheck = null;
+let appleCheckedAt = 0;
 let activationPromise = null;
 let authSubscription = null;
 let resendTicker = null;
@@ -133,6 +136,29 @@ function tabMarkup() {
 
 function googleButton() {
   return '<button class="auth-google" type="button" data-action="google" ' + (state.busy ? "disabled" : "") + '><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.9 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.9 1.3-4.1 2.1-6.8 2.1-5.2 0-9.6-3.5-11.2-8.2H5.9v5.2A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.8 27.9a12 12 0 0 1 0-7.7V15H5.9a20 20 0 0 0 0 17.9l6.9-5z"/><path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3.1l5.8-5.8C34 5.9 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.2C14.4 15.5 18.8 12 24 12z"/></svg><span>Continue with Google</span></button>';
+}
+
+
+function appleButton() {
+  const available = appleAvailability === true;
+  return '<div class="auth-apple-provider"><button class="auth-apple" type="button" data-action="apple" aria-label="Continue with Apple" aria-describedby="apple-availability" ' + (!available || state.busy ? 'disabled' : '') + '><img class="apple-button-black" src="/apple-continue-black.png" alt="" width="375" height="50"><img class="apple-button-white" src="/apple-continue-white.png" alt="" width="375" height="50"></button><small id="apple-availability" class="auth-provider-note" role="status" ' + (available ? 'hidden' : '') + '>' + (appleAvailability === false ? 'Apple sign-in is not available yet.' : appleCheckedAt ? 'Apple sign-in could not be checked. Use email or Google.' : 'Checking Apple sign-in…') + '</small></div>';
+}
+function applyAppleAvailability() {
+  const button = host.querySelector('[data-action="apple"]');
+  const note = host.querySelector('#apple-availability');
+  if (!button || !note) return;
+  button.disabled = state.busy || appleAvailability !== true;
+  note.hidden = appleAvailability === true;
+  note.textContent = appleAvailability === false ? 'Apple sign-in is not available yet.' : appleAvailability === null ? 'Apple sign-in could not be checked. Use email or Google.' : '';
+}
+function refreshAppleAvailability() {
+  if (Date.now() - appleCheckedAt < 120000) { applyAppleAvailability(); return; }
+  if (appleCheck) return;
+  appleCheck = getAppleProviderAvailability().then(value => {
+    appleAvailability = value;
+    appleCheckedAt = Date.now();
+    applyAppleAvailability();
+  }).finally(() => { appleCheck = null; });
 }
 
 function rememberCheckbox() {
@@ -263,7 +289,7 @@ function renderMainAuth() {
     + '<form id="auth-form" class="auth-form" novalidate>' + fields + statusMessage()
     + (state.campusError ? '<div class="auth-inline-error" role="alert">' + escapeHtml(state.campusError) + '<button type="button" class="auth-link" data-action="retry-campuses">Try again</button></div>' : "")
     + '<button class="btn btn-lime auth-submit" type="submit" ' + (state.busy || authUnavailable ? "disabled" : "") + '>' + submitLabel + '<span aria-hidden="true">→</span></button></form>'
-    + (!recovery && !passwordReset && !authUnavailable ? '<div class="auth-divider"><span>or</span></div>' + googleButton() : "")
+    + (!recovery && !passwordReset && !authUnavailable ? '<div class="auth-divider"><span>or</span></div>' + googleButton() + appleButton() : "")
     + secondary
     + previewLink
     + '<small class="auth-footnote">' + (register ? 'Your account is protected and your data stays private.' : 'Sign-in sessions stay on this device according to your session preference.') + '</small>'
@@ -473,6 +499,8 @@ function wireAuthForm() {
     input.focus();
   }));
   host.querySelector('[data-action="google"]')?.addEventListener("click", startGoogleSignIn);
+  const apple = host.querySelector('[data-action="apple"]');
+  if (apple) { apple.addEventListener("click", startAppleSignIn); refreshAppleAvailability(); }
   host.querySelector('[data-action="retry-campuses"]')?.addEventListener("click", loadCampuses);
   host.querySelector('[data-action="return-preview"]')?.addEventListener("click", startPreview);
   host.querySelector("#auth-form")?.addEventListener("input", handleAuthInput);
@@ -611,11 +639,11 @@ function redirectUrl() {
   return callback.href;
 }
 
-function mapAuthError(error) {
+function mapAuthError(error, provider = "google") {
   const message = String(error?.message || "");
   if (/invalid login credentials|user not found/i.test(message)) return "Email or password is incorrect.";
   if (/email not confirmed/i.test(message)) return "Verify your email before signing in. Use the verification link we sent.";
-  if (/unsupported provider|provider.*not enabled|oauth.*not enabled/i.test(message)) return "Google sign-in is not enabled for this Supabase project yet. Email sign-in is available.";
+  if (/unsupported provider|provider.*not enabled|oauth.*not enabled/i.test(message)) return (provider === "apple" ? "Apple" : "Google") + " sign-in is not enabled for this Supabase project yet. Email sign-in is available.";
   if (/banned|disabled|suspended/i.test(message)) return "This account is currently unavailable. Contact UNIVERY support for help.";
   if (/profiles_matric_unique_per_university|duplicate key.*matric_number/i.test(message)) return "That matriculation number is already registered for this university. Check it or sign in to your existing account.";
   if (/weak password|password.*weak/i.test(message)) return "Choose a stronger password that meets each requirement.";
@@ -754,6 +782,31 @@ async function startGoogleSignIn() {
   }
 }
 
+
+async function startAppleSignIn() {
+  if (!supabaseClient || appleAvailability !== true || state.busy) return;
+  state.busy = true;
+  state.message = "";
+  renderAuth();
+  try {
+    setRememberSession(authStorage, Boolean(state.values.remember_session));
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: "apple",
+      options: { redirectTo: redirectUrl() }
+    });
+    if (error) throw error;
+  } catch (error) {
+    if (/unsupported provider|provider.*not enabled|oauth.*not enabled/i.test(String(error?.message || ""))) {
+      appleAvailability = false;
+      appleCheckedAt = Date.now();
+    }
+    state.busy = false;
+    state.message = mapAuthError(error, "apple");
+    state.messageKind = "error";
+    renderAuth();
+  }
+}
+
 async function resendVerification() {
   if (!supabaseClient || state.busy || Date.now() < state.verification.resendAt) return;
   state.busy = true;
@@ -785,7 +838,7 @@ function callbackErrorMessage() {
   if (!code) return "";
   const description = (search.get("error_description") || hash.get("error_description") || "").toLowerCase();
   try { window.history?.replaceState(null, "", redirectUrl()); } catch { /* The browser may disallow history updates. */ }
-  if (/access_denied|cancel/i.test(code + " " + description)) return "Google sign-in was cancelled. You can try again whenever you’re ready.";
+  if (/access_denied|cancel/i.test(code + " " + description)) return "Sign-in was cancelled. You can try again whenever you’re ready.";
   return "We could not complete sign-in. Please try again.";
 }
 

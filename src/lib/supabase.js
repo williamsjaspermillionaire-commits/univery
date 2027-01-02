@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { createAuthStorage } from "./auth-storage.mjs";
+import { readAppleAvailability } from "./apple-provider.mjs";
 
 const env = import.meta.env;
 const url = (env.VITE_SUPABASE_URL || "").trim();
@@ -31,6 +32,9 @@ export const supabase = isSupabaseConfigured
       }
     })
   : null;
+
+export const getAppleProviderAvailability = () => isSupabaseConfigured
+  ? readAppleAvailability(url, publicKey) : Promise.resolve(null);
 
 export function errorMessage(error) {
   if (!error) return "Something went wrong. Please try again.";
