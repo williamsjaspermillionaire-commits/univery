@@ -936,6 +936,7 @@ body[data-admin-portal="true"].admin-page-switching::after{
   box-shadow:0 0 34px rgba(247,247,242,.2);
   content:"";
   pointer-events:none;
+  opacity:0;
   transform:skewX(-12deg);
   animation:admin-monochrome-light-sweep .56s cubic-bezier(.2,.7,.25,1) both;
 }
@@ -960,6 +961,7 @@ body[data-admin-portal="true"] #content.admin-page-enter>*:nth-child(2){
 }
 
 @media(prefers-reduced-motion:reduce){
+  body[data-admin-portal="true"].admin-page-switching::after{display:none!important}
   body[data-admin-portal="true"].admin-page-switching::after,
   body[data-admin-portal="true"] #content.admin-page-enter>*{
     animation:none;

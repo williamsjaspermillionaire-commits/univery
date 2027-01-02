@@ -32,3 +32,9 @@
 @media(max-width:600px){.live-marketplace .merchant-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.live-marketplace .live-merchant-card .live-merchant-art{height:108px!important;min-height:108px!important}.customer-app-shell :is(.live-marketplace,.live-store-page) .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.customer-app-shell :is(.live-marketplace,.live-store-page) .live-product-art{height:130px!important;min-height:130px!important}}
 @media(max-width:600px){.customer-welcome{padding:18px 0 22px}.customer-welcome .eyebrow{display:none}.customer-welcome .customer-greeting{margin:0 0 7px}.customer-welcome h1{font-size:30px;margin-bottom:10px}.customer-welcome>div>p:last-child{font-size:12px}.customer-quick-actions{margin-top:16px}.customer-quick-actions button{min-height:58px}.customer-active-order{margin-top:20px}.customer-active-order .customer-order-symbol{width:38px;height:38px;border-radius:12px}.live-marketplace .live-categories{margin-top:24px}.live-marketplace .live-section{margin-top:26px}}
 @media(max-width:360px){.customer-pagination nav{gap:3px}.customer-pagination button{width:32px;min-height:40px}}
+
+/* Keep payment recovery alongside the order's primary action at every width. */
+.customer-app-shell .order-card-controls { display:flex; flex-direction:column; align-items:stretch; gap:8px; flex:0 1 300px; }
+.customer-app-shell .order-card-controls .order-card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.customer-app-shell .order-card-controls button { white-space:normal; }
+@media (max-width:700px) { .customer-app-shell .order-card-controls { flex-basis:auto; width:100%; } }

@@ -7,6 +7,7 @@ const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY || "";
 const PAYSTACK_WEBHOOK_SECRET = process.env.PAYSTACK_WEBHOOK_SECRET || "";
 
 function sendJson(res, status, payload) {
+  res.setHeader("Cache-Control", "no-store");
   res.status(status).setHeader("Content-Type", "application/json; charset=utf-8");
   res.end(JSON.stringify(payload));
 }
@@ -84,7 +85,8 @@ async function callFinalize(reference) {
 
 async function verifyWithPaystack(reference) {
   const response = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
-    headers: { Authorization: "Bearer " + PAYSTACK_SECRET }
+    headers: { Authorization: "Bearer " + PAYSTACK_SECRET },
+    signal: AbortSignal.timeout(12000)
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.status || !result?.data) {
@@ -101,6 +103,9 @@ function validateSuccessfulCharge(charge, transaction) {
     charge.status === "success" &&
     charge.reference === transaction.reference &&
     String(charge.currency || "").toUpperCase() === "NGN" &&
+    String(transaction.currency || "").toUpperCase() === "NGN" &&
+    Number.isSafeInteger(Number(charge.amount)) && Number(charge.amount) > 0 &&
+    Number.isSafeInteger(Number(transaction.amount_kobo)) &&
     Number(charge.amount) === Number(transaction.amount_kobo)
   );
 }

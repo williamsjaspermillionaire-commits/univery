@@ -22,7 +22,8 @@ test("Paystack initialization, verification and webhook use server-side verifica
   const verify = fs.readFileSync(new URL("../api/paystack/verify.js", import.meta.url), "utf8");
   const webhook = fs.readFileSync(new URL("../api/paystack/webhook.js", import.meta.url), "utf8");
   assert.match(initialize, /order\.total_kobo/);
-  assert.match(verify, /validateSuccessfulCharge/);
+  assert.match(verify, /createRecovery\(payment\)/);
+  assert.match(fs.readFileSync(new URL("../api/_lib/payment-recovery.js", import.meta.url), "utf8"), /validateSuccessfulCharge\(charge,transaction\)/);
   assert.match(webhook, /verifyWebhookSignature/);
   assert.match(webhook, /verifyWithPaystack/);
   assert.match(webhook, /callFinalize/);

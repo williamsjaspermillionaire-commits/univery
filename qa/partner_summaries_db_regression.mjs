@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const container=process.env.UNIVERY_QA_DB_CONTAINER||'univery-v3-p0-db';
+if(container!=='univery-v3-p0-db')throw new Error('Use only the dedicated synthetic QA container.');
+const docker=['--host=unix:///var/run/docker.sock'];
+const image=execFileSync('docker',[...docker,'inspect','--format','{{.Config.Image}}',container],{encoding:'utf8'}).trim();
+if(image!=='postgres:17-alpine')throw new Error('Unexpected fixture image; refusing schema reset.');
+const migrations=fs.readdirSync('supabase/migrations').filter(name=>name.endsWith('_v3_partner_operational_summaries.sql'));
+if(migrations.length!==1)throw new Error('Expected one summary migration.');
+const sql=['begin;',fs.readFileSync('qa/partner-summaries/schema-fixture.sql','utf8'),fs.readFileSync('supabase/migrations/'+migrations[0],'utf8'),fs.readFileSync('qa/partner-summaries/assertions.sql','utf8'),'rollback;'].join('\n');
+execFileSync('docker',[...docker,'exec','-i',container,'psql','-U','postgres','-v','ON_ERROR_STOP=1','-q'],{input:sql,stdio:['pipe','inherit','inherit']});
+console.log('Partner summary SQL regressions passed on isolated PostgreSQL 17; fixture transaction rolled back.');

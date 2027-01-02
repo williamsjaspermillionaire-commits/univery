@@ -85,7 +85,7 @@ test("merchant workspace shows dashboards during storefront review without imply
   assert.match(workspace, /Storefront review:/);
   assert.match(workspace, /stock details available after storefront approval/);
   assert.match(workspace, /Your merchant application is approved, but no business record is available/);
-  assert.match(workspace, /Gross revenue/);
+  assert.match(workspace, /Gross item sales/);
   assert.match(workspace, /Recent orders/);
   assert.match(workspace, /if\(state\.business\.status!=="approved"\)\{alert\("Store availability can be changed after storefront approval\."\)/);
   assert.match(approvalMigration, /v_application\.role='merchant'/);
